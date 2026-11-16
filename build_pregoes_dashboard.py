@@ -133,7 +133,7 @@ def carregar_dados_consolidados():
 
         data_abertura = p.get("data_abertura") or "INDISPONIVEL - Não informada"
         abertura_urgente = False
-        if "2026-10" in data_abertura or "2026-09" in data_abertura or "2026-08" in data_abertura:
+        if any(m in data_abertura for m in ("2026-08", "2026-09", "2026-10", "2026-11", "2026-12")):
             hoje_count += 1
             abertura_urgente = True
 
@@ -203,6 +203,18 @@ def gerar_pregoes_html(pregoes_data, kpis, tokens_css):
     pregoes_json_str = json.dumps(pregoes_data, ensure_ascii=False)
     kpis_json_str = json.dumps(kpis, ensure_ascii=False)
 
+    posicao_str = datetime.now().strftime("%d/%m/%Y")
+    hist_path = LOCAL_DATA / "history.json"
+    if hist_path.exists():
+        try:
+            hist_list = json.loads(hist_path.read_text(encoding="utf-8"))
+            if isinstance(hist_list, list) and hist_list:
+                pos_cand = hist_list[-1].get("posicao")
+                if pos_cand:
+                    posicao_str = str(pos_cand).strip()
+        except Exception:
+            pass
+
     html_content = f"""<!DOCTYPE html>
 <html lang="pt-BR" data-theme="dark">
 <head>
@@ -211,6 +223,7 @@ def gerar_pregoes_html(pregoes_data, kpis, tokens_css):
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="Painel Integrado de Pregões e Licitações - PNCP e Lei 14.133/2021 - Base de Apoio Logístico do Exército">
   <title>Pregões & Licitações · Lei 14.133/2021 · PNCP</title>
+  <link rel="icon" type="image/png" href="assets/logos/BCMS.png">
   <link rel="stylesheet" href="design-tokens.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -944,10 +957,11 @@ table.pregoes-table td.num {{
         </div>
       </div>
       <div class="topbar-actions">
+        <a href="index.html" class="btn btn-secondary">← Capacidade de Empenho</a>
         <div class="status-live-pill">
           <span class="status-live-dot"></span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
-          <span>PNCP SINCRONIZADO</span>
+          <span>PNCP SINCRONIZADO • POSIÇÃO {posicao_str}</span>
         </div>
         <button class="btn btn-secondary" onclick="exportarCSV()" title="Exportar Pregões em CSV">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8"/><path d="M8 17h8"/><path d="M10 9h1"/></svg>
@@ -1096,6 +1110,15 @@ table.pregoes-table td.num {{
       return v.toLocaleString('pt-BR', {{ style: 'currency', currency: 'BRL' }});
     }}
 
+    function escHtml(s) {{
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }}
+
     function getFaseClass(fase) {{
       switch(fase) {{
         case 'Em Acolhimento de Propostas': return 'fase-propostas';
@@ -1147,16 +1170,16 @@ table.pregoes-table td.num {{
           : '';
 
         tr.innerHTML = 
-          '<td><strong>' + p.numero + '</strong></td>' +
-          '<td><span style="font-weight:600;">' + p.om_sigla + '</span><br><span style="font-size:0.7rem; color:var(--figma-text-secondary);">' + p.uasg + '</span></td>' +
-          '<td><div class="objeto-clamp" title="' + p.objeto + '">' + p.objeto + '</div></td>' +
-          '<td><span class="badge-fase ' + getFaseClass(p.fase) + '">' + p.fase + '</span></td>' +
-          '<td><span style="font-size:0.75rem;">' + p.data_abertura + '</span><br>' + urgBadge + '</td>' +
+          '<td><strong>' + escHtml(p.numero) + '</strong></td>' +
+          '<td><span style="font-weight:600;">' + escHtml(p.om_sigla) + '</span><br><span style="font-size:0.7rem; color:var(--figma-text-secondary);">' + escHtml(p.uasg) + '</span></td>' +
+          '<td><div class="objeto-clamp" title="' + escHtml(p.objeto) + '">' + escHtml(p.objeto) + '</div></td>' +
+          '<td><span class="badge-fase ' + getFaseClass(p.fase) + '">' + escHtml(p.fase) + '</span></td>' +
+          '<td><span style="font-size:0.75rem;">' + escHtml(p.data_abertura) + '</span><br>' + urgBadge + '</td>' +
           '<td class="num">' + brl(p.valor_estimado) + '</td>' +
           '<td class="num">' + brl(p.valor_homologado) + '</td>' +
           '<td class="num">' + desagioHtml + '</td>' +
           '<td style="text-align:center;">' +
-            '<a href="' + p.link_pncp + '" target="_blank" rel="noopener noreferrer" class="btn btn-ghost" style="padding:4px 8px; font-size:0.75rem;" onclick="event.stopPropagation()">' +
+            '<a href="' + escHtml(p.link_pncp) + '" target="_blank" rel="noopener noreferrer" class="btn btn-ghost" style="padding:4px 8px; font-size:0.75rem;" onclick="event.stopPropagation()">' +
               'PNCP ↗' +
             '</a>' +
           '</td>' +
@@ -1173,19 +1196,19 @@ table.pregoes-table td.num {{
 
         card.innerHTML = 
           '<div class="card-top">' +
-            '<span class="card-title">' + p.numero + '</span>' +
-            '<span class="badge-fase ' + getFaseClass(p.fase) + '">' + p.fase + '</span>' +
+            '<span class="card-title">' + escHtml(p.numero) + '</span>' +
+            '<span class="badge-fase ' + getFaseClass(p.fase) + '">' + escHtml(p.fase) + '</span>' +
           '</div>' +
           '<div class="card-body">' +
-            '<div><strong>' + p.om_sigla + '</strong> (' + p.uasg + ')</div>' +
-            '<div class="objeto-clamp" style="margin-top:4px;">' + p.objeto + '</div>' +
+            '<div><strong>' + escHtml(p.om_sigla) + '</strong> (' + escHtml(p.uasg) + ')</div>' +
+            '<div class="objeto-clamp" style="margin-top:4px;">' + escHtml(p.objeto) + '</div>' +
           '</div>' +
           '<div class="card-values">' +
             '<div><span style="font-size:0.7rem; color:var(--figma-text-secondary);">ESTIMADO</span><br><strong>' + brl(p.valor_estimado) + '</strong></div>' +
             '<div style="text-align:right;"><span style="font-size:0.7rem; color:var(--figma-text-secondary);">DESÁGIO</span><br>' + desagioHtml + '</div>' +
           '</div>' +
           '<div class="card-bottom">' +
-            '<span>📅 ' + p.data_abertura + '</span>' +
+            '<span>📅 ' + escHtml(p.data_abertura) + '</span>' +
             '<span style="font-weight:700; color:var(--figma-blue);">Detalhes ›</span>' +
           '</div>';
 
@@ -1232,12 +1255,12 @@ table.pregoes-table td.num {{
         '<div style="background:var(--figma-bg-surface); border-radius:var(--radius-md); padding:1rem; margin-bottom:1.25rem; display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:0.75rem;">' +
           '<div><span style="font-size:0.75rem; color:var(--figma-text-secondary);">VALOR ESTIMADO</span><br><strong style="font-family:var(--font-mono);">' + brl(p.valor_estimado) + '</strong></div>' +
           '<div><span style="font-size:0.75rem; color:var(--figma-text-secondary);">HOMOLOGADO</span><br><strong style="font-family:var(--font-mono);">' + brl(p.valor_homologado) + '</strong></div>' +
-          '<div><span style="font-size:0.75rem; color:var(--figma-text-secondary);">DESÁGIO / ECONOMIA</span><br><strong style="color:var(--figma-emerald); font-family:var(--font-mono);">' + desagioTxt + '</strong></div>' +
-          '<div><span style="font-size:0.75rem; color:var(--figma-text-secondary);">FASE LEI 14.133</span><br><span class="badge-fase ' + getFaseClass(p.fase) + '">' + p.fase + '</span></div>' +
+          '<div><span style="font-size:0.75rem; color:var(--figma-text-secondary);">DESÁGIO / ECONOMIA</span><br><strong style="color:var(--figma-emerald); font-family:var(--font-mono);">' + escHtml(desagioTxt) + '</strong></div>' +
+          '<div><span style="font-size:0.75rem; color:var(--figma-text-secondary);">FASE LEI 14.133</span><br><span class="badge-fase ' + getFaseClass(p.fase) + '">' + escHtml(p.fase) + '</span></div>' +
         '</div>' +
         '<div style="margin-bottom:1rem;">' +
           '<h4 style="margin:0 0 0.5rem 0; font-size:0.85rem; text-transform:uppercase; color:var(--figma-text-secondary);">Objeto do Edital</h4>' +
-          '<p style="margin:0; font-size:0.85rem; line-height:1.4;">' + p.objeto + '</p>' +
+          '<p style="margin:0; font-size:0.85rem; line-height:1.4;">' + escHtml(p.objeto) + '</p>' +
         '</div>' +
         '<div>' +
           '<h4 style="margin:0 0 0.5rem 0; font-size:0.85rem; text-transform:uppercase; color:var(--figma-text-secondary);">Itens e Lotes (' + p.itens.length + ')</h4>';
@@ -1261,12 +1284,12 @@ table.pregoes-table td.num {{
         p.itens.forEach(function(it) {{
           html += 
             '<tr style="border-bottom:1px solid var(--figma-border);">' +
-              '<td style="padding:6px 10px; font-weight:700;">' + it.item + '</td>' +
-              '<td style="padding:6px 10px; max-width:250px;">' + it.descricao + '</td>' +
+              '<td style="padding:6px 10px; font-weight:700;">' + escHtml(it.item) + '</td>' +
+              '<td style="padding:6px 10px; max-width:250px;">' + escHtml(it.descricao) + '</td>' +
               '<td style="padding:6px 10px; text-align:right; font-family:var(--font-mono);">' + it.quantidade.toLocaleString('pt-BR') + '</td>' +
               '<td style="padding:6px 10px; text-align:right; font-family:var(--font-mono);">' + brl(it.valor_unitario) + '</td>' +
               '<td style="padding:6px 10px; text-align:right; font-family:var(--font-mono); font-weight:700;">' + brl(it.valor_total) + '</td>' +
-              '<td style="padding:6px 10px;"><span style="font-weight:600;">' + it.fornecedor + '</span><br><span style="color:var(--figma-text-secondary);">' + it.cnpj + '</span></td>' +
+              '<td style="padding:6px 10px;"><span style="font-weight:600;">' + escHtml(it.fornecedor) + '</span><br><span style="color:var(--figma-text-secondary);">' + escHtml(it.cnpj) + '</span></td>' +
             '</tr>';
         }});
 
