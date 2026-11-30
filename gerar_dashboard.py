@@ -61,7 +61,7 @@ AUSENTE = "Informação ausente"
 UNIDADES = [
     {"sigla": "BCMS",    "nome": "Batalhão Central de Manutenção e Suprimento",
      "uasg": "160329", "logo": "BCMS.png",  "accent": "#ef4444", "rgb": "239, 68, 68", "id": "BCMS"},
-    {"sigla": "Ba Ap Log", "nome": "Base de Apoio Logístico do Exército",
+    {"sigla": "Ba Ap Log", "nome": "Base de Apoio Logístico",
      "uasg": "160238", "logo": "BaApLog.png", "accent": "#3b82f6", "rgb": "59, 130, 246", "id": "BAAPLOG"},
     {"sigla": "1º D Sup", "nome": "1º Depósito de Suprimento",
      "uasg": "160307", "logo": "1DSUP.png", "accent": "#10b981", "rgb": "16, 185, 129", "id": "DSUP1"},

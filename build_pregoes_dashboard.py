@@ -2,7 +2,7 @@
 """
 =============================================================================
 BUILDER & AUDITOR: DASHBOARD DE PREGÕES & LICITAÇÕES (LEI 14.133/2021)
-Base de Apoio Logístico do Exército · PNCP / Compras.gov.br
+Base de Apoio Logístico · PNCP / Compras.gov.br
 Autor: Senior GovTech Frontend Architect & Auditor de Compras Públicas
 Desenvolvido por: 3º Sgt De Campos
 Arquitetura: WCAG 2.2 AAA + 60fps GPU + IBCS & Tufte + Mobile-First (360px-1860px)
@@ -63,20 +63,26 @@ def fmt_brl(val):
 def carregar_dados_consolidados():
     print("1. Carregando e cruzando bases do PNCP e Pregões...")
     pncp_list = []
+    candidatos_pncp = []
     for p_cand in (DATA_DIR / "pncp_cache.json", LOCAL_DATA / "pncp_cache.json"):
         if p_cand.exists():
             try:
                 lst = json.loads(p_cand.read_text(encoding="utf-8")).get("pregoes", [])
                 if lst:
-                    pncp_list = lst
-                    break
+                    candidatos_pncp.append((len(lst), p_cand, lst))
             except Exception:
                 pass
+    if candidatos_pncp:
+        # Evita regressão silenciosa quando o cache do sibling teve coleta parcial por rate-limit do PNCP
+        if len(candidatos_pncp) == 2 and candidatos_pncp[0][0] < int(candidatos_pncp[1][0] * 0.7):
+            pncp_list = candidatos_pncp[1][2]
+        else:
+            pncp_list = candidatos_pncp[0][2]
     pregoes_dict = json.loads(PREGOES_PATH.read_text(encoding="utf-8")).get("pregoes", {}) if PREGOES_PATH.exists() else {}
 
     uasg_info = {
         "160329": {"sigla": "BCMS", "nome": "Batalhão Central de Manutenção e Suprimento", "logo": "BCMS.png", "accent": "#DB2819"},
-        "160238": {"sigla": "Ba Ap Log", "nome": "Base de Apoio Logístico do Exército", "logo": "BaApLog.png", "accent": "#D83030"},
+        "160238": {"sigla": "Ba Ap Log", "nome": "Base de Apoio Logístico", "logo": "BaApLog.png", "accent": "#D83030"},
         "160307": {"sigla": "1º D Sup", "nome": "1º Depósito de Suprimento", "logo": "1DSUP.png", "accent": "#DE2B30"},
         "160304": {"sigla": "BMSA", "nome": "Batalhão de Manutenção e Suprimento de Armamento", "logo": "BMSA.png", "accent": "#DB2819"},
         "160246": {"sigla": "D C Mun", "nome": "Depósito Central de Munição", "logo": "DCMUN.png", "accent": "#047CC0"},
@@ -221,7 +227,7 @@ def gerar_pregoes_html(pregoes_data, kpis, tokens_css):
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Painel Integrado de Pregões e Licitações - PNCP e Lei 14.133/2021 - Base de Apoio Logístico do Exército">
+  <meta name="description" content="Painel Integrado de Pregões e Licitações - PNCP e Lei 14.133/2021 - Base de Apoio Logístico">
   <title>Pregões & Licitações · Lei 14.133/2021 · PNCP</title>
   <link rel="icon" type="image/png" href="assets/logos/BCMS.png">
   <link rel="stylesheet" href="design-tokens.css">
@@ -953,7 +959,7 @@ table.pregoes-table td.num {{
             Pregões & Licitações
             <span class="badge-gov">LEI 14.133</span>
           </h1>
-          <p class="subtitle">Portal Nacional de Contratações Públicas (PNCP) · Base de Apoio Logístico do Exército</p>
+          <p class="subtitle">Portal Nacional de Contratações Públicas (PNCP) · Base de Apoio Logístico</p>
         </div>
       </div>
       <div class="topbar-actions">
@@ -1021,7 +1027,7 @@ table.pregoes-table td.num {{
         <select id="filtroUasg" class="flt-select" onchange="filtrarTabela()">
           <option value="">Todas as Unidades (UASGs)</option>
           <option value="160329">160329 — BCMS</option>
-          <option value="160238">160238 — Ba Ap Log Ex</option>
+          <option value="160238">160238 — Ba Ap Log</option>
           <option value="160307">160307 — 1º D Sup</option>
           <option value="160304">160304 — BMSA</option>
           <option value="160246">160246 — D C Mun</option>
@@ -1068,7 +1074,7 @@ table.pregoes-table td.num {{
     <!-- Rodapé Oficial -->
     <footer style="margin-top:2.5rem; padding-top:1.5rem; border-top:1px solid var(--figma-border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; font-size:0.8rem; color:var(--figma-text-secondary);">
       <div>
-        <strong>Base de Apoio Logístico do Exército</strong> · Diretoria de Gestão Orçamentária e Financeira<br>
+        <strong>Base de Apoio Logístico</strong> · Diretoria de Gestão Orçamentária e Financeira<br>
         💻 <b>Desenvolvido por:</b> 3º Sgt De Campos · Auditoria PNCP & Lei 14.133/2021
       </div>
       <div>

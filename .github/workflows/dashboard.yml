@@ -19,11 +19,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build-deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -40,11 +37,7 @@ jobs:
         env:
           # Secret com o ID do Consolidado_Pregoes.xlsx no Google Drive.
           DRIVE_FILE_ID: ${{ secrets.DRIVE_FILE_ID }}
-        run: |
-          python gerar_dashboard.py
-          if [ -f "build_pregoes_dashboard.py" ]; then
-            python build_pregoes_dashboard.py
-          fi
+        run: python gerar_dashboard.py
 
       - name: Salvar histórico (commit se mudou)
         continue-on-error: true
@@ -67,6 +60,13 @@ jobs:
         with:
           path: site
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - name: Publicar no GitHub Pages
         id: deploy
         uses: actions/deploy-pages@v4
