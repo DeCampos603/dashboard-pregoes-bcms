@@ -131,7 +131,7 @@ def omds_nav_html(com_dados, atual_uasg: str) -> str:
         inner = (
             f'<div class="logo-img-wrap">'
             f'<img src="assets/logos/{esc(u["logo"])}" alt="Brasão de {esc(u["sigla"])}" '
-            f'class="omds-crest-img" loading="lazy" onerror="this.style.display=\'none\'">'
+            f'class="omds-crest-img" width="48" height="52" loading="lazy" onerror="this.style.display=\'none\'">'
             f'</div>'
             f'<div class="logo-card-sigla"><span>{esc(u["sigla"])}</span></div>'
             f'<div class="logo-card-nome" title="{esc(u["nome"])}">{esc(u["nome"])}</div>'
@@ -281,8 +281,98 @@ def classificar_status(r: dict, hoje: datetime) -> str:
     return "vig"
 
 
-def etl(linhas: list[dict]) -> dict:
+def _normalizar_nome_om(texto: str) -> str:
+    """Normaliza nomenclatura institucional proibida nas OMDS (REGRAS_BCMS)."""
+    t = str(texto or "").strip()
+    if not t:
+        return ""
+    t = re.sub(r"Base\s+de\s+Apoio\s+Log[íi]stico\s+do\s+Ex[ée]rcito", "Base de Apoio Logístico", t, flags=re.IGNORECASE)
+    t = re.sub(r"BA\s+AP\s+LOG\s+EX", "Ba Ap Log", t, flags=re.IGNORECASE)
+    return t
+
+
+def _classificar_papel(tipo_uasg: str, ger: str, uasg_alvo: str) -> str:
+    """Classifica o papel da OM no pregão: ger | part | carona."""
+    t = str(tipo_uasg or "").strip().lower()
+    if "carona" in t or "ades" in t or "nao_participante" in t or "não participante" in t or "nao participante" in t:
+        return "carona"
+    if "gerenciad" in t:
+        return "ger"
+    if "particip" in t:
+        return "part"
+    return "ger" if str(ger or "").strip().startswith(uasg_alvo) else "part"
+
+
+def _chave_catalogo(ger: str, pregao: str) -> str:
+    """Gera chave canônica 'uasg:num_sem_zero:ano' para lookup em catálogos."""
+    ger_s = str(ger or "").strip()
+    pr = str(pregao or "").strip()
+    if "/" in pr:
+        num_p, ano = pr.split("/", 1)
+    else:
+        num_p, ano = pr, "2026"
+    num_clean = num_p.lstrip("0") or num_p
+    return f"{ger_s}:{num_clean}:{ano}"
+
+
+def _carregar_pncp_cache() -> dict[str, dict]:
+    """Carrega cache do PNCP com processo, situação, datas, valores e links."""
+    caminhos = [
+        os.path.join(DATA, "pncp_cache.json"),
+        os.path.join(BASE, "..", "Requisicoes-Empenho-BCMS", "dados", "pncp_cache.json"),
+    ]
+    for p in caminhos:
+        if os.path.isfile(p):
+            try:
+                with open(p, "r", encoding="utf-8") as f:
+                    raw = json.load(f)
+                idx = {}
+                for item in raw.get("pregoes", []):
+                    ugg = str(item.get("ugg") or "").strip()
+                    num_p = str(item.get("numero") or "").strip().lstrip("0") or str(item.get("numero") or "").strip()
+                    ano = str(item.get("ano") or "").strip()
+                    if not (ugg and num_p and ano):
+                        continue
+                    k = f"{ugg}:{num_p}:{ano}"
+                    idx[k] = item
+                return idx
+            except Exception:
+                pass
+    return {}
+
+
+_CATALOGO_PNCP = _carregar_pncp_cache()
+
+
+def _extrair_contexto_global(linhas: list[dict]) -> tuple[dict[str, str], dict[str, dict]]:
+    """Extrai nomes de UASGs gerenciadoras e mapa de participação na rede."""
+    ger_nomes: dict[str, str] = {u["uasg"]: u["nome"] for u in UNIDADES}
+    rede_pregoes: dict[str, dict] = {}
+    for r in linhas:
+        u_raw = str(r.get("UASG") or "").strip()
+        tipo = str(r.get("Tipo UASG") or "").strip()
+        ger = str(r.get("UASG_Gerenciadora") or "").strip()
+        pregao = str(r.get("Pregão") or "").replace("_", "/").strip()
+        u_cod = u_raw.split(" - ", 1)[0].strip() if " - " in u_raw else u_raw[:6].strip()
+        if tipo == "Gerenciadora" and ger and ger not in ger_nomes and " - " in u_raw:
+            nome_part = _normalizar_nome_om(u_raw.split(" - ", 1)[1].strip())
+            if nome_part:
+                ger_nomes[ger] = nome_part
+        if ger and pregao:
+            key = f"{ger} · {pregao}"
+            rec = rede_pregoes.setdefault(key, {"part": set(), "carona": set(), "ger": set()})
+            papel = _classificar_papel(tipo, ger, u_cod)
+            if u_cod:
+                rec[papel].add(u_cod)
+    return ger_nomes, rede_pregoes
+
+
+def etl(linhas: list[dict], contexto_global=None) -> dict:
     hoje = datetime.now()
+    if contexto_global is None:
+        ger_nomes, rede_pregoes = _extrair_contexto_global(linhas)
+    else:
+        ger_nomes, rede_pregoes = contexto_global
     # ⚠️ Compensação de bug do extrator: "Qtd Homologada" vinha do site como
     # "100.0000" (ponto decimal, 4 casas) e o robô fazia .replace(".","") →
     # inflava o valor em ×10000. Detecta a corrupção no NÍVEL DO ARQUIVO (quase
@@ -315,10 +405,16 @@ def etl(linhas: list[dict]) -> dict:
                 else num(r.get("Valor_Total_Homologado")))
         pregao = str(r.get("Pregão") or "").replace("_", "/")
         ger = str(r.get("UASG_Gerenciadora") or "")
+        tipo_uasg = str(r.get("Tipo UASG") or "").strip()
+        papel = _classificar_papel(tipo_uasg, ger, UASG_ALVO)
         itens.append({
             "pregao": pregao,
             "ger": ger,
             "key": f"{ger} · {pregao}",   # identifica o pregão de forma única (ger+nº)
+            "tipo_uasg": tipo_uasg,
+            "papel": papel,
+            "origem": str(r.get("Origem_Dados") or "").strip(),
+            "ugg": str(r.get("UGG") or "").strip(),
             "nr": r.get("Nr Item"),
             "desc": str(r.get("Descrição detalhada") or ""),
             "forn": str(r.get("Fornecedor") or ""),
@@ -378,6 +474,7 @@ def etl(linhas: list[dict]) -> dict:
     # pregão (ger · nº); o "objeto" é derivado das categorias dos itens (a coluna
     # Objeto do consolidado é só "x"). Atas JÁ VENCIDAS ficam de fora — não há o
     # que planejar nelas, já expiraram.
+    _PAPEL_PRIOR = {"ger": 3, "part": 2, "carona": 1}
     planej = {}
     for i in itens:
         # só atas com data de fim e que AINDA não venceram (pela data real, não
@@ -390,7 +487,10 @@ def etl(linhas: list[dict]) -> dict:
         p = planej.get(i["key"])
         if p is None:
             p = planej[i["key"]] = {"key": i["key"], "ger": i["ger"], "pregao": i["pregao"],
+                                    "papel": i["papel"],
                                     "fim": i["fim"], "cap": 0.0, "n": 0, "cats": {}, "forns": set()}
+        elif _PAPEL_PRIOR.get(i["papel"], 0) > _PAPEL_PRIOR.get(p["papel"], 0):
+            p["papel"] = i["papel"]
         if i["fim"] < p["fim"]:
             p["fim"] = i["fim"]          # o vencimento mais próximo do pregão
         c = i["cap"] if isinstance(i["cap"], (int, float)) else 0
@@ -404,69 +504,223 @@ def etl(linhas: list[dict]) -> dict:
     planejamento = sorted(planej.values(), key=lambda p: p["fim"])
 
     # PREENCHIMENTO SAG:
-    # Agrega todos os pregões mapeados da OM, diferenciando:
-    # - Gerenciador (UASG_Gerenciadora == UASG_ALVO): Total homologado de todos os itens do pregão.
-    # - Participante (UASG_Gerenciadora != UASG_ALVO): Cota total de participação da OM (Qtd Aut × VU).
+    # Agrega todos os pregões mapeados da OM, separando estritamente:
+    # - Gerenciador (Tipo UASG == Gerenciadora): Total homologado global do pregão.
+    # - Participante (Tipo UASG == Participante): Cota autorizada na IRP da OM (Qtd Aut × VU).
+    # - Adesão / Carona (Tipo UASG == Carona): Cota aderida pela OM em ata de outra UASG (Qtd Aut × VU).
     sag_map = {}
     for i in itens:
         k = i["key"]
         p = sag_map.get(k)
         if p is None:
-            eh_ger = str(i["ger"]).startswith(UASG_ALVO)
             ano = i["pregao"].split("/")[-1] if "/" in i["pregao"] else ""
             p = sag_map[k] = {
                 "key": k,
                 "ger": i["ger"],
                 "pregao": i["pregao"],
-                "papel": "ger" if eh_ger else "part",
+                "papel": i["papel"],
                 "ano": ano,
                 "itens": {},
                 "cats": {},
                 "catmats": {},
+                "nds": set(),
+                "subitens": set(),
+                "tipos": set(),
+                "origens": set(),
+                "atas": set(),
                 "forns": set(),
+                "forns_val": {},
+                "ini": i.get("ini"),
                 "fim": i["fim"],
+                "fim_min": i["fim"],
                 "st": i["st"],
                 "link": i.get("link", ""),
             }
+        elif _PAPEL_PRIOR.get(i["papel"], 0) > _PAPEL_PRIOR.get(p["papel"], 0):
+            p["papel"] = i["papel"]
         nr = i["nr"]
         if nr not in p["itens"]:
             vtot = i["vtot"] or 0.0
             vu = i["vu"] or 0.0
             qaut = i["qaut"] or 0
             cota = round(qaut * vu, 2)
+            saldo_val = i["saldo"] or 0
+            cap_val = i["cap"] or 0.0
             p["itens"][nr] = {
                 "vtot": vtot,
                 "cota": cota,
                 "vu": vu,
                 "qaut": qaut,
+                "qhom": i["qhom"] or 0,
+                "saldo": saldo_val,
+                "cap": cap_val,
+                "st": i["st"],
             }
+            forn_nome = str(i["forn"] or "").strip()
+            if forn_nome and forn_nome != AUSENTE:
+                p["forns"].add(forn_nome)
+                fv = p["forns_val"].setdefault(forn_nome, {"n": 0, "cota": 0.0, "vtot": 0.0, "saldo": 0.0})
+                fv["n"] += 1
+                fv["cota"] += cota
+                fv["vtot"] += vtot
+                if i["st"] in ("vig", "v30"):
+                    fv["saldo"] += cap_val
         p["cats"][i["cat"]] = p["cats"].get(i["cat"], 0) + 1
         if i.get("catmat"):
             p["catmats"][i["catmat"]] = p["catmats"].get(i["catmat"], 0) + 1
-        if str(i["forn"]).strip() not in ("", AUSENTE):
-            p["forns"].add(i["forn"])
+        if i.get("nd") and i["nd"] not in ("—", AUSENTE):
+            p["nds"].add(i["nd"])
+        if i.get("sub") and i["sub"] not in ("—", AUSENTE):
+            p["subitens"].add(i["sub"])
+        if i.get("tipo") and i["tipo"] not in ("—", AUSENTE):
+            p["tipos"].add(i["tipo"])
+        if i.get("origem"):
+            p["origens"].add(i["origem"])
+        if i.get("nrata") and i["nrata"] != AUSENTE:
+            p["atas"].add(i["nrata"])
+        if not p["link"] and str(i.get("link") or "").startswith("http"):
+            p["link"] = i["link"]
+        if i.get("ini"):
+            if p["ini"] is None or i["ini"] < p["ini"]:
+                p["ini"] = i["ini"]
         if i["fim"]:
             if p["fim"] is None or i["fim"] > p["fim"]:
                 p["fim"] = i["fim"]
+            if p["fim_min"] is None or i["fim"] < p["fim_min"]:
+                p["fim_min"] = i["fim"]
         if i["st"] == "vig" or (i["st"] == "v30" and p["st"] != "vig"):
             p["st"] = i["st"]
 
     sag_gerenciados = []
     sag_participados = []
+    sag_caronas = []
+    pregoes_meta = {}
+    _PAPEL_LABEL = {
+        "ger": "Gerenciador",
+        "part": "Participante",
+        "carona": "Adesão / Carona",
+    }
+
     for p in sag_map.values():
+        valor_homologado = round(sum(it["vtot"] for it in p["itens"].values()), 2)
+        cota_om = round(sum(it["cota"] for it in p["itens"].values()), 2)
+        cap_ativa = round(sum(it["cap"] for it in p["itens"].values() if it["st"] in ("vig", "v30")), 2)
+        cap_vencida = round(sum(it["cap"] for it in p["itens"].values() if it["st"] == "venc"), 2)
+        n_itens_ativos = sum(1 for it in p["itens"].values() if it["st"] in ("vig", "v30") and it["saldo"] > 0)
+        n_itens_zerados = sum(1 for it in p["itens"].values() if it["st"] in ("vig", "v30") and it["saldo"] <= 0)
+        n_itens_vencidos = sum(1 for it in p["itens"].values() if it["st"] == "venc")
+
+        p["valor_homologado"] = valor_homologado
+        p["cota_om"] = cota_om
+        p["cap_ativa"] = cap_ativa
+
         if p["papel"] == "ger":
-            p["valor"] = sum(it["vtot"] for it in p["itens"].values())
+            p["valor"] = valor_homologado
             sag_gerenciados.append(p)
+        elif p["papel"] == "carona":
+            p["valor"] = cota_om
+            sag_caronas.append(p)
         else:
-            p["valor"] = sum(it["cota"] for it in p["itens"].values())
+            p["valor"] = cota_om
             sag_participados.append(p)
+
+        cat_key = _chave_catalogo(p["ger"], p["pregao"])
+        pncp_raw = _CATALOGO_PNCP.get(cat_key)
+        pncp_meta = None
+        if pncp_raw:
+            ve = num(pncp_raw.get("valor_estimado")) or 0.0
+            vh = num(pncp_raw.get("valor_homologado")) or 0.0
+            desagio_pct = round(((ve - vh) / ve) * 100, 2) if (ve > 0 and vh > 0 and ve >= vh) else None
+            pncp_meta = {
+                "processo": str(pncp_raw.get("processo") or ""),
+                "situacao": str(pncp_raw.get("situacao") or ""),
+                "srp": bool(pncp_raw.get("srp")),
+                "valor_estimado": round(ve, 2),
+                "valor_homologado": round(vh, 2),
+                "desagio_pct": desagio_pct,
+                "data_publicacao": str(pncp_raw.get("data_publicacao") or ""),
+                "data_abertura": str(pncp_raw.get("data_abertura") or ""),
+                "data_encerramento": str(pncp_raw.get("data_encerramento") or ""),
+                "link_pncp": str(pncp_raw.get("link_pncp") or ""),
+                "link_origem": str(pncp_raw.get("link_origem") or ""),
+            }
+
+        curto, detalhe = _objeto_sag(p)
+        obj_pncp = _normalizar_nome_om(str((pncp_raw or {}).get("objeto") or "").strip())
+        objeto_completo = _normalizar_nome_om(obj_pncp if len(obj_pncp) > len(detalhe) else (detalhe or obj_pncp or curto))
+
+        ger_s = str(p["ger"]).strip()
+        omd = OM_POR_UASG.get(ger_s)
+        ger_sigla = omd["sigla"] if omd else ""
+        ger_nome = (omd["nome"] if omd
+                    else ger_nomes.get(ger_s) or _normalizar_nome_om(str((pncp_raw or {}).get("om_nome") or "")))
+
+        rede_raw = rede_pregoes.get(p["key"], {"part": set(), "carona": set()})
+        omds_part = [OM_POR_UASG[u]["sigla"] for u in sorted(rede_raw["part"]) if u in OM_POR_UASG and u != UASG_ALVO]
+        omds_carona = [OM_POR_UASG[u]["sigla"] for u in sorted(rede_raw["carona"]) if u in OM_POR_UASG and u != UASG_ALVO]
+
+        forns_lista = [
+            {
+                "nome": fn,
+                "n": fv["n"],
+                "cota": round(fv["cota"], 2),
+                "vtot": round(fv["vtot"], 2),
+                "saldo": round(fv["saldo"], 2),
+            }
+            for fn, fv in sorted(p["forns_val"].items(), key=lambda x: -(x[1]["cota"] or x[1]["vtot"]))
+        ]
+
+        pregoes_meta[p["key"]] = {
+            "key": p["key"],
+            "pregao": p["pregao"],
+            "ano": p["ano"],
+            "ger": ger_s,
+            "ger_sigla": ger_sigla,
+            "ger_nome": ger_nome,
+            "papel": p["papel"],
+            "papel_label": _PAPEL_LABEL.get(p["papel"], "Participante"),
+            "objeto_curto": curto,
+            "objeto_completo": objeto_completo,
+            "atas": sorted(p["atas"]),
+            "origens": sorted(p["origens"]),
+            "tipos": sorted(p["tipos"]),
+            "categorias": [c[0] for c in sorted(p["cats"].items(), key=lambda x: -x[1])],
+            "nds": sorted(p["nds"]),
+            "subitens": sorted(p["subitens"]),
+            "ini": p["ini"].strftime("%d/%m/%Y") if p["ini"] else "—",
+            "fim": p["fim"].strftime("%d/%m/%Y") if p["fim"] else "—",
+            "fim_min": p["fim_min"].strftime("%d/%m/%Y") if p["fim_min"] else "—",
+            "fim_ts": int(p["fim"].timestamp()) if p["fim"] else 0,
+            "st": p["st"],
+            "st_label": _ST_LABEL.get(p["st"], p["st"]),
+            "n_itens": len(p["itens"]),
+            "n_itens_ativos": n_itens_ativos,
+            "n_itens_zerados": n_itens_zerados,
+            "n_itens_vencidos": n_itens_vencidos,
+            "valor_sag": round(p["valor"], 2),
+            "valor_homologado": valor_homologado,
+            "cota_om": cota_om,
+            "cap_ativa": cap_ativa,
+            "cap_vencida": cap_vencida,
+            "fornecedores": forns_lista,
+            "rede": {
+                "n_part": len(rede_raw["part"]),
+                "n_carona": len(rede_raw["carona"]),
+                "omds_part": omds_part,
+                "omds_carona": omds_carona,
+            },
+            "pncp": pncp_meta,
+            "link_item_exemplo": p["link"],
+        }
 
     sag_gerenciados.sort(key=lambda p: (p["ano"], p["valor"]), reverse=True)
     sag_participados.sort(key=lambda p: (p["ano"], p["valor"]), reverse=True)
+    sag_caronas.sort(key=lambda p: (p["ano"], p["valor"]), reverse=True)
 
-    tot_sag_ger = sum(p["valor"] for p in sag_gerenciados)
-    tot_sag_part = sum(p["valor"] for p in sag_participados)
-    tot_sag_geral = tot_sag_ger + tot_sag_part
+    tot_sag_ger = round(sum(p["valor"] for p in sag_gerenciados), 2)
+    tot_sag_part = round(sum(p["valor"] for p in sag_participados), 2)
+    tot_sag_carona = round(sum(p["valor"] for p in sag_caronas), 2)
+    tot_sag_geral = round(tot_sag_ger + tot_sag_part + tot_sag_carona, 2)
 
     return {
         "hoje": hoje,
@@ -491,12 +745,17 @@ def etl(linhas: list[dict]) -> dict:
         "planejamento": planejamento,
         "sag_gerenciados": sag_gerenciados,
         "sag_participados": sag_participados,
+        "sag_caronas": sag_caronas,
         "tot_sag_ger": tot_sag_ger,
         "tot_sag_part": tot_sag_part,
+        "tot_sag_carona": tot_sag_carona,
         "tot_sag_geral": tot_sag_geral,
         "n_sag_ger": len(sag_gerenciados),
         "n_sag_part": len(sag_participados),
-        "n_sag_total": len(sag_gerenciados) + len(sag_participados),
+        "n_sag_carona": len(sag_caronas),
+        "n_sag_total": len(sag_gerenciados) + len(sag_participados) + len(sag_caronas),
+        "ger_nomes": ger_nomes,
+        "pregoes_meta": pregoes_meta,
     }
 
 
@@ -631,6 +890,8 @@ def _tabela(itens: list[dict]) -> str:
             f'<tr data-st="{i["st"]}" data-cat="{esc(i["cat"])}" data-nd="{esc(i["nd"])}"'
             f' data-pg="{esc(i["pregao"])}" data-tipo="{esc(i["tipo"])}"'
             f' data-forn="{esc(i["forn"])}"'
+            f' data-tipouasg="{esc(i.get("tipo_uasg", ""))}" data-papel="{esc(i.get("papel", ""))}"'
+            f' data-origem="{esc(i.get("origem", ""))}"'
             f' data-cap="{i["cap"] or 0}" data-saldo="{i["saldo"] or 0}" data-fimts="{ts}"'
             f' data-key="{esc(i["key"])}"'
             f' data-desc="{esc(i["desc"], 400)}" data-catmat="{esc(i["catmat"], 200)}"'
@@ -701,9 +962,11 @@ def _objeto_do_pregao(p: dict) -> str:
     return " · ".join(nomes)
 
 
-def _tabela_planejamento(planejamento: list) -> str:
+def _tabela_planejamento(planejamento: list, ger_nomes: dict[str, str] | None = None) -> str:
     """Linhas da aba de planejamento: um pregão por linha, ordenado por
     vencimento. data-fimts alimenta o cálculo de dias no cliente."""
+    ger_nomes = ger_nomes or {}
+    _PL_ROTULO = {"ger": "gerencia", "part": "participa", "carona": "adesão/carona"}
     linhas = []
     for p in planejamento:
         ts = f'{p["fim"].timestamp():.0f}'
@@ -714,16 +977,13 @@ def _tabela_planejamento(planejamento: list) -> str:
                     forns[0].split(" - ", 1)[-1] if len(forns) == 1 else
                     f"{len(forns)} fornecedores")
         forn_tt = "; ".join(f.split(" - ", 1)[-1] for f in forns[:8])
-        # papel do BCMS: gerenciador quando a UASG gerenciadora é a própria
-        # UASG alvo; senão é participante (carona) de pregão de outra OM.
-        gerenc = str(p["ger"]).startswith(UASG_ALVO)
-        papel = "ger" if gerenc else "part"
-        papel_lbl = "gerencia" if gerenc else "participa"
-        # nome da unidade gerenciadora (só as OMDS conhecidas; demais só o nº)
-        omd = OM_POR_UASG.get(str(p["ger"]).strip())
-        sigla = omd["sigla"] if omd else ""
-        nome_om = omd["nome"] if omd else ""
-        om = f'<span class="pl-om" title="{esc(nome_om)}">{esc(sigla)}</span>' if sigla else ""
+        papel = p.get("papel") or ("ger" if str(p["ger"]).startswith(UASG_ALVO) else "part")
+        papel_lbl = _PL_ROTULO.get(papel, "participa")
+        ger_cod = str(p["ger"]).strip()
+        omd = OM_POR_UASG.get(ger_cod)
+        sigla = omd["sigla"] if omd else ger_nomes.get(ger_cod, "")
+        nome_om = omd["nome"] if omd else ger_nomes.get(ger_cod, "")
+        om = f'<span class="pl-om" title="{esc(nome_om)}">{esc(sigla, 22)}</span>' if sigla else ""
         ger_full = f'{p["ger"]} · {sigla}' if sigla else str(p["ger"])
         forns_all = "; ".join(f.split(" - ", 1)[-1] for f in forns)
         linhas.append(
@@ -748,21 +1008,19 @@ def _tabela_planejamento(planejamento: list) -> str:
 
 def _objeto_sag(p: dict) -> tuple[str, str]:
     """Retorna (objeto_curto, objeto_completo_para_tooltip)."""
-    ger = str(p.get("ger", "")).strip()
-    pr = str(p.get("pregao", "")).strip()
-    if "/" in pr:
-        num, ano = pr.split("/")
-    else:
-        num, ano = pr, "2026"
-    num_clean = num.lstrip("0")
-    key = f"{ger}:{num_clean}:{ano}"
+    key = _chave_catalogo(p.get("ger", ""), p.get("pregao", ""))
 
     if key in _CATALOGO_TITULOS:
         info = _CATALOGO_TITULOS[key]
-        completo = info.get("objeto_completo") or ""
-        curto = info.get("titulo_curto") or completo
+        completo = _normalizar_nome_om(info.get("objeto_completo") or "")
+        curto = _normalizar_nome_om(info.get("titulo_curto") or completo)
         if completo:
             return curto, completo
+
+    pncp = _CATALOGO_PNCP.get(key)
+    if pncp and pncp.get("objeto"):
+        obj = _normalizar_nome_om(str(pncp["objeto"]).strip())
+        return obj, obj
 
     cats = sorted(p["cats"].items(), key=lambda x: (x[0] == AUSENTE, -x[1]))
     cat_str = " · ".join([c[0] for c in cats[:2]]) if cats else "Diversos"
@@ -792,7 +1050,7 @@ def _tabela_sag_gerenciados(gerenciados: list) -> str:
             f'<tr data-key="{esc(p["key"])}" data-pregao="{esc(p["pregao"])}" data-papel="ger"'
             f' data-ano="{esc(p["ano"])}" data-valor="{p["valor"]:.2f}" data-ger="{esc(str(p["ger"]))}"'
             f' data-search="{esc(search_txt, 300)}" tabindex="0"'
-            f' aria-label="Pregão gerenciado {esc(p["pregao"])}">'
+            f' aria-label="Abrir detalhes do pregão gerenciado {esc(p["pregao"])}">'
             f'<td><b>{esc(p["pregao"])}</b></td>'
             f'<td class="pl-obj" title="{esc(detalhe, 240)}">{esc(curto, 60)}</td>'
             f'<td class="num" data-v="{len(p["itens"])}">{fmt_int(len(p["itens"]))}</td>'
@@ -807,27 +1065,32 @@ def _tabela_sag_gerenciados(gerenciados: list) -> str:
     return "\n".join(linhas) if linhas else '<tr><td colspan="7" class="muted">Nenhum pregão gerenciador encontrado.</td></tr>'
 
 
-def _tabela_sag_participados(participados: list) -> str:
-    """Linhas da tabela de pregões participantes para o SAG."""
+def _tabela_sag_externos(lista: list, papel: str, papel_label: str,
+                         ger_nomes: dict[str, str] | None = None,
+                         vazio_msg: str = "Nenhum pregão encontrado.") -> str:
+    """Linhas das tabelas SAG de pregões externos (Participante ou Adesão/Carona)."""
+    ger_nomes = ger_nomes or {}
     linhas = []
-    for p in participados:
+    for p in lista:
         curto, detalhe = _objeto_sag(p)
         fim = p["fim"].strftime("%d/%m/%Y") if p["fim"] else "—"
-        omd = OM_POR_UASG.get(str(p["ger"]).strip())
-        sigla = omd["sigla"] if omd else ""
-        nome_om = omd["nome"] if omd else ""
-        ger_html = (f'<b>{esc(p["ger"])}</b><span class="pl-om" title="{esc(nome_om)}">{esc(sigla)}</span>'
+        ger_cod = str(p["ger"]).strip()
+        omd = OM_POR_UASG.get(ger_cod)
+        sigla = omd["sigla"] if omd else ger_nomes.get(ger_cod, "")
+        nome_om = omd["nome"] if omd else ger_nomes.get(ger_cod, "")
+        ger_html = (f'<b>{esc(p["ger"])}</b><span class="pl-om" title="{esc(nome_om)}">{esc(sigla, 22)}</span>'
                     if sigla else f'<b>{esc(p["ger"])}</b>')
         forns_txt = "; ".join(f.split(" - ", 1)[-1] for f in p["forns"])
         st = p["st"]
         st_tag = (f'<span class="tag tag-{st}"><span aria-hidden="true">{_ST_ICONE.get(st, "●")}</span>'
                   f'{_ST_LABEL.get(st, st)}</span>')
         search_txt = f"{p['pregao']} {p['ger']} {sigla} {nome_om} {p['ano']} {curto} {forns_txt}".lower()
+        ger_copia = f"{p['ger']} {sigla}".strip()
         linhas.append(
-            f'<tr data-key="{esc(p["key"])}" data-pregao="{esc(p["pregao"])}" data-papel="part"'
-            f' data-ano="{esc(p["ano"])}" data-valor="{p["valor"]:.2f}" data-ger="{esc(str(p["ger"]))}"'
+            f'<tr data-key="{esc(p["key"])}" data-pregao="{esc(p["pregao"])}" data-papel="{esc(papel)}"'
+            f' data-ano="{esc(p["ano"])}" data-valor="{p["valor"]:.2f}" data-ger="{esc(ger_cod)}"'
             f' data-om="{esc(sigla)}" data-search="{esc(search_txt, 300)}" tabindex="0"'
-            f' aria-label="Pregão participante {esc(p["pregao"])}">'
+            f' aria-label="Abrir detalhes do pregão {esc(papel_label.lower())} {esc(p["pregao"])}">'
             f'<td><b>{esc(p["pregao"])}</b></td>'
             f'<td class="pl-ger" title="{esc(nome_om)}">{ger_html}</td>'
             f'<td class="pl-obj" title="{esc(detalhe, 240)}">{esc(curto, 54)}</td>'
@@ -836,11 +1099,25 @@ def _tabela_sag_participados(participados: list) -> str:
             f'<td style="white-space:nowrap">{fim}</td>'
             f'<td>{st_tag}</td>'
             f'<td style="text-align:center">'
-            f'<button type="button" class="btn-copiar-linha" data-copia="{esc(p["pregao"])}\tParticipante\t{esc(str(p["ger"]))} {sigla}\t{esc(curto)}\t{len(p["itens"])}\t{p["valor"]:.2f}\t{fim}\t{_ST_LABEL.get(st, st)}"'
+            f'<button type="button" class="btn-copiar-linha" data-copia="{esc(p["pregao"])}\t{esc(papel_label)}\t{esc(ger_copia)}\t{esc(curto)}\t{len(p["itens"])}\t{p["valor"]:.2f}\t{fim}\t{_ST_LABEL.get(st, st)}"'
             f' title="Copiar dados desta linha para o SAG">📋</button>'
             f'</td>'
             f'</tr>')
-    return "\n".join(linhas) if linhas else '<tr><td colspan="8" class="muted">Nenhum pregão participante encontrado.</td></tr>'
+    return "\n".join(linhas) if linhas else f'<tr><td colspan="8" class="muted">{esc(vazio_msg)}</td></tr>'
+
+
+def _tabela_sag_participados(participados: list, ger_nomes: dict[str, str] | None = None) -> str:
+    return _tabela_sag_externos(
+        participados, "part", "Participante", ger_nomes,
+        "Nenhum pregão participante encontrado.",
+    )
+
+
+def _tabela_sag_caronas(caronas: list, ger_nomes: dict[str, str] | None = None) -> str:
+    return _tabela_sag_externos(
+        caronas, "carona", "Adesão / Carona", ger_nomes,
+        "Nenhuma adesão / carona encontrada.",
+    )
 
 
 def _ranking_omds(com_dados, atual_uasg: str) -> tuple[str, str, str]:
@@ -963,15 +1240,18 @@ def render(m: dict, hist: list[dict], com_dados) -> str:
         "%%UNIT_RGB%%": ativa.get("rgb", "239, 68, 68"),
         "%%UNIT_ID%%": ativa.get("id", "BCMS"),
         "%%OMDS_NAV%%": omds_nav_html(com_dados, ativa["uasg"]),
-        "%%TABELA_PLANEJ%%": _tabela_planejamento(m["planejamento"]),
+        "%%TABELA_PLANEJ%%": _tabela_planejamento(m["planejamento"], m.get("ger_nomes")),
         "%%N_PLANEJ%%": fmt_int(len(m["planejamento"])),
         "%%TABELA_SAG_GER%%": _tabela_sag_gerenciados(m["sag_gerenciados"]),
-        "%%TABELA_SAG_PART%%": _tabela_sag_participados(m["sag_participados"]),
+        "%%TABELA_SAG_PART%%": _tabela_sag_participados(m["sag_participados"], m.get("ger_nomes")),
+        "%%TABELA_SAG_CARONA%%": _tabela_sag_caronas(m["sag_caronas"], m.get("ger_nomes")),
         "%%N_SAG_GER%%": fmt_int(m["n_sag_ger"]),
         "%%N_SAG_PART%%": fmt_int(m["n_sag_part"]),
+        "%%N_SAG_CARONA%%": fmt_int(m["n_sag_carona"]),
         "%%N_SAG_TOTAL%%": fmt_int(m["n_sag_total"]),
         "%%TOT_SAG_GER%%": fmt_brl(m["tot_sag_ger"]),
         "%%TOT_SAG_PART%%": fmt_brl(m["tot_sag_part"]),
+        "%%TOT_SAG_CARONA%%": fmt_brl(m["tot_sag_carona"]),
         "%%TOT_SAG_GERAL%%": fmt_brl(m["tot_sag_geral"]),
         "%%CAP_TOTAL%%": fmt_brl(m["cap_total"]),
         "%%CAP_VIG%%": fmt_brl(m["cap_vig"]),
@@ -998,11 +1278,13 @@ def render(m: dict, hist: list[dict], com_dados) -> str:
                                 "Todas as empresas"),
         "%%SEL_TP%%": _select("fTp", "Material ou serviço", m["op_tipo"], "Ambos"),
         "%%VENC60%%": "".join(
-            f'<tr><td>{fim.strftime("%d/%m/%Y")}</td><td>{esc(pregao)}</td>'
+            f'<tr data-key="{esc(f"{ger} · {pregao}")}" tabindex="0" aria-label="Ver detalhes do pregão {esc(pregao)}">'
+            f'<td>{fim.strftime("%d/%m/%Y")}</td><td>{esc(pregao)}</td>'
             f'<td class="num">{v["n"]}</td>'
             f'<td class="num"><strong>{fmt_brl(v["cap"])}</strong></td></tr>'
             for (fim, pregao, ger), v in m["venc60"]) or
             '<tr><td colspan="4" class="muted">Nenhuma ata vencendo nos próximos 60 dias.</td></tr>',
+        "%%PREGOES_META%%": json.dumps(m["pregoes_meta"], ensure_ascii=False).replace("</", "<\\/"),
         "%%RANKING_CARDS%%": rank_cards,
         "%%RANKING_TABLE%%": rank_table,
         "%%TOT_REDE%%": tot_rede,
@@ -1019,6 +1301,7 @@ _TEMPLATE = r"""<!DOCTYPE html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Capacidade de Empenho — Atas %%UNIDADE_CURTA%%</title>
+<meta name="description" content="Painel de Capacidade de Empenho, Planejamento de Atas e Prestação de Contas SAG — %%UNIDADE%% (UASG %%UASG%%) · Base de Apoio Logístico.">
 <style>
 /* ---------------------------------------------------------------- tokens
    Cores MEDIDAS (não estimadas): marcas >= 3:1 e textos >= 4.5:1 contra a
@@ -1156,18 +1439,21 @@ a.omds:hover{border-color:var(--ink-muted);color:var(--ink)}
 .pl-papel{display:block;font-size:11px;font-weight:600;margin-top:1px}
 .pl-papel.p-ger{color:var(--accent)}
 .pl-papel.p-part{color:var(--ink-muted);font-weight:500}
+.pl-papel.p-carona{color:var(--warning);font-weight:600}
 
 /* ==================== SAG (PREENCHIMENTO SAG) ==================== */
-.sag-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 0 14px}
-@media(max-width:768px){.sag-kpis{grid-template-columns:1fr}}
+.sag-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 14px}
+@media(max-width:1024px){.sag-kpis{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.sag-kpis{grid-template-columns:1fr}}
 .sag-kpi-card{background:var(--surface);border:1px solid var(--border-2);border-radius:var(--r-sm);
   padding:14px 16px;display:flex;flex-direction:column;gap:3px;text-align:left;transition:background .15s,box-shadow .15s;min-width:0;width:100%}
 .sag-kpi-card.sag-kpi-tot{border-left:4px solid var(--primary)}
 .sag-kpi-card.sag-kpi-ger{border-left:4px solid var(--accent);cursor:pointer}
 .sag-kpi-card.sag-kpi-part{border-left:4px solid #0070F3;cursor:pointer}
+.sag-kpi-card.sag-kpi-carona{border-left:4px solid #d97706;cursor:pointer}
 .sag-kpi-card:hover{background:var(--surface-3)}
 .sag-kpi-card[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--accent)}
-.sag-kpi-val{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;color:var(--ink)}
+.sag-kpi-val{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;color:var(--ink)}
 .sag-kpi-lb{font-size:12.5px;font-weight:600;color:var(--ink-muted)}
 .sag-kpi-sub{font-size:11.5px;color:var(--ink-muted);font-weight:500}
 
@@ -1180,6 +1466,7 @@ a.omds:hover{border-color:var(--ink-muted);color:var(--ink)}
 .sag-tag{display:inline-block;padding:3px 9px;border-radius:4px;font-size:11px;font-weight:700;letter-spacing:.3px;text-transform:uppercase}
 .sag-tag-ger{background:color-mix(in srgb, var(--accent) 15%, transparent);color:var(--accent);border:1px solid color-mix(in srgb, var(--accent) 30%, transparent)}
 .sag-tag-part{background:color-mix(in srgb, #0070F3 15%, transparent);color:#0070F3;border:1px solid color-mix(in srgb, #0070F3 30%, transparent)}
+.sag-tag-carona{background:color-mix(in srgb, #d97706 16%, transparent);color:var(--warning);border:1px solid color-mix(in srgb, #d97706 35%, transparent)}
 
 .tb-sag td.num{font-variant-numeric:tabular-nums;text-align:right}
 .tb-sag td strong{font-weight:700}
@@ -1314,8 +1601,8 @@ thead th{position:sticky;top:0;background:var(--surface);z-index:1;
   user-select:none;border-bottom:1.5px solid var(--border-2)}
 thead th:hover{color:var(--ink)}
 tbody tr:hover{background:var(--surface-2)}
-#tb tbody tr,#tbPlan tbody tr{cursor:pointer}
-#tb tbody tr:focus-visible,#tbPlan tbody tr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#tb tbody tr,#tbPlan tbody tr,#tbSagGer tbody tr[data-key],#tbSagPart tbody tr[data-key],#tbSagCarona tbody tr[data-key],#tbVenc tr[data-key]{cursor:pointer}
+#tb tbody tr:focus-visible,#tbPlan tbody tr:focus-visible,#tbSagGer tbody tr[data-key]:focus-visible,#tbSagPart tbody tr[data-key]:focus-visible,#tbSagCarona tbody tr[data-key]:focus-visible,#tbVenc tr[data-key]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 /* ---- modal de detalhes (clique na linha) ---- */
 .modal-bg{position:fixed;inset:0;z-index:80;background:rgba(8,14,22,.55);
@@ -1343,8 +1630,26 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 .modal .tblwrap{max-height:44vh;overflow:auto}
 .modal table{font-size:12px}
 .m-badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600}
+.modal.modal-wide{max-width:1040px}
+.m-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.m-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@media(max-width:740px){.m-kpis{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:460px){.m-kpis{grid-template-columns:1fr}}
+.m-kpi{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.m-kpi .k{display:block;font-size:10.5px;font-weight:700;text-transform:uppercase;color:var(--ink-muted);margin-bottom:2px}
+.m-kpi .v{display:block;font-size:16px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.m-kpi .s{display:block;font-size:11px;color:var(--ink-muted);margin-top:2px}
+.m-forn-list{display:flex;flex-direction:column;gap:8px}
+.m-forn-item{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border)}
+.m-forn-info{min-width:0;flex:1}
+.m-forn-nome{font-size:13px;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
+.m-forn-meta{font-size:11.5px;color:var(--ink-muted)}
+.m-items-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.m-items-busca{flex:1;min-width:190px;background:var(--surface-2);color:var(--ink);border:1px solid var(--border-2);border-radius:8px;padding:7px 10px;font-size:13px}
+.m-modal-tb tbody tr{cursor:pointer}
 .m-badge.p-ger{background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent)}
 .m-badge.p-part{background:var(--surface-3);color:var(--ink-muted)}
+.m-badge.p-carona{background:color-mix(in srgb,#d97706 16%,transparent);color:var(--warning)}
 .m-link{display:inline-flex;align-items:center;gap:6px;margin-top:4px;font-weight:600;color:var(--accent)}
 td.desc{max-width:270px;color:var(--ink-2)}
 td.forn{max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2)}
@@ -1565,7 +1870,7 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
         <button data-f="v30" aria-pressed="false">≤30 dias</button>
         <button data-f="all" aria-pressed="false">Todas</button>
       </div>
-      <button class="btn btn-pregao" id="btPregao" aria-pressed="false" hidden></button>
+      <button class="btn btn-pregao" id="btPregao" aria-pressed="false" hidden>Mostrar todos os itens do pregão</button>
       <span class="cap" style="margin:0">Vigentes e vencendo — sem as vencidas.</span>
       <button type="button" class="btn" id="btCsvItens" style="margin-left:auto"
               title="Baixar em Excel (.xlsx) a tabela com o filtro atual">⬇ Exportar Excel</button>
@@ -1623,6 +1928,7 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
           <button data-p="all" aria-pressed="true">Todos</button>
           <button data-p="ger" aria-pressed="false">Gerenciador</button>
           <button data-p="part" aria-pressed="false">Participante</button>
+          <button data-p="carona" aria-pressed="false">Adesão / Carona</button>
         </div>
         <span class="cap" style="margin:0" id="planResumo"></span>
         <button type="button" class="btn" id="btPlanCsv" style="margin-left:auto"
@@ -1653,7 +1959,7 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
     <section class="hero" style="--accent:var(--primary)">
       <p class="hero-label">Sistema de Acompanhamento da Gestão (SAG)</p>
       <p class="hero-big" id="sagTitulo" style="font-size:clamp(26px,4vw,34px)">%%TOT_SAG_GERAL%%</p>
-      <p class="hero-cap">Consolidado para prestação de contas no SAG: <b>pregões gerenciadores</b> (valor total homologado do pregão) e <b>pregões participantes</b> (cota total de participação da OM).</p>
+      <p class="hero-cap">Consolidado para prestação de contas no SAG, separado por papel: <b>Gerenciadores</b> (total homologado), <b>Participantes</b> (cota IRP) e <b>Adesões / Caronas</b> (cotas aderidas em atas de outras OMs).</p>
     </section>
 
     <section class="card">
@@ -1670,10 +1976,16 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
           <span class="sag-kpi-sub" id="sagCardGerQtd">%%N_SAG_GER%% pregões gerenciados</span>
         </button>
         <button type="button" class="sag-kpi-card sag-kpi-part" id="cardFiltroPart" data-papel="part" aria-pressed="false"
-                title="Filtrar apenas pregões participantes">
+                title="Filtrar apenas pregões participantes (IRP)">
           <span class="sag-kpi-val" id="sagCardPartVal">%%TOT_SAG_PART%%</span>
-          <span class="sag-kpi-lb">🤝 Participante (Cota da OM)</span>
-          <span class="sag-kpi-sub" id="sagCardPartQtd">%%N_SAG_PART%% cotas autorizadas</span>
+          <span class="sag-kpi-lb">🤝 Participante (Cota IRP)</span>
+          <span class="sag-kpi-sub" id="sagCardPartQtd">%%N_SAG_PART%% participações</span>
+        </button>
+        <button type="button" class="sag-kpi-card sag-kpi-carona" id="cardFiltroCarona" data-papel="carona" aria-pressed="false"
+                title="Filtrar apenas adesões / caronas">
+          <span class="sag-kpi-val" id="sagCardCaronaVal">%%TOT_SAG_CARONA%%</span>
+          <span class="sag-kpi-lb">🚗 Adesão / Carona (Cota Aderida)</span>
+          <span class="sag-kpi-sub" id="sagCardCaronaQtd">%%N_SAG_CARONA%% adesões</span>
         </button>
       </div>
 
@@ -1682,6 +1994,7 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
           <button data-p="all" aria-pressed="true">Todos (%%N_SAG_TOTAL%%)</button>
           <button data-p="ger" aria-pressed="false">👑 Gerenciadores (%%N_SAG_GER%%)</button>
           <button data-p="part" aria-pressed="false">🤝 Participantes (%%N_SAG_PART%%)</button>
+          <button data-p="carona" aria-pressed="false">🚗 Adesão / Carona (%%N_SAG_CARONA%%)</button>
         </div>
 
         <div class="seg" id="sagAno" role="group" aria-label="Filtrar por ano">
@@ -1703,7 +2016,7 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
       </div>
 
       <p class="cap" id="sagAvisoFiltro">
-        Organizado por <b>Pregões Gerenciadores</b> (valor total homologado do certame) e <b>Pregões Participantes</b> (cota de participação autorizada da OM). Clique nos títulos das colunas para ordenar.
+        <b>Clique em qualquer pregão</b> para abrir o dossiê completo com todas as informações disponíveis. Clique nos títulos das colunas para ordenar.
       </p>
 
       <!-- BLOCO 1: GERENCIADORES -->
@@ -1739,7 +2052,7 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
         <div class="sag-bloco-hdr">
           <div class="sag-bloco-tit">
             <span class="sag-tag sag-tag-part">🤝 Participante</span>
-            <h3>Pregões com Participação da Unidade</h3>
+            <h3>Pregões com Participação da Unidade (IRP)</h3>
             <span class="cap" style="margin:0">(Cota de participação autorizada da OM)</span>
           </div>
           <span class="sag-bloco-total" id="sagSubtotalPart">Total: %%TOT_SAG_PART%% (%%N_SAG_PART%%)</span>
@@ -1758,6 +2071,35 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
             </tr></thead>
             <tbody>
 %%TABELA_SAG_PART%%
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- BLOCO 3: ADESÃO / CARONA -->
+      <div id="sagBlocoCarona" class="sag-bloco" style="margin-top:20px">
+        <div class="sag-bloco-hdr">
+          <div class="sag-bloco-tit">
+            <span class="sag-tag sag-tag-carona">🚗 Adesão / Carona</span>
+            <h3>Pregões por Adesão à Ata (Carona)</h3>
+            <span class="cap" style="margin:0">(Cota aderida em ata de outra unidade)</span>
+          </div>
+          <span class="sag-bloco-total" id="sagSubtotalCarona">Total: %%TOT_SAG_CARONA%% (%%N_SAG_CARONA%%)</span>
+        </div>
+        <div class="tblwrap">
+          <table id="tbSagCarona" class="tb-sag">
+            <thead><tr>
+              <th style="width:130px">Pregão</th>
+              <th style="width:150px">Gerenciador</th>
+              <th>Objeto do Pregão</th>
+              <th class="num" style="width:85px">Itens Aderidos</th>
+              <th class="num" style="width:175px">Valor Adesão (R$)</th>
+              <th style="width:115px">Vigência</th>
+              <th style="width:110px">Status</th>
+              <th style="width:55px;text-align:center">Copiar</th>
+            </tr></thead>
+            <tbody>
+%%TABELA_SAG_CARONA%%
             </tbody>
           </table>
         </div>
@@ -2090,6 +2432,9 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
       td0.colSpan=4; tr0.appendChild(td0); alvo.appendChild(tr0);
     } else vs.forEach(function(v){
       var d=new Date(v.fim*1000), tr=document.createElement('tr');
+      tr.dataset.key=v.key;
+      tr.tabIndex=0;
+      tr.setAttribute('aria-label', 'Ver detalhes do pregão ' + v.key);
       tr.appendChild(elem('td',null,('0'+d.getDate()).slice(-2)+'/'+
         ('0'+(d.getMonth()+1)).slice(-2)+'/'+d.getFullYear()));
       tr.appendChild(elem('td',null,v.key));
@@ -2223,7 +2568,7 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
                 b180:'vencendo em 91–180 dias', bmax:'vigentes (mais de 180 dias)'};
   function aplicaPlanej(){
     var tot={b30:{n:0,c:0},b90:{n:0,c:0},b180:{n:0,c:0},bmax:{n:0,c:0}};
-    var n=0, cap=0, nGer=0, nPart=0;
+    var n=0, cap=0, nGer=0, nPart=0, nCarona=0;
     planLinhas.forEach(function(tr){
       var ts=parseFloat(tr.dataset.fimts)||0, dias=diasDe(ts);
       var span=tr.querySelector('.pl-dias');
@@ -2238,7 +2583,12 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
       if(okP){ tot[band].n++; tot[band].c+=capv; }   // cartões seguem o papel
       var ok = okP && (planBand===null || band===planBand);
       tr.style.display = ok?'':'none';
-      if(ok){ n++; cap+=capv; if(tr.dataset.papel==='ger') nGer++; else nPart++; }
+      if(ok){
+        n++; cap+=capv;
+        if(tr.dataset.papel==='ger') nGer++;
+        else if(tr.dataset.papel==='carona') nCarona++;
+        else nPart++;
+      }
     });
     [].forEach.call(document.querySelectorAll('#planBandas .pl-card'),function(c){
       var b=c.dataset.band;
@@ -2247,9 +2597,10 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
     });
     document.getElementById('planBandas').classList.toggle('tem-sel', planBand!==null);
     document.getElementById('planVazio').style.display = n?'none':'';
-    var papelTxt = planP==='ger'?' · só gerenciados pelo BCMS'
-                 : planP==='part'?' · só participações (carona)'
-                 : (' · '+nGer+' geren. + '+nPart+' partic.');
+    var papelTxt = planP==='ger'?' · só gerenciados pela unidade'
+                 : planP==='part'?' · só participações (IRP)'
+                 : planP==='carona'?' · só adesões / caronas'
+                 : (' · '+nGer+' geren. + '+nPart+' partic. + '+nCarona+' carona');
     document.getElementById('planResumo').textContent =
       n.toLocaleString('pt-BR')+' pregões · '+brl(cap)+' em capacidade'+papelTxt;
     document.getElementById('planTitulo').textContent = planBand===null
@@ -2281,7 +2632,7 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
       var sit=(tr.querySelector('.pl-dias')||{}).textContent||'';
       var pg=tr.cells[1].textContent.trim();
       var ger=tr.cells[2].dataset.ger||(tr.cells[2].querySelector('b')||tr.cells[2]).textContent.trim();
-      var papel=tr.dataset.papel==='ger'?'Gerenciador':'Participante';
+      var papel=tr.dataset.papel==='ger'?'Gerenciador':(tr.dataset.papel==='carona'?'Adesão / Carona':'Participante');
       var obj=(tr.cells[3].getAttribute('title')||tr.cells[3].textContent).trim();
       var itens=tr.cells[4].dataset.v||tr.cells[4].textContent.trim();
       var capv=tr.cells[5].dataset.v||'0';
@@ -2314,15 +2665,18 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
   // ==================== LÓGICA PREENCHIMENTO SAG ====================
   var tbSagGer=document.getElementById('tbSagGer'),
       tbSagPart=document.getElementById('tbSagPart'),
+      tbSagCarona=document.getElementById('tbSagCarona'),
       sagLinhasGer=tbSagGer?[].slice.call(tbSagGer.tBodies[0].rows):[],
       sagLinhasPart=tbSagPart?[].slice.call(tbSagPart.tBodies[0].rows):[],
+      sagLinhasCarona=tbSagCarona?[].slice.call(tbSagCarona.tBodies[0].rows):[],
       blocoGer=document.getElementById('sagBlocoGer'),
       blocoPart=document.getElementById('sagBlocoPart'),
+      blocoCarona=document.getElementById('sagBlocoCarona'),
       sagP='all', sagAnoVal='all';
 
   function aplicaSag(){
     var busca=(document.getElementById('sagBusca')?document.getElementById('sagBusca').value:'').trim().toLowerCase();
-    var totGer=0, nGer=0, totPart=0, nPart=0;
+    var totGer=0, nGer=0, totPart=0, nPart=0, totCarona=0, nCarona=0;
 
     sagLinhasGer.forEach(function(tr){
       if(!tr.dataset.pregao) return;
@@ -2344,18 +2698,31 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
       if(vis){ nPart++; totPart += parseFloat(tr.dataset.valor)||0; }
     });
 
-    if(blocoGer) blocoGer.style.display = (sagP==='part' || nGer===0) ? (sagP==='part' ? 'none' : '') : '';
-    if(blocoPart) blocoPart.style.display = (sagP==='ger' || nPart===0) ? (sagP==='ger' ? 'none' : '') : '';
+    sagLinhasCarona.forEach(function(tr){
+      if(!tr.dataset.pregao) return;
+      var anoOk = sagAnoVal==='all' || tr.dataset.ano===sagAnoVal;
+      var buscaOk = !busca || (tr.dataset.search||'').indexOf(busca)!==-1;
+      var papelOk = sagP==='all' || sagP==='carona';
+      var vis = papelOk && anoOk && buscaOk;
+      tr.style.display = vis ? '' : 'none';
+      if(vis){ nCarona++; totCarona += parseFloat(tr.dataset.valor)||0; }
+    });
+
+    if(blocoGer) blocoGer.style.display = ((sagP==='all' || sagP==='ger') && nGer>0) ? '' : 'none';
+    if(blocoPart) blocoPart.style.display = ((sagP==='all' || sagP==='part') && nPart>0) ? '' : 'none';
+    if(blocoCarona) blocoCarona.style.display = ((sagP==='all' || sagP==='carona') && nCarona>0) ? '' : 'none';
 
     var elSubGer=document.getElementById('sagSubtotalGer');
     if(elSubGer) elSubGer.textContent = 'Total: ' + brl(totGer) + ' (' + nGer + ')';
     var elSubPart=document.getElementById('sagSubtotalPart');
     if(elSubPart) elSubPart.textContent = 'Total: ' + brl(totPart) + ' (' + nPart + ')';
+    var elSubCarona=document.getElementById('sagSubtotalCarona');
+    if(elSubCarona) elSubCarona.textContent = 'Total: ' + brl(totCarona) + ' (' + nCarona + ')';
 
     var elKpiTotVal=document.getElementById('sagCardTotVal');
-    if(elKpiTotVal) elKpiTotVal.textContent = brl(totGer + totPart);
+    if(elKpiTotVal) elKpiTotVal.textContent = brl(totGer + totPart + totCarona);
     var elKpiTotQtd=document.getElementById('sagCardTotQtd');
-    if(elKpiTotQtd) elKpiTotQtd.textContent = (nGer + nPart) + ' pregões';
+    if(elKpiTotQtd) elKpiTotQtd.textContent = (nGer + nPart + nCarona) + ' pregões';
 
     var elKpiGerVal=document.getElementById('sagCardGerVal');
     if(elKpiGerVal) elKpiGerVal.textContent = brl(totGer);
@@ -2365,10 +2732,15 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
     var elKpiPartVal=document.getElementById('sagCardPartVal');
     if(elKpiPartVal) elKpiPartVal.textContent = brl(totPart);
     var elKpiPartQtd=document.getElementById('sagCardPartQtd');
-    if(elKpiPartQtd) elKpiPartQtd.textContent = nPart + ' cotas autorizadas';
+    if(elKpiPartQtd) elKpiPartQtd.textContent = nPart + ' participações';
+
+    var elKpiCarVal=document.getElementById('sagCardCaronaVal');
+    if(elKpiCarVal) elKpiCarVal.textContent = brl(totCarona);
+    var elKpiCarQtd=document.getElementById('sagCardCaronaQtd');
+    if(elKpiCarQtd) elKpiCarQtd.textContent = nCarona + ' adesões';
 
     var elVazio=document.getElementById('sagVazio');
-    if(elVazio) elVazio.style.display = (nGer===0 && nPart===0) ? '' : 'none';
+    if(elVazio) elVazio.style.display = (nGer===0 && nPart===0 && nCarona===0) ? '' : 'none';
   }
 
   [].forEach.call(document.querySelectorAll('#sagPapel button'), function(btn){
@@ -2376,29 +2748,30 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
       [].forEach.call(document.querySelectorAll('#sagPapel button'), function(b){ b.setAttribute('aria-pressed', 'false'); });
       btn.setAttribute('aria-pressed', 'true');
       sagP = btn.dataset.p;
-      var cGer = document.getElementById('cardFiltroGer'), cPart = document.getElementById('cardFiltroPart');
+      var cGer = document.getElementById('cardFiltroGer'),
+          cPart = document.getElementById('cardFiltroPart'),
+          cCarona = document.getElementById('cardFiltroCarona');
       if(cGer) cGer.setAttribute('aria-pressed', sagP==='ger'?'true':'false');
       if(cPart) cPart.setAttribute('aria-pressed', sagP==='part'?'true':'false');
+      if(cCarona) cCarona.setAttribute('aria-pressed', sagP==='carona'?'true':'false');
       aplicaSag();
     };
   });
 
-  var cardFiltroGer = document.getElementById('cardFiltroGer');
-  if(cardFiltroGer){
-    cardFiltroGer.onclick = function(){
-      var novo = sagP==='ger' ? 'all' : 'ger';
-      var bt = document.querySelector('#sagPapel button[data-p="'+novo+'"]');
-      if(bt) bt.click();
-    };
-  }
-  var cardFiltroPart = document.getElementById('cardFiltroPart');
-  if(cardFiltroPart){
-    cardFiltroPart.onclick = function(){
-      var novo = sagP==='part' ? 'all' : 'part';
-      var bt = document.querySelector('#sagPapel button[data-p="'+novo+'"]');
-      if(bt) bt.click();
-    };
-  }
+  [
+    {id: 'cardFiltroGer', p: 'ger'},
+    {id: 'cardFiltroPart', p: 'part'},
+    {id: 'cardFiltroCarona', p: 'carona'}
+  ].forEach(function(cfg){
+    var card = document.getElementById(cfg.id);
+    if(card){
+      card.onclick = function(){
+        var novo = sagP===cfg.p ? 'all' : cfg.p;
+        var bt = document.querySelector('#sagPapel button[data-p="'+novo+'"]');
+        if(bt) bt.click();
+      };
+    }
+  });
 
   [].forEach.call(document.querySelectorAll('#sagAno button'), function(btn){
     btn.onclick = function(){
@@ -2415,6 +2788,7 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
   document.addEventListener('click', function(e){
     var bt = e.target.closest('.btn-copiar-linha');
     if(!bt) return;
+    e.stopPropagation();
     var texto = bt.dataset.copia;
     if(!texto) return;
     if(navigator.clipboard && navigator.clipboard.writeText){
@@ -2428,39 +2802,39 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
     }
   });
 
+  function coletarLinhasSagVisiveis(){
+    var linhas = [];
+    if(sagP==='all' || sagP==='ger'){
+      sagLinhasGer.forEach(function(tr){
+        if(tr.style.display!=='none' && tr.dataset.pregao){
+          linhas.push([tr.cells[0].textContent.trim(), 'Gerenciador', tr.dataset.ger||'', (tr.cells[1].getAttribute('title')||tr.cells[1].textContent).trim(), tr.cells[2].textContent.trim(), tr.dataset.valor||'0', tr.cells[4].textContent.trim(), tr.cells[5].textContent.trim()]);
+        }
+      });
+    }
+    if(sagP==='all' || sagP==='part'){
+      sagLinhasPart.forEach(function(tr){
+        if(tr.style.display!=='none' && tr.dataset.pregao){
+          linhas.push([tr.cells[0].textContent.trim(), 'Participante', tr.cells[1].textContent.trim(), (tr.cells[2].getAttribute('title')||tr.cells[2].textContent).trim(), tr.cells[3].textContent.trim(), tr.dataset.valor||'0', tr.cells[5].textContent.trim(), tr.cells[6].textContent.trim()]);
+        }
+      });
+    }
+    if(sagP==='all' || sagP==='carona'){
+      sagLinhasCarona.forEach(function(tr){
+        if(tr.style.display!=='none' && tr.dataset.pregao){
+          linhas.push([tr.cells[0].textContent.trim(), 'Adesão / Carona', tr.cells[1].textContent.trim(), (tr.cells[2].getAttribute('title')||tr.cells[2].textContent).trim(), tr.cells[3].textContent.trim(), tr.dataset.valor||'0', tr.cells[5].textContent.trim(), tr.cells[6].textContent.trim()]);
+        }
+      });
+    }
+    return linhas;
+  }
+
   var btSagCopiar = document.getElementById('btSagCopiar');
   if(btSagCopiar){
     btSagCopiar.onclick = function(){
-      var linhas = ['Pregão\tPapel\tGerenciador\tObjeto\tItens\tValor Homologado / Cota SAG (R$)\tVigência\tStatus'];
-      if(sagP==='all' || sagP==='ger'){
-        sagLinhasGer.forEach(function(tr){
-          if(tr.style.display!=='none' && tr.dataset.pregao){
-            var pg = tr.cells[0].textContent.trim();
-            var obj = (tr.cells[1].getAttribute('title')||tr.cells[1].textContent).trim();
-            var itens = tr.cells[2].textContent.trim();
-            var val = tr.dataset.valor||'0';
-            var vig = tr.cells[4].textContent.trim();
-            var st = tr.cells[5].textContent.trim();
-            linhas.push(pg + '\tGerenciador\t' + (tr.dataset.ger||'') + '\t' + obj + '\t' + itens + '\t' + val + '\t' + vig + '\t' + st);
-          }
-        });
-      }
-      if(sagP==='all' || sagP==='part'){
-        sagLinhasPart.forEach(function(tr){
-          if(tr.style.display!=='none' && tr.dataset.pregao){
-            var pg = tr.cells[0].textContent.trim();
-            var ger = tr.cells[1].textContent.trim();
-            var obj = (tr.cells[2].getAttribute('title')||tr.cells[2].textContent).trim();
-            var itens = tr.cells[3].textContent.trim();
-            var val = tr.dataset.valor||'0';
-            var vig = tr.cells[5].textContent.trim();
-            var st = tr.cells[6].textContent.trim();
-            linhas.push(pg + '\tParticipante\t' + ger + '\t' + obj + '\t' + itens + '\t' + val + '\t' + vig + '\t' + st);
-          }
-        });
-      }
-      if(linhas.length <= 1){ alert('Nenhum dado visível para copiar.'); return; }
-      var tsv = linhas.join('\n');
+      var cab = ['Pregão\tPapel\tGerenciador\tObjeto\tItens\tValor Homologado / Cota SAG (R$)\tVigência\tStatus'];
+      var linhas = coletarLinhasSagVisiveis().map(function(r){ return r.join('\t'); });
+      if(!linhas.length){ alert('Nenhum dado visível para copiar.'); return; }
+      var tsv = cab.concat(linhas).join('\n');
       if(navigator.clipboard && navigator.clipboard.writeText){
         navigator.clipboard.writeText(tsv).then(function(){
           var orig = btSagCopiar.textContent;
@@ -2477,34 +2851,7 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
   if(btSagExcel){
     btSagExcel.onclick = function(){
       var cab = ['Pregão', 'Papel SAG', 'Gerenciador', 'Objeto do Pregão', 'Qtd Itens', 'Valor Homologado / Cota SAG (R$)', 'Fim Vigência', 'Status'];
-      var linhas = [];
-      if(sagP==='all' || sagP==='ger'){
-        sagLinhasGer.forEach(function(tr){
-          if(tr.style.display!=='none' && tr.dataset.pregao){
-            var pg = tr.cells[0].textContent.trim();
-            var obj = (tr.cells[1].getAttribute('title')||tr.cells[1].textContent).trim();
-            var itens = tr.cells[2].textContent.trim();
-            var val = tr.dataset.valor||'0';
-            var vig = tr.cells[4].textContent.trim();
-            var st = tr.cells[5].textContent.trim();
-            linhas.push([pg, 'Gerenciador', tr.dataset.ger||'', obj, itens, val, vig, st]);
-          }
-        });
-      }
-      if(sagP==='all' || sagP==='part'){
-        sagLinhasPart.forEach(function(tr){
-          if(tr.style.display!=='none' && tr.dataset.pregao){
-            var pg = tr.cells[0].textContent.trim();
-            var ger = tr.cells[1].textContent.trim();
-            var obj = (tr.cells[2].getAttribute('title')||tr.cells[2].textContent).trim();
-            var itens = tr.cells[3].textContent.trim();
-            var val = tr.dataset.valor||'0';
-            var vig = tr.cells[5].textContent.trim();
-            var st = tr.cells[6].textContent.trim();
-            linhas.push([pg, 'Participante', ger, obj, itens, val, vig, st]);
-          }
-        });
-      }
+      var linhas = coletarLinhasSagVisiveis();
       if(!linhas.length){ alert('Nenhum pregão para exportar neste filtro.'); return; }
       var hoje = new Date().toISOString().slice(0,10);
       baixarExcel('preenchimento_sag_%%UNIDADE_CURTA%%_'+hoje, cab, linhas, [4,5]);
@@ -2540,6 +2887,7 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
   }
   bindOrdSag(tbSagGer, sagLinhasGer);
   bindOrdSag(tbSagPart, sagLinhasPart);
+  bindOrdSag(tbSagCarona, sagLinhasCarona);
 
   aplicaSag();
 
@@ -2553,8 +2901,9 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
 
   // ==================== DETALHAMENTO (modal ao clicar) ====================
   var OMNOMES=%%OMNOMES%%;
-  var modal=document.getElementById('modal'), modalBody=document.getElementById('modalBody'),
-      ultimoFoco=null;
+  var PREGOES_META=%%PREGOES_META%%;
+  var modal=document.getElementById('modal'), modalBox=modal?modal.querySelector('.modal'):null,
+      modalBody=document.getElementById('modalBody'), ultimoFoco=null;
   function mk(tag,cls,txt){var e=document.createElement(tag); if(cls)e.className=cls;
     if(txt!=null)e.textContent=txt; return e;}
   function campo(k,v,wide){var f=mk('div','m-f'+(wide?' wide':''));
@@ -2565,26 +2914,49 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
   function abrirModal(){ ultimoFoco=document.activeElement; modal.hidden=false;
     document.body.style.overflow='hidden'; document.getElementById('modalX').focus(); }
   function fecharModal(){ modal.hidden=true; document.body.style.overflow='';
+    if(modalBox) modalBox.classList.remove('modal-wide');
     if(ultimoFoco&&ultimoFoco.focus)ultimoFoco.focus(); }
   document.getElementById('modalX').onclick=fecharModal;
   modal.addEventListener('click',function(e){ if(e.target===modal) fecharModal(); });
   document.addEventListener('keydown',function(e){
     if(e.key==='Escape'&&!modal.hidden) fecharModal(); });
 
+  function abrirRaioXNoModal(cnpjStr, fnVoltar){
+    modalBody.textContent = '';
+    var backBtn = mk('button', 'btn', '← Voltar');
+    backBtn.style.cssText = 'margin-bottom: 12px;';
+    backBtn.onclick = fnVoltar;
+    modalBody.appendChild(backBtn);
+    var ifrm = mk('iframe');
+    ifrm.src = 'https://raiox-fornecedor-api.onrender.com/?cnpj=' + cnpjStr;
+    ifrm.style.cssText = 'width: 100%; height: 75vh; border: 1px solid var(--border); border-radius: 8px; background: #fff;';
+    modalBody.appendChild(ifrm);
+  }
+
   // TODO valor dinâmico vem de textContent (nunca innerHTML) p/ evitar XSS.
-  function detalheItem(tr){
+  function detalheItem(tr, fnVoltar){
+    if(modalBox) modalBox.classList.remove('modal-wide');
     var d=tr.dataset;
     modalBody.textContent='';
+    if(typeof fnVoltar === 'function'){
+      var backBtn = mk('button', 'btn', '← Voltar ao Pregão');
+      backBtn.style.cssText = 'margin-bottom: 12px;';
+      backBtn.onclick = fnVoltar;
+      modalBody.appendChild(backBtn);
+    }
     var h=mk('h3',null,'Item '+(tr.cells[2].textContent.trim()||'—')); h.id='modalTit';
     modalBody.appendChild(h);
     modalBody.appendChild(mk('p','m-sub',
       (d.catmat||'sem CATMAT')+(d.cod?(' · código '+d.cod):'')));
+    var meta = PREGOES_META[d.key] || null;
     var om=OMNOMES[tr.cells[1].textContent.trim()];
-    var ger=tr.cells[1].textContent.trim()+(om?(' · '+om.n):'');
+    var gerNome=om?om.n:(meta&&meta.ger_nome?meta.ger_nome:'');
+    var ger=tr.cells[1].textContent.trim()+(gerNome?(' · '+gerNome):'');
     var g=mk('div','m-grid');
     g.appendChild(campo('Descrição', d.desc, true));
     g.appendChild(campo('Pregão', tr.cells[0].textContent.trim()));
     g.appendChild(campo('UASG gerenciadora', ger));
+    g.appendChild(campo('Papel / Origem', ((meta&&meta.papel_label)||d.tipouasg||'—')+(d.origem?(' · '+d.origem):'')));
     g.appendChild(campo('Categoria', d.cat));
     g.appendChild(campo('Material ou serviço', d.tipo));
     g.appendChild(campo('ND sugerida', d.nd));
@@ -2598,17 +2970,7 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
       btnRaiox.style.cssText = 'margin-top: 8px; background: color-mix(in srgb, var(--primary) 10%, transparent); color: var(--primary); border: 1px solid var(--primary); border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 13px; font-weight: 600; display: inline-block; transition: all 0.2s;';
       btnRaiox.onmouseover = function() { this.style.background = 'var(--primary)'; this.style.color = '#fff'; };
       btnRaiox.onmouseout = function() { this.style.background = 'color-mix(in srgb, var(--primary) 10%, transparent)'; this.style.color = 'var(--primary)'; };
-      btnRaiox.onclick = function() {
-        modalBody.innerHTML = '';
-        var backBtn = mk('button', null, '← Voltar ao Item');
-        backBtn.style.cssText = 'margin-bottom: 12px; background: transparent; color: var(--ink); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; cursor: pointer; font-weight: 500; font-size: 13px;';
-        backBtn.onclick = function() { detalheItem(tr); };
-        modalBody.appendChild(backBtn);
-        var ifrm = mk('iframe');
-        ifrm.src = 'https://raiox-fornecedor-api.onrender.com/?cnpj=' + cnpjStr;
-        ifrm.style.cssText = 'width: 100%; height: 75vh; border: 1px solid var(--border); border-radius: 8px; background: #fff;';
-        modalBody.appendChild(ifrm);
-      };
+      btnRaiox.onclick = function() { abrirRaioXNoModal(cnpjStr, function(){ detalheItem(tr, fnVoltar); }); };
       campoForn.appendChild(btnRaiox);
     }
     g.appendChild(campoForn);
@@ -2636,59 +2998,212 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
     }
   }
 
-  function detalhePregao(tr){
-    var d=tr.dataset;
+  function detalhePregao(trOrKey){
+    var key = (typeof trOrKey === 'string') ? trOrKey : (trOrKey && trOrKey.dataset ? trOrKey.dataset.key : '');
+    if(!key) return;
+    if(modalBox) modalBox.classList.add('modal-wide');
     modalBody.textContent='';
-    var pg=tr.cells[1].textContent.trim();
+
+    var meta = PREGOES_META[key] || null;
+    var itensPg = [].slice.call(document.querySelectorAll('#tb tbody tr')).filter(function(r){
+      return r.dataset.key === key;
+    });
+
+    var pg = meta ? meta.pregao : (key.indexOf(' · ')>-1 ? key.split(' · ').slice(1).join(' · ') : key);
+    var gerCod = meta ? meta.ger : (key.indexOf(' · ')>-1 ? key.split(' · ')[0] : '');
+    var om = OMNOMES[gerCod];
+    var gerSigla = (meta && meta.ger_sigla) ? meta.ger_sigla : (om ? om.s : '');
+    var gerNome = (meta && meta.ger_nome) ? meta.ger_nome : (om ? om.n : '');
+    var papel = meta ? meta.papel : ((trOrKey && trOrKey.dataset && trOrKey.dataset.papel) || 'part');
+    var papelLabel = meta ? meta.papel_label : (papel==='ger'?'Gerenciador':papel==='carona'?'Adesão / Carona':'Participante');
+
     var h=mk('h3',null,'Pregão '+pg); h.id='modalTit'; modalBody.appendChild(h);
-    var om=OMNOMES[d.ger], nomeOm=om?om.n:(d.omnome||'');
-    var sub=mk('p','m-sub'); sub.appendChild(document.createTextNode(
-      'Gerenciadora: UASG '+d.ger+(nomeOm?(' · '+nomeOm):'')+' · '));
-    sub.appendChild(mk('span','m-badge '+(d.papel==='ger'?'p-ger':'p-part'),
-      d.papel==='ger'?'BCMS é o gerenciador':'BCMS é participante'));
+    var sub=mk('p','m-sub');
+    sub.style.display='flex'; sub.style.flexWrap='wrap'; sub.style.alignItems='center'; sub.style.gap='6px';
+    sub.appendChild(document.createTextNode('Gerenciadora: UASG '+gerCod+(gerSigla?(' ('+gerSigla+')'):'')+(gerNome&&gerNome!==gerSigla?(' · '+gerNome):'')));
+    sub.appendChild(mk('span','m-badge '+(papel==='ger'?'p-ger':papel==='carona'?'p-carona':'p-part'),
+      (papel==='ger'?'👑 ':papel==='carona'?'🚗 ':'🤝 ')+papelLabel));
+    if(meta && meta.st){
+      sub.appendChild(mk('span','tag tag-'+meta.st, meta.st_label || meta.st));
+    }
     modalBody.appendChild(sub);
-    var venc=(tr.cells[0].querySelector('b')||{}).textContent||'';
-    var dias=(tr.querySelector('.pl-dias')||{}).textContent||'';
-    var g=mk('div','m-grid');
-    g.appendChild(campo('Vencimento mais próximo', venc+(dias?(' — '+dias):'')));
-    g.appendChild(campo('Papel do BCMS', d.papel==='ger'
-      ?'Gerenciador (conduz o pregão)':'Participante (carona de outra OM)'));
-    g.appendChild(campo('Objeto (categorias)', d.obj, true));
-    g.appendChild(campo('Itens no pregão', tr.cells[4].textContent.trim()));
-    g.appendChild(campo('Capacidade (saldo)',
-      (tr.cells[5].querySelector('strong')||tr.cells[5]).textContent.trim()));
-    g.appendChild(campo('Fornecedor(es)', d.forns, true));
-    modalBody.appendChild(g);
-    // mesmos itens que o planejamento conta: vig/v30 com vencimento AINDA futuro
-    // (nunca vencidos — nem os que expiraram entre a coleta e hoje).
-    var itensPg=[].slice.call(document.querySelectorAll('#tb tbody tr')).filter(
-      function(r){var ts=parseFloat(r.dataset.fimts)||0;
-        return r.dataset.key===d.key && (r.dataset.st==='vig'||r.dataset.st==='v30')
-            && ts>0 && diasDe(ts)>=0;});
-    itensPg.sort(function(a,b){return (parseFloat(b.dataset.cap)||0)-(parseFloat(a.dataset.cap)||0);});
-    modalBody.appendChild(mk('div','m-sec','Itens deste pregão ('+itensPg.length+')'));
+
+    var acts=mk('div','m-actions');
+    if(meta){
+      var btCop=mk('button','btn','📋 Copiar linha SAG'); btCop.type='button';
+      btCop.onclick=function(){
+        var gerTxt=gerSigla?(gerCod+' '+gerSigla):gerCod;
+        var tsv=[pg,papelLabel,gerTxt,meta.objeto_curto||meta.objeto_completo||'',String(meta.n_itens),(meta.valor_sag||0).toFixed(2),meta.fim||'—',meta.st_label||''].join('\t');
+        if(navigator.clipboard && navigator.clipboard.writeText){
+          navigator.clipboard.writeText(tsv).then(function(){
+            btCop.textContent='✓ Copiado!'; setTimeout(function(){btCop.textContent='📋 Copiar linha SAG';},1600);
+          });
+        } else { prompt('Copie para o SAG:', tsv); }
+      };
+      acts.appendChild(btCop);
+    }
     if(itensPg.length){
-      var wrap=mk('div','tblwrap'), t=mk('table');
-      var thead=mk('thead'), htr=mk('tr');
-      ['Item','Descrição','Categoria','Saldo','Vlr. unit.','Valor total','Fim vig.']
-        .forEach(function(x,ix){var th=mk('th',ix>=3&&ix<=5?'num':null,x); htr.appendChild(th);});
+      var btExp=mk('button','btn','⬇ Exportar itens (.xlsx)'); btExp.type='button';
+      btExp.onclick=function(){
+        var cab=['Pregao','UASG_Gerenciadora','Papel','Item','Descricao','CATMAT_Nome','CATMAT_Codigo','Categoria','ND_Sugerida','Subitem','Fornecedor','Nr_Ata','Inicio_Vigencia','Fim_Vigencia','Situacao','Qtd_Homologada','Qtd_Autorizada','Saldo','Valor_Unitario','Valor_Total_Homologado','Capacidade_saldoxunit','Link'];
+        var rows=itensPg.map(function(r){
+          var x=r.dataset;
+          return [r.cells[0].textContent.trim(), r.cells[1].textContent.trim(), papelLabel, r.cells[2].textContent.trim(),
+                  x.desc||'', x.catmat||'', x.cod||'', x.cat||'', x.nd||'', x.sub||'', x.forn||'', x.nrata||'',
+                  x.ini||'', x.fim||'', x.stlabel||'', x.qhom||'', x.qaut||'', x.saldo||'', x.vu||'', x.vtot||'', x.cap||'', x.link||''];
+        });
+        baixarExcel('pregao_'+pg.replace('/','_')+'_'+gerCod, cab, rows, [15,16,17,18,19,20]);
+      };
+      acts.appendChild(btExp);
+    }
+    if(fPg && [].some.call(fPg.options, function(o){ return o.value===key; })){
+      var btCap=mk('button','btn','🔎 Ver na Capacidade'); btCap.type='button';
+      btCap.onclick=function(){ fecharModal(); trocaAba('cap'); aplicaFiltro('pg', key); };
+      acts.appendChild(btCap);
+    }
+    var linkExt=(meta && meta.pncp && (meta.pncp.link_pncp || meta.pncp.link_origem)) || (meta && meta.link_item_exemplo) || '';
+    if(linkExt && linkExt.indexOf('http')===0){
+      var aExt=mk('a','btn', (meta && meta.pncp && meta.pncp.link_pncp)?'🏛️ Abrir no PNCP / Compras.gov ↗':'🔗 Abrir no Compras.gov ↗');
+      aExt.href=linkExt; aExt.target='_blank'; aExt.rel='noopener';
+      acts.appendChild(aExt);
+    }
+    if(acts.children.length) modalBody.appendChild(acts);
+
+    if(meta){
+      var kpis=mk('div','m-kpis');
+      function addKpi(lbl,val,subTxt){
+        var c=mk('div','m-kpi');
+        c.appendChild(mk('span','k',lbl)); c.appendChild(mk('span','v',val));
+        if(subTxt) c.appendChild(mk('span','s',subTxt));
+        kpis.appendChild(c);
+      }
+      var lblSag=papel==='ger'?'Valor SAG (Homologado)':(papel==='carona'?'Valor SAG (Adesão OM)':'Valor SAG (Cota OM)');
+      addKpi(lblSag, money(meta.valor_sag), papel==='ger'?('Cota própria OM: '+money(meta.cota_om)):('Global homologado itens: '+money(meta.valor_homologado)));
+      addKpi('Capacidade Disponível', money(meta.cap_ativa), meta.cota_om>0?(Math.min(100,Math.round((meta.cap_ativa/meta.cota_om)*100))+'% da cota com saldo'):'sem saldo vigente');
+      addKpi('Itens Mapeados', String(meta.n_itens), meta.n_itens_ativos+' c/ saldo · '+meta.n_itens_zerados+' zerados'+(meta.n_itens_vencidos?(' · '+meta.n_itens_vencidos+' venc.'):''));
+      var diasInfo='';
+      if(meta.fim_ts){
+        var dRest=diasDe(meta.fim_ts);
+        diasInfo=dRest<0?('venceu há '+(-dRest)+'d'):(dRest===0?'vence hoje':('faltam '+dRest+' dias'));
+      }
+      addKpi('Vigência da Ata', meta.fim||'—', (meta.ini&&meta.ini!=='—'?('Início '+meta.ini+(diasInfo?' · '+diasInfo:'')):diasInfo));
+      modalBody.appendChild(kpis);
+
+      var g=mk('div','m-grid');
+      g.appendChild(campo('Objeto do Pregão', meta.objeto_completo || meta.objeto_curto, true));
+      g.appendChild(campo('Nº(s) da(s) Ata(s)', (meta.atas&&meta.atas.length)?meta.atas.join(', '):'—'));
+      g.appendChild(campo('Tipo / Origem dos dados', ((meta.tipos&&meta.tipos.length)?meta.tipos.join(' · '):'—')+((meta.origens&&meta.origens.length)?(' ('+meta.origens.join(', ')+')'):'')));
+      g.appendChild(campo('Categorias', (meta.categorias&&meta.categorias.length)?meta.categorias.join(' · '):'—', true));
+      g.appendChild(campo('Naturezas de Despesa (sugeridas)', (meta.nds&&meta.nds.length)?meta.nds.join(' · '):'—'));
+      var rede=meta.rede||{}, redeParts=[];
+      if(rede.n_part) redeParts.push(rede.n_part+' participante(s)');
+      if(rede.n_carona) redeParts.push(rede.n_carona+' carona(s)');
+      if(rede.omds_part && rede.omds_part.length) redeParts.push('OMDS part.: '+rede.omds_part.join(', '));
+      if(rede.omds_carona && rede.omds_carona.length) redeParts.push('OMDS carona: '+rede.omds_carona.join(', '));
+      g.appendChild(campo('Abrangência na Rede / Consolidado', redeParts.length?redeParts.join(' · '):'Somente esta unidade'));
+      modalBody.appendChild(g);
+
+      if(meta.pncp){
+        var pn=meta.pncp;
+        modalBody.appendChild(mk('div','m-sec','Dados Oficiais do PNCP / Compras.gov'));
+        var gp=mk('div','m-grid');
+        gp.appendChild(campo('Processo Administrativo (NUP)', pn.processo));
+        gp.appendChild(campo('Situação PNCP', (pn.situacao||'—')+(pn.srp?' · SRP (Registro de Preços)':'')));
+        gp.appendChild(campo('Valor Estimado (PNCP)', money(pn.valor_estimado)));
+        gp.appendChild(campo('Valor Homologado (PNCP)', money(pn.valor_homologado)+(pn.desagio_pct!=null?(' (deságio '+pn.desagio_pct.toFixed(2).replace('.',',')+'%)'):'')));
+        gp.appendChild(campo('Publicação / Abertura', (pn.data_publicacao||'—')+(pn.data_abertura?(' · Abertura: '+pn.data_abertura):'')));
+        gp.appendChild(campo('Encerramento', pn.data_encerramento||'—'));
+        modalBody.appendChild(gp);
+      }
+
+      if(meta.fornecedores && meta.fornecedores.length){
+        modalBody.appendChild(mk('div','m-sec','Fornecedores no Pregão ('+meta.fornecedores.length+')'));
+        var flist=mk('div','m-forn-list');
+        meta.fornecedores.forEach(function(fn){
+          var rowF=mk('div','m-forn-item');
+          var inf=mk('div','m-forn-info');
+          inf.appendChild(mk('div','m-forn-nome',fn.nome));
+          inf.appendChild(mk('div','m-forn-meta',fn.n+' item(ns) · Cota OM: '+money(fn.cota)+' · Saldo disponível: '+money(fn.saldo)));
+          rowF.appendChild(inf);
+          var mCnpj=(fn.nome||'').match(/\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/);
+          if(mCnpj){
+            var cnpjClean=mCnpj[0].replace(/\D/g,'');
+            var btRx=mk('button','btn','🔍 Raio-X'); btRx.type='button';
+            btRx.onclick=function(){ abrirRaioXNoModal(cnpjClean, function(){ detalhePregao(key); }); };
+            rowF.appendChild(btRx);
+          }
+          flist.appendChild(rowF);
+        });
+        modalBody.appendChild(flist);
+      }
+    }
+
+    itensPg.sort(function(a,b){
+      var na=parseInt((a.cells[2]&&a.cells[2].textContent)||'0',10)||0;
+      var nb=parseInt((b.cells[2]&&b.cells[2].textContent)||'0',10)||0;
+      return na-nb;
+    });
+    modalBody.appendChild(mk('div','m-sec','Todos os Itens deste Pregão ('+itensPg.length+')'));
+    if(itensPg.length){
+      var toolbar=mk('div','m-items-toolbar'), segMod=mk('div','seg'), filtroMod='all';
+      var btsMod=[
+        {k:'all', l:'Todos ('+itensPg.length+')'},
+        {k:'saldo', l:'Com saldo ('+itensPg.filter(function(r){return (parseFloat(r.dataset.saldo)||0)>0&&r.dataset.st!=='venc';}).length+')'},
+        {k:'zero', l:'Saldo zero ('+itensPg.filter(function(r){return (parseFloat(r.dataset.saldo)||0)<=0&&r.dataset.st!=='venc';}).length+')'},
+        {k:'venc', l:'Vencidos ('+itensPg.filter(function(r){return r.dataset.st==='venc';}).length+')'}
+      ];
+      var inpMod=mk('input','m-items-busca'); inpMod.type='search';
+      inpMod.placeholder='Filtrar itens por nº, descrição, CATMAT, ND ou fornecedor…';
+
+      var wrap=mk('div','tblwrap'), t=mk('table','m-modal-tb'), thead=mk('thead'), htr=mk('tr');
+      ['Item','Descrição / CATMAT','Ata','ND','Qtd. Aut.','Saldo','Vlr. unit.','Cota OM','Saldo (R$)','Situação']
+        .forEach(function(x,ix){var th=mk('th',(ix===0||(ix>=4&&ix<=8))?'num':null,x); htr.appendChild(th);});
       thead.appendChild(htr); t.appendChild(thead);
-      var tb=mk('tbody');
+      var tbM=mk('tbody'), linhasMod=[];
       itensPg.forEach(function(r){
-        var row=mk('tr');
+        var dx=r.dataset, qautV=parseFloat(dx.qaut)||0, vuV=parseFloat(dx.vu)||0, saldoV=parseFloat(dx.saldo)||0;
+        var row=mk('tr'); row.tabIndex=0; row.title='Clique para ver detalhes do item';
         row.appendChild(mk('td','num', r.cells[2].textContent.trim()));
-        row.appendChild(mk('td',null, r.dataset.desc||r.cells[3].textContent.trim()));
-        row.appendChild(mk('td',null, r.dataset.cat||''));
-        row.appendChild(mk('td','num', qtd(r.dataset.saldo)));
-        row.appendChild(mk('td','num', money(r.dataset.vu)));
-        row.appendChild(mk('td','num', money(r.dataset.cap)));
-        row.appendChild(mk('td',null, r.dataset.fim||''));
-        tb.appendChild(row);
+        var tdDesc=mk('td',null); tdDesc.style.minWidth='200px';
+        tdDesc.appendChild(mk('div',null,(dx.desc||r.cells[3].textContent.trim()).slice(0,140)));
+        row.appendChild(tdDesc);
+        row.appendChild(mk('td',null, dx.nrata||'—'));
+        row.appendChild(mk('td','nd', dx.nd||'—'));
+        row.appendChild(mk('td','num', qtd(dx.qaut)));
+        row.appendChild(mk('td','num', qtd(dx.saldo)));
+        row.appendChild(mk('td','num', money(dx.vu)));
+        row.appendChild(mk('td','num', money(qautV*vuV)));
+        row.appendChild(mk('td','num', money(dx.cap)));
+        var tdSt=mk('td',null);
+        tdSt.appendChild(mk('span','tag tag-'+(dx.st||'semdados'), dx.stlabel||dx.st||'—'));
+        row.appendChild(tdSt);
+        row.addEventListener('click',function(){ detalheItem(r, function(){ detalhePregao(key); }); });
+        row.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); detalheItem(r, function(){ detalhePregao(key); }); }});
+        tbM.appendChild(row);
+        linhasMod.push({row:row, st:dx.st, saldo:saldoV, txt:(r.cells[2].textContent+' '+(dx.desc||'')+' '+(dx.catmat||'')+' '+(dx.nd||'')+' '+(dx.forn||'')+' '+(dx.nrata||'')).toLowerCase()});
       });
-      t.appendChild(tb); wrap.appendChild(t); modalBody.appendChild(wrap);
+      function filtrarItensModal(){
+        var q=inpMod.value.trim().toLowerCase();
+        linhasMod.forEach(function(it){
+          var okMod=(filtroMod==='all')||(filtroMod==='saldo'&&it.saldo>0&&it.st!=='venc')||(filtroMod==='zero'&&it.saldo<=0&&it.st!=='venc')||(filtroMod==='venc'&&it.st==='venc');
+          var okQ=!q||it.txt.indexOf(q)!==-1;
+          it.row.style.display=(okMod&&okQ)?'':'none';
+        });
+      }
+      btsMod.forEach(function(bInfo,idx){
+        var b=mk('button',null,bInfo.l); b.type='button'; b.setAttribute('aria-pressed',idx===0?'true':'false');
+        b.onclick=function(){
+          [].forEach.call(segMod.children,function(x){x.setAttribute('aria-pressed','false');});
+          b.setAttribute('aria-pressed','true'); filtroMod=bInfo.k; filtrarItensModal();
+        };
+        segMod.appendChild(b);
+      });
+      inpMod.oninput=filtrarItensModal;
+      toolbar.appendChild(segMod); toolbar.appendChild(inpMod);
+      modalBody.appendChild(toolbar);
+      t.appendChild(tbM); wrap.appendChild(t); modalBody.appendChild(wrap);
     } else {
-      modalBody.appendChild(mk('p','cap',
-        'Os itens deste pregão não estão na lista (sem saldo ou já vencidos).'));
+      modalBody.appendChild(mk('p','cap','Nenhum item detalhado encontrado para este pregão.'));
     }
   }
 
@@ -2696,7 +3211,7 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
     var corpoT=document.querySelector(sel);
     if(!corpoT) return;
     corpoT.addEventListener('click',function(e){
-      if(e.target.closest('a')) return;      // não intercepta o link ↗
+      if(e.target.closest('a') || e.target.closest('button')) return;
       var tr=e.target.closest('tr'); if(!tr||!tr.dataset.key) return;
       fn(tr); abrirModal();
     });
@@ -2708,6 +3223,10 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
   }
   ligarDetalhe('#tb tbody', detalheItem);
   ligarDetalhe('#tbPlan tbody', detalhePregao);
+  ligarDetalhe('#tbSagGer tbody', detalhePregao);
+  ligarDetalhe('#tbSagPart tbody', detalhePregao);
+  ligarDetalhe('#tbSagCarona tbody', detalhePregao);
+  ligarDetalhe('#tbVenc', detalhePregao);
 })();
 </script>
 </body>
@@ -2767,10 +3286,11 @@ def main() -> int:
             return 0
 
     # 1) ETL de cada OMDS (mesmas linhas, filtro por UASG). Guarda as que têm dados.
+    ctx_global = _extrair_contexto_global(linhas)
     resultados: dict = {}
     for u in UNIDADES:
         UASG_ALVO, NOME_UNIDADE, NOME_CURTO = u["uasg"], u["nome"], u["sigla"]
-        mu = etl(linhas)
+        mu = etl(linhas, ctx_global)
         if mu["itens"]:
             resultados[u["uasg"]] = mu
     if not resultados:

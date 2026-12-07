@@ -5,10 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Capacidade de Empenho — Atas %%UNIDADE_CURTA%% · SICOF 3.0</title>
+<meta name="description" content="Painel de Capacidade de Empenho, Planejamento de Atas e Prestação de Contas SAG — %%UNIDADE%% (UASG %%UASG%%) · Base de Apoio Logístico.">
 <link rel="icon" type="image/png" href="assets/logos/BCMS.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
 <style>
 /* ==========================================================================
    SICOF 3.0 DESIGN SYSTEM & TOKENS (WCAG 2.2 AAA + 60FPS GPU ACCELERATION)
@@ -32,8 +34,8 @@
   --border-focus: var(--unit-accent, #38bdf8);
 
   --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
   --text-accent: var(--unit-accent, #38bdf8);
   --text-emerald: #34d399;
   --text-amber: #fbbf24;
@@ -78,7 +80,7 @@ html[data-theme="light"] {
 
   --text-primary: #0f172a;
   --text-secondary: #334155;
-  --text-muted: #64748b;
+  --text-muted: #475569;
   --text-accent: var(--unit-accent, #0284c7);
   --text-emerald: #047857;
   --text-amber: #b45309;
@@ -868,14 +870,14 @@ html[data-theme="light"] .pill { color: #ffffff; }
   box-shadow: 0 0 12px var(--unit-glow);
 }
 .cb { position: relative; }
-.cb-in { padding-right: 28px; text-overflow: ellipsis; }
+.cb-in { padding-right: 34px; text-overflow: ellipsis; }
 .cb-clear {
   position: absolute;
-  right: 6px;
+  right: 4px;
   top: 50%;
   transform: translateY(-50%);
-  width: 20px;
-  height: 20px;
+  width: 28px;
+  height: 28px;
   border: none;
   background: transparent;
   color: var(--text-muted);
@@ -1113,6 +1115,7 @@ td.nd {
   }
   #tbSagGer th, #tbSagGer td,
   #tbSagPart th, #tbSagPart td,
+  #tbSagCarona th, #tbSagCarona td,
   #tbPlan th, #tbPlan td,
   #tbRanking th, #tbRanking td {
     padding: 0.4rem 0.28rem;
@@ -1120,19 +1123,19 @@ td.nd {
   }
 }
 @media (max-width: 899px) {
-  #tb, #tbPlan, #tbSagGer, #tbSagPart, #tbRanking {
+  #tb, #tbPlan, #tbSagGer, #tbSagPart, #tbSagCarona, #tbRanking {
     display: block;
   }
-  #tb thead, #tbPlan thead, #tbSagGer thead, #tbSagPart thead, #tbRanking thead {
+  #tb thead, #tbPlan thead, #tbSagGer thead, #tbSagPart thead, #tbSagCarona thead, #tbRanking thead {
     display: none;
   }
-  #tb tbody, #tbPlan tbody, #tbSagGer tbody, #tbSagPart tbody, #tbRanking tbody {
+  #tb tbody, #tbPlan tbody, #tbSagGer tbody, #tbSagPart tbody, #tbSagCarona tbody, #tbRanking tbody {
     display: flex;
     flex-direction: column;
     gap: 0.65rem;
     padding: 0.5rem;
   }
-  #tb tbody tr, #tbPlan tbody tr, #tbSagGer tbody tr, #tbSagPart tbody tr, #tbRanking tbody tr {
+  #tb tbody tr, #tbPlan tbody tr, #tbSagGer tbody tr, #tbSagPart tbody tr, #tbSagCarona tbody tr, #tbRanking tbody tr {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.45rem 0.65rem;
@@ -1141,7 +1144,7 @@ td.nd {
     border: 1px solid var(--border-subtle);
     border-radius: 10px;
   }
-  #tb tbody td, #tbPlan tbody td, #tbSagGer tbody td, #tbSagPart tbody td, #tbRanking tbody td {
+  #tb tbody td, #tbPlan tbody td, #tbSagGer tbody td, #tbSagPart tbody td, #tbSagCarona tbody td, #tbRanking tbody td {
     border: none;
     padding: 0;
     text-align: left !important;
@@ -1150,7 +1153,7 @@ td.nd {
     min-width: 0 !important;
     overflow-wrap: anywhere;
   }
-  #tb tbody td::before, #tbPlan tbody td::before, #tbSagGer tbody td::before, #tbSagPart tbody td::before, #tbRanking tbody td::before {
+  #tb tbody td::before, #tbPlan tbody td::before, #tbSagGer tbody td::before, #tbSagPart tbody td::before, #tbSagCarona tbody td::before, #tbRanking tbody td::before {
     display: block;
     font-family: var(--font-sans);
     font-size: 0.62rem;
@@ -1162,11 +1165,13 @@ td.nd {
   }
   #tb tbody td[colspan]::before, #tbPlan tbody td[colspan]::before,
   #tbSagGer tbody td[colspan]::before, #tbSagPart tbody td[colspan]::before,
+  #tbSagCarona tbody td[colspan]::before,
   #tbRanking tbody td[colspan]::before {
     display: none;
   }
   #tb tbody td[colspan], #tbPlan tbody td[colspan],
   #tbSagGer tbody td[colspan], #tbSagPart tbody td[colspan],
+  #tbSagCarona tbody td[colspan],
   #tbRanking tbody td[colspan] {
     grid-column: 1 / -1;
     text-align: center !important;
@@ -1215,6 +1220,16 @@ td.nd {
   #tbSagPart tbody td:nth-child(6)::before { content: "Vigência"; }
   #tbSagPart tbody td:nth-child(7)::before { content: "Status"; }
   #tbSagPart tbody td:nth-child(8)::before { content: "Copiar"; }
+  /* SAG Adesão / Carona (#tbSagCarona) */
+  #tbSagCarona tbody td:nth-child(3) { grid-column: 1 / -1; }
+  #tbSagCarona tbody td:nth-child(1)::before { content: "Pregão"; }
+  #tbSagCarona tbody td:nth-child(2)::before { content: "Gerenciador"; }
+  #tbSagCarona tbody td:nth-child(3)::before { content: "Objeto"; }
+  #tbSagCarona tbody td:nth-child(4)::before { content: "Itens Aderidos"; }
+  #tbSagCarona tbody td:nth-child(5)::before { content: "Valor Adesão"; }
+  #tbSagCarona tbody td:nth-child(6)::before { content: "Vigência"; }
+  #tbSagCarona tbody td:nth-child(7)::before { content: "Status"; }
+  #tbSagCarona tbody td:nth-child(8)::before { content: "Copiar"; }
   /* Ranqueamento (#tbRanking) */
   #tbRanking tbody td:nth-child(2), #tbRanking tbody td:nth-child(9) { grid-column: 1 / -1; }
   #tbRanking tbody td:nth-child(1)::before { content: "Pos."; }
@@ -1235,7 +1250,7 @@ td.nd {
   }
 }
 @media (min-width: 600px) and (max-width: 899px) {
-  #tb tbody tr, #tbPlan tbody tr, #tbSagGer tbody tr, #tbSagPart tbody tr, #tbRanking tbody tr {
+  #tb tbody tr, #tbPlan tbody tr, #tbSagGer tbody tr, #tbSagPart tbody tr, #tbSagCarona tbody tr, #tbRanking tbody tr {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
@@ -1320,17 +1335,21 @@ html[data-theme="light"] .tag-semata, html[data-theme="light"] .tag-semdados { b
 .pl-papel { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; margin-top: 1px; }
 .pl-papel.p-ger { color: var(--unit-accent); }
 .pl-papel.p-part { color: var(--text-muted); }
+.pl-papel.p-carona { color: var(--warning); }
 
 /* ==========================================================================
    ABA DE PRESTAÇÃO DE CONTAS SAG
    ========================================================================== */
 .sag-kpis {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1rem;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.9rem;
   margin-bottom: 1.25rem;
 }
-@media (max-width: 800px) {
+@media (max-width: 1100px) {
+  .sag-kpis { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 600px) {
   .sag-kpis { grid-template-columns: 1fr; }
 }
 .sag-kpi-card {
@@ -1348,9 +1367,10 @@ html[data-theme="light"] .tag-semata, html[data-theme="light"] .tag-semdados { b
 .sag-kpi-card.sag-kpi-tot { border-left: 4.5px solid var(--unit-accent); cursor: default; }
 .sag-kpi-card.sag-kpi-ger { border-left: 4.5px solid #8b5cf6; }
 .sag-kpi-card.sag-kpi-part { border-left: 4.5px solid #0ea5e9; }
+.sag-kpi-card.sag-kpi-carona { border-left: 4.5px solid #f59e0b; }
 .sag-kpi-card:hover { background: rgba(255, 255, 255, 0.05); }
 .sag-kpi-card[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--unit-accent); }
-.sag-kpi-val { font-size: 1.38rem; font-weight: 800; font-family: var(--font-mono); color: var(--text-primary); }
+.sag-kpi-val { font-size: 1.28rem; font-weight: 800; font-family: var(--font-mono); color: var(--text-primary); overflow-wrap: anywhere; }
 .sag-kpi-lb { font-size: 0.76rem; font-weight: 700; color: var(--text-muted); }
 .sag-kpi-sub { font-size: 0.72rem; color: var(--text-muted); }
 
@@ -1399,6 +1419,28 @@ html[data-theme="light"] .tag-semata, html[data-theme="light"] .tag-semdados { b
 }
 .sag-tag-ger { background: rgba(139, 92, 246, 0.18); color: #c084fc; border: 1px solid rgba(139, 92, 246, 0.35); }
 .sag-tag-part { background: rgba(14, 165, 233, 0.18); color: #38bdf8; border: 1px solid rgba(14, 165, 233, 0.35); }
+.sag-tag-carona { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+html[data-theme="light"] .sag-tag-ger { background: rgba(139, 92, 246, 0.12); color: #6d28d9; border-color: rgba(109, 40, 217, 0.35); }
+html[data-theme="light"] .sag-tag-part { background: rgba(14, 165, 233, 0.12); color: #0369a1; border-color: rgba(3, 105, 161, 0.35); }
+html[data-theme="light"] .sag-tag-carona { background: rgba(245, 158, 11, 0.14); color: #b45309; border-color: rgba(217, 119, 6, 0.4); }
+
+#tb tbody tr[data-key],
+#tbPlan tbody tr[data-key],
+#tbSagGer tbody tr[data-key],
+#tbSagPart tbody tr[data-key],
+#tbSagCarona tbody tr[data-key],
+#tbVenc tr[data-key] {
+  cursor: pointer;
+}
+#tb tbody tr[data-key]:focus-visible,
+#tbPlan tbody tr[data-key]:focus-visible,
+#tbSagGer tbody tr[data-key]:focus-visible,
+#tbSagPart tbody tr[data-key]:focus-visible,
+#tbSagCarona tbody tr[data-key]:focus-visible,
+#tbVenc tr[data-key]:focus-visible {
+  outline: 2px solid var(--unit-accent);
+  outline-offset: -2px;
+}
 .btn-copiar-linha {
   background: transparent;
   border: 1px solid var(--border-subtle);
@@ -1723,7 +1765,117 @@ html[data-theme="light"] .rank-current-tag {
   font-weight: 700;
 }
 .m-badge.p-ger { background: var(--unit-bg-tint); color: var(--unit-accent); }
-.m-badge.p-part { background: rgba(255, 255, 255, 0.06); color: var(--text-muted); }
+.m-badge.p-part { background: rgba(14, 165, 233, 0.16); color: #38bdf8; }
+.m-badge.p-carona { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+html[data-theme="light"] .m-badge.p-part { background: rgba(14, 165, 233, 0.14); color: #0369a1; }
+html[data-theme="light"] .m-badge.p-carona { background: rgba(245, 158, 11, 0.16); color: #b45309; }
+.modal.modal-wide { max-width: 1060px; }
+.m-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.m-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin-bottom: 1.1rem;
+}
+@media (max-width: 780px) {
+  .m-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 460px) {
+  .m-kpis { grid-template-columns: 1fr; }
+}
+.m-kpi {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 0.65rem 0.8rem;
+}
+html[data-theme="light"] .m-kpi { background: #f8fafc; }
+.m-kpi .k {
+  display: block;
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-bottom: 0.2rem;
+}
+.m-kpi .v {
+  display: block;
+  font-size: 1.02rem;
+  font-weight: 800;
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+.m-kpi .s {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  margin-top: 0.15rem;
+}
+.m-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+}
+.m-pill-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.55rem;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+html[data-theme="light"] .m-pill-tag { background: #f1f5f9; }
+.m-forn-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.m-forn-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+}
+html[data-theme="light"] .m-forn-item { background: #f8fafc; }
+.m-forn-info { min-width: 0; flex: 1; }
+.m-forn-nome { font-size: 0.82rem; font-weight: 700; color: var(--text-primary); overflow-wrap: anywhere; }
+.m-forn-meta { font-size: 0.72rem; color: var(--text-muted); font-family: var(--font-mono); }
+.m-items-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: center;
+  margin-bottom: 0.65rem;
+}
+.m-items-busca {
+  flex: 1;
+  min-width: 190px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 0.42rem 0.7rem;
+  font-size: 0.8rem;
+}
+html[data-theme="light"] .m-items-busca { background: #f8fafc; }
+.m-modal-tb tbody tr { cursor: pointer; }
+.m-modal-tb tbody tr:hover { background: rgba(56, 189, 248, 0.08); }
 .m-link {
   display: inline-flex;
   align-items: center;
@@ -1790,10 +1942,11 @@ footer {
       <span class="chip-pos">Posição <b>%%POSICAO%%</b></span>
       <a href="pregoes.html" class="btn btn-secondary" title="Abrir Portal Geral de Pregões e Licitações PNCP">🏛️ Portal PNCP</a>
       <button type="button" class="btn btn-secondary" id="btn-toggle-shader" title="Alternar animação WebGL 60fps de fundo">✨ Shader 60fps</button>
-      <button type="button" class="btn btn-theme-toggle" id="btTheme" aria-label="Alternar tema claro/escuro">☀️ Tema Branco</button>
+      <button type="button" class="btn btn-theme-toggle" id="btTheme" title="Alternar tema claro/escuro">☀️ Tema Branco</button>
     </div>
   </header>
 
+  <main>
   <!-- VITRINE HERÁLDICA DE OMDS -->
   <section class="omds-showcase-section" aria-label="Organizações Militares">
     <div class="showcase-header">
@@ -1808,7 +1961,7 @@ footer {
     <div class="unit-overview-banner">
       <div class="unit-banner-left">
         <div class="unit-banner-logo-wrap">
-          <img id="emblema" src="%%EMBLEMA%%" alt="Brasão %%UNIDADE_CURTA%%">
+          <img id="emblema" src="%%EMBLEMA%%" alt="Brasão %%UNIDADE_CURTA%%" width="52" height="56">
         </div>
         <div class="unit-banner-info">
           <h2>%%UNIDADE%%</h2>
@@ -1968,7 +2121,7 @@ footer {
             <button type="button" data-f="v30" aria-pressed="false">≤30 dias</button>
             <button type="button" data-f="all" aria-pressed="false">Todas</button>
           </div>
-          <button type="button" class="btn btn-secondary" id="btPregao" aria-pressed="false" hidden></button>
+          <button type="button" class="btn btn-secondary" id="btPregao" aria-pressed="false" hidden>Mostrar todos os itens do pregão</button>
           <button type="button" class="btn btn-secondary" id="btCsvItens" title="Exportar dados visíveis para Excel (.xlsx)">⬇ Exportar Excel</button>
         </div>
       </div>
@@ -2040,6 +2193,7 @@ footer {
           <button type="button" data-p="all" aria-pressed="true">Todos</button>
           <button type="button" data-p="ger" aria-pressed="false">Gerenciador</button>
           <button type="button" data-p="part" aria-pressed="false">Participante</button>
+          <button type="button" data-p="carona" aria-pressed="false">Adesão / Carona</button>
         </div>
         <span class="cap" style="margin:0" id="planResumo"></span>
         <button type="button" class="btn btn-secondary" id="btPlanCsv" style="margin-left:auto" title="Exportar planejamento para Excel (.xlsx)">⬇ Exportar Excel</button>
@@ -2074,7 +2228,7 @@ footer {
     <div class="bento-card bento-card-main" style="border-left-color:#8b5cf6;margin-bottom:1.5rem">
       <p class="hero-label">Sistema de Acompanhamento da Gestão (SAG)</p>
       <p class="hero-big" id="sagTitulo">%%TOT_SAG_GERAL%%</p>
-      <p class="hero-cap">Consolidado oficial para prestação de contas no SAG: <b>pregões gerenciadores</b> (valor global homologado do certame) e <b>pregões participantes</b> (cota de participação autorizada da OM).</p>
+      <p class="hero-cap">Consolidado oficial para prestação de contas no SAG, separado por papel: <b>Gerenciadores</b> (total homologado global), <b>Participantes</b> (cota autorizada na IRP) e <b>Adesões / Caronas</b> (cotas aderidas em atas de outras OMs).</p>
     </div>
 
     <section class="card">
@@ -2089,10 +2243,15 @@ footer {
           <span class="sag-kpi-lb">👑 Gerenciador (Pregão Total)</span>
           <span class="sag-kpi-sub" id="sagCardGerQtd">%%N_SAG_GER%% pregões gerenciados</span>
         </button>
-        <button type="button" class="sag-kpi-card sag-kpi-part" id="cardFiltroPart" data-papel="part" aria-pressed="false" title="Filtrar apenas pregões participantes">
+        <button type="button" class="sag-kpi-card sag-kpi-part" id="cardFiltroPart" data-papel="part" aria-pressed="false" title="Filtrar apenas pregões participantes (IRP)">
           <span class="sag-kpi-val" id="sagCardPartVal">%%TOT_SAG_PART%%</span>
-          <span class="sag-kpi-lb">🤝 Participante (Cota da OM)</span>
-          <span class="sag-kpi-sub" id="sagCardPartQtd">%%N_SAG_PART%% cotas autorizadas</span>
+          <span class="sag-kpi-lb">🤝 Participante (Cota IRP)</span>
+          <span class="sag-kpi-sub" id="sagCardPartQtd">%%N_SAG_PART%% participações</span>
+        </button>
+        <button type="button" class="sag-kpi-card sag-kpi-carona" id="cardFiltroCarona" data-papel="carona" aria-pressed="false" title="Filtrar apenas adesões / caronas">
+          <span class="sag-kpi-val" id="sagCardCaronaVal">%%TOT_SAG_CARONA%%</span>
+          <span class="sag-kpi-lb">🚗 Adesão / Carona (Cota Aderida)</span>
+          <span class="sag-kpi-sub" id="sagCardCaronaQtd">%%N_SAG_CARONA%% adesões</span>
         </button>
       </div>
 
@@ -2101,6 +2260,7 @@ footer {
           <button type="button" data-p="all" aria-pressed="true">Todos (%%N_SAG_TOTAL%%)</button>
           <button type="button" data-p="ger" aria-pressed="false">👑 Gerenciadores (%%N_SAG_GER%%)</button>
           <button type="button" data-p="part" aria-pressed="false">🤝 Participantes (%%N_SAG_PART%%)</button>
+          <button type="button" data-p="carona" aria-pressed="false">🚗 Adesão / Carona (%%N_SAG_CARONA%%)</button>
         </div>
         <div class="seg" id="sagAno" role="group" aria-label="Filtrar por ano">
           <button type="button" data-ano="all" aria-pressed="true">Todos Anos</button>
@@ -2115,7 +2275,7 @@ footer {
         </div>
       </div>
 
-      <p class="cap" id="sagAvisoFiltro">Organizado por pregões gerenciadores e participações. Clique no ícone 📋 para copiar linha individual ou no botão acima para copiar tudo.</p>
+      <p class="cap" id="sagAvisoFiltro"><b>Clique em qualquer pregão</b> para abrir o dossiê completo (objeto, ata, fornecedores, PNCP e todos os itens) · Clique em 📋 para copiar uma linha.</p>
 
       <!-- BLOCO 1: GERENCIADORES -->
       <div id="sagBlocoGer" class="sag-bloco">
@@ -2151,7 +2311,7 @@ footer {
         <div class="sag-bloco-hdr">
           <div class="sag-bloco-tit">
             <span class="sag-tag sag-tag-part">🤝 Participante</span>
-            <h3>Pregões com Participação da Unidade</h3>
+            <h3>Pregões com Participação da Unidade (IRP)</h3>
           </div>
           <span class="sag-bloco-total" id="sagSubtotalPart">Total: %%TOT_SAG_PART%% (%%N_SAG_PART%%)</span>
         </div>
@@ -2171,6 +2331,36 @@ footer {
             </thead>
             <tbody>
 %%TABELA_SAG_PART%%
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- BLOCO 3: ADESÃO / CARONA -->
+      <div id="sagBlocoCarona" class="sag-bloco">
+        <div class="sag-bloco-hdr">
+          <div class="sag-bloco-tit">
+            <span class="sag-tag sag-tag-carona">🚗 Adesão / Carona</span>
+            <h3>Pregões por Adesão à Ata (Carona)</h3>
+          </div>
+          <span class="sag-bloco-total" id="sagSubtotalCarona">Total: %%TOT_SAG_CARONA%% (%%N_SAG_CARONA%%)</span>
+        </div>
+        <div class="tblwrap">
+          <table id="tbSagCarona">
+            <thead>
+              <tr>
+                <th style="width:98px">Pregão</th>
+                <th style="width:115px">Gerenciador</th>
+                <th>Objeto do Pregão</th>
+                <th class="num" style="width:64px">Itens Aderidos</th>
+                <th class="num" style="width:136px">Valor Adesão (R$)</th>
+                <th style="width:92px">Vigência</th>
+                <th style="width:94px">Status</th>
+                <th style="width:52px;text-align:center">Copiar</th>
+              </tr>
+            </thead>
+            <tbody>
+%%TABELA_SAG_CARONA%%
             </tbody>
           </table>
         </div>
@@ -2225,6 +2415,7 @@ footer {
       </div>
     </section>
   </div><!-- /tab-ranking -->
+  </main>
 
   <!-- FOOTER GOVTECH -->
   <footer>
@@ -2439,10 +2630,15 @@ footer {
     }
   }
 
-  window.motionEngine = new MotionBackground("motion-canvas");
+  var initMotion = function(){
+    if(!window.motionEngine) window.motionEngine = new MotionBackground("motion-canvas");
+  };
+  if('requestIdleCallback' in window){ requestIdleCallback(initMotion, {timeout: 1200}); }
+  else { setTimeout(initMotion, 450); }
   var btnToggleShader = document.getElementById("btn-toggle-shader");
   if(btnToggleShader){
     btnToggleShader.onclick = function(){
+      initMotion();
       window.motionEngine.toggle();
       btnToggleShader.style.opacity = window.motionEngine.enabled ? '1' : '0.5';
     };
@@ -2632,7 +2828,7 @@ footer {
     var inp=document.createElement('input'); inp.type='text'; inp.className='cb-in';
     inp.setAttribute('role','combobox'); inp.setAttribute('aria-expanded','false'); inp.autocomplete='off';
     var lista=document.createElement('ul'); lista.className='cb-list'; lista.hidden=true;
-    var clr=document.createElement('button'); clr.type='button'; clr.className='cb-clear'; clr.textContent='×'; clr.hidden=true;
+    var clr=document.createElement('button'); clr.type='button'; clr.className='cb-clear'; clr.setAttribute('aria-label','Limpar filtro'); clr.textContent='×'; clr.hidden=true;
     var opts=[].slice.call(sel.options).map(function(o){return {val:o.value, txt:o.text};});
     inp.placeholder=opts.length?opts[0].txt:'';
 
@@ -2747,6 +2943,9 @@ footer {
         td0.colSpan=4; tr0.appendChild(td0); alvo.appendChild(tr0);
       } else vs.forEach(function(v){
         var d=new Date(v.fim*1000), tr=document.createElement('tr');
+        tr.dataset.key = v.key;
+        tr.tabIndex = 0;
+        tr.setAttribute('aria-label', 'Ver detalhes do pregão ' + v.key);
         tr.appendChild(elem('td',null,('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+d.getFullYear()));
         tr.appendChild(elem('td',null,v.key));
         tr.appendChild(elem('td','num',String(v.n)));
@@ -2866,7 +3065,7 @@ footer {
 
   window.aplicaPlanej = function(){
     var tot={b30:{n:0,c:0},b90:{n:0,c:0},b180:{n:0,c:0},bmax:{n:0,c:0}};
-    var n=0, cap=0, nGer=0, nPart=0;
+    var n=0, cap=0, nGer=0, nPart=0, nCarona=0;
     planLinhas.forEach(function(tr){
       var ts=parseFloat(tr.dataset.fimts)||0, dias=diasDe(ts);
       var span=tr.querySelector('.pl-dias');
@@ -2881,7 +3080,12 @@ footer {
       if(okP){ tot[band].n++; tot[band].c+=capv; }
       var ok = okP && (planBand===null || band===planBand);
       tr.style.display = ok?'':'none';
-      if(ok){ n++; cap+=capv; if(tr.dataset.papel==='ger') nGer++; else nPart++; }
+      if(ok){
+        n++; cap+=capv;
+        if(tr.dataset.papel==='ger') nGer++;
+        else if(tr.dataset.papel==='carona') nCarona++;
+        else nPart++;
+      }
     });
     [].forEach.call(document.querySelectorAll('#planBandas .pl-card'),function(c){
       var b=c.dataset.band;
@@ -2892,7 +3096,10 @@ footer {
     if(pBandas) pBandas.classList.toggle('tem-sel', planBand!==null);
     var pVazio = document.getElementById('planVazio');
     if(pVazio) pVazio.style.display = n?'none':'';
-    var papelTxt = planP==='ger'?' · só gerenciados pelo BCMS' : planP==='part'?' · só participações (carona)' : (' · '+nGer+' geren. + '+nPart+' partic.');
+    var papelTxt = planP==='ger'?' · só gerenciados pela unidade'
+                 : planP==='part'?' · só participações (IRP)'
+                 : planP==='carona'?' · só adesões / caronas'
+                 : (' · '+nGer+' geren. + '+nPart+' partic. + '+nCarona+' carona');
     txt('planResumo', n.toLocaleString('pt-BR')+' pregões · '+brl(cap)+' em capacidade'+papelTxt);
     txt('planTitulo', planBand===null ? n.toLocaleString('pt-BR')+' pregões com atas a renovar' : n.toLocaleString('pt-BR')+' pregões '+BANDA_LB[planBand]);
   };
@@ -2923,7 +3130,7 @@ footer {
         var sit=(tr.querySelector('.pl-dias')||{}).textContent||'';
         var pg=tr.cells[1].textContent.trim();
         var ger=tr.cells[2].dataset.ger||(tr.cells[2].querySelector('b')||tr.cells[2]).textContent.trim();
-        var papel=tr.dataset.papel==='ger'?'Gerenciador':'Participante';
+        var papel = tr.dataset.papel==='ger' ? 'Gerenciador' : (tr.dataset.papel==='carona' ? 'Adesão / Carona' : 'Participante');
         var obj=(tr.cells[3].getAttribute('title')||tr.cells[3].textContent).trim();
         var itens=tr.cells[4].dataset.v||tr.cells[4].textContent.trim();
         var capv=tr.cells[5].dataset.v||'0';
@@ -2961,15 +3168,18 @@ footer {
   // ------------------------------------------------------------- 7. ABA DO SAG
   var tbSagGer = document.getElementById('tbSagGer'),
       tbSagPart = document.getElementById('tbSagPart'),
+      tbSagCarona = document.getElementById('tbSagCarona'),
       sagLinhasGer = tbSagGer?[].slice.call(tbSagGer.tBodies[0].rows):[],
       sagLinhasPart = tbSagPart?[].slice.call(tbSagPart.tBodies[0].rows):[],
+      sagLinhasCarona = tbSagCarona?[].slice.call(tbSagCarona.tBodies[0].rows):[],
       blocoGer = document.getElementById('sagBlocoGer'),
       blocoPart = document.getElementById('sagBlocoPart'),
+      blocoCarona = document.getElementById('sagBlocoCarona'),
       sagP='all', sagAnoVal='all';
 
   window.aplicaSag = function(){
     var busca = (document.getElementById('sagBusca')?document.getElementById('sagBusca').value:'').trim().toLowerCase();
-    var totGer=0, nGer=0, totPart=0, nPart=0;
+    var totGer=0, nGer=0, totPart=0, nPart=0, totCarona=0, nCarona=0;
 
     sagLinhasGer.forEach(function(tr){
       if(!tr.dataset.pregao) return;
@@ -2991,20 +3201,34 @@ footer {
       if(vis){ nPart++; totPart += parseFloat(tr.dataset.valor)||0; }
     });
 
-    if(blocoGer) blocoGer.style.display = (sagP==='part' || nGer===0) ? (sagP==='part' ? 'none' : '') : '';
-    if(blocoPart) blocoPart.style.display = (sagP==='ger' || nPart===0) ? (sagP==='ger' ? 'none' : '') : '';
+    sagLinhasCarona.forEach(function(tr){
+      if(!tr.dataset.pregao) return;
+      var anoOk = sagAnoVal==='all' || tr.dataset.ano===sagAnoVal;
+      var buscaOk = !busca || (tr.dataset.search||'').indexOf(busca)!==-1;
+      var papelOk = sagP==='all' || sagP==='carona';
+      var vis = papelOk && anoOk && buscaOk;
+      tr.style.display = vis ? '' : 'none';
+      if(vis){ nCarona++; totCarona += parseFloat(tr.dataset.valor)||0; }
+    });
+
+    if(blocoGer) blocoGer.style.display = ((sagP==='all' || sagP==='ger') && nGer>0) ? '' : 'none';
+    if(blocoPart) blocoPart.style.display = ((sagP==='all' || sagP==='part') && nPart>0) ? '' : 'none';
+    if(blocoCarona) blocoCarona.style.display = ((sagP==='all' || sagP==='carona') && nCarona>0) ? '' : 'none';
 
     txt('sagSubtotalGer', 'Total: ' + brl(totGer) + ' (' + nGer + ')');
     txt('sagSubtotalPart', 'Total: ' + brl(totPart) + ' (' + nPart + ')');
-    txt('sagCardTotVal', brl(totGer + totPart));
-    txt('sagCardTotQtd', (nGer + nPart) + ' pregões no painel');
+    txt('sagSubtotalCarona', 'Total: ' + brl(totCarona) + ' (' + nCarona + ')');
+    txt('sagCardTotVal', brl(totGer + totPart + totCarona));
+    txt('sagCardTotQtd', (nGer + nPart + nCarona) + ' pregões no painel');
     txt('sagCardGerVal', brl(totGer));
     txt('sagCardGerQtd', nGer + ' pregões gerenciados');
     txt('sagCardPartVal', brl(totPart));
-    txt('sagCardPartQtd', nPart + ' cotas autorizadas');
+    txt('sagCardPartQtd', nPart + ' participações');
+    txt('sagCardCaronaVal', brl(totCarona));
+    txt('sagCardCaronaQtd', nCarona + ' adesões');
 
     var elVazio = document.getElementById('sagVazio');
-    if(elVazio) elVazio.style.display = (nGer===0 && nPart===0) ? '' : 'none';
+    if(elVazio) elVazio.style.display = (nGer===0 && nPart===0 && nCarona===0) ? '' : 'none';
   };
 
   [].forEach.call(document.querySelectorAll('#sagPapel button'), function(btn){
@@ -3012,29 +3236,30 @@ footer {
       [].forEach.call(document.querySelectorAll('#sagPapel button'), function(b){ b.setAttribute('aria-pressed', 'false'); });
       btn.setAttribute('aria-pressed', 'true');
       sagP = btn.dataset.p;
-      var cGer = document.getElementById('cardFiltroGer'), cPart = document.getElementById('cardFiltroPart');
+      var cGer = document.getElementById('cardFiltroGer'),
+          cPart = document.getElementById('cardFiltroPart'),
+          cCarona = document.getElementById('cardFiltroCarona');
       if(cGer) cGer.setAttribute('aria-pressed', sagP==='ger'?'true':'false');
       if(cPart) cPart.setAttribute('aria-pressed', sagP==='part'?'true':'false');
+      if(cCarona) cCarona.setAttribute('aria-pressed', sagP==='carona'?'true':'false');
       window.aplicaSag();
     };
   });
 
-  var cardFiltroGer = document.getElementById('cardFiltroGer');
-  if(cardFiltroGer){
-    cardFiltroGer.onclick = function(){
-      var novo = sagP==='ger' ? 'all' : 'ger';
-      var bt = document.querySelector('#sagPapel button[data-p="'+novo+'"]');
-      if(bt) bt.click();
-    };
-  }
-  var cardFiltroPart = document.getElementById('cardFiltroPart');
-  if(cardFiltroPart){
-    cardFiltroPart.onclick = function(){
-      var novo = sagP==='part' ? 'all' : 'part';
-      var bt = document.querySelector('#sagPapel button[data-p="'+novo+'"]');
-      if(bt) bt.click();
-    };
-  }
+  [
+    {id: 'cardFiltroGer', p: 'ger'},
+    {id: 'cardFiltroPart', p: 'part'},
+    {id: 'cardFiltroCarona', p: 'carona'}
+  ].forEach(function(cfg){
+    var card = document.getElementById(cfg.id);
+    if(card){
+      card.onclick = function(){
+        var novo = sagP===cfg.p ? 'all' : cfg.p;
+        var bt = document.querySelector('#sagPapel button[data-p="'+novo+'"]');
+        if(bt) bt.click();
+      };
+    }
+  });
 
   [].forEach.call(document.querySelectorAll('#sagAno button'), function(btn){
     btn.onclick = function(){
@@ -3051,6 +3276,7 @@ footer {
   document.addEventListener('click', function(e){
     var bt = e.target.closest('.btn-copiar-linha');
     if(!bt) return;
+    e.stopPropagation();
     var texto = bt.dataset.copia;
     if(!texto) return;
     if(navigator.clipboard && navigator.clipboard.writeText){
@@ -3063,32 +3289,39 @@ footer {
     }
   });
 
+  function coletarLinhasSagVisiveis(){
+    var linhas = [];
+    if(sagP==='all' || sagP==='ger'){
+      sagLinhasGer.forEach(function(tr){
+        if(tr.style.display!=='none' && tr.dataset.pregao){
+          linhas.push([tr.cells[0].textContent.trim(), 'Gerenciador', tr.dataset.ger||'', (tr.cells[1].getAttribute('title')||tr.cells[1].textContent).trim(), tr.cells[2].textContent.trim(), tr.dataset.valor||'0', tr.cells[4].textContent.trim(), tr.cells[5].textContent.trim()]);
+        }
+      });
+    }
+    if(sagP==='all' || sagP==='part'){
+      sagLinhasPart.forEach(function(tr){
+        if(tr.style.display!=='none' && tr.dataset.pregao){
+          linhas.push([tr.cells[0].textContent.trim(), 'Participante', tr.cells[1].textContent.trim(), (tr.cells[2].getAttribute('title')||tr.cells[2].textContent).trim(), tr.cells[3].textContent.trim(), tr.dataset.valor||'0', tr.cells[5].textContent.trim(), tr.cells[6].textContent.trim()]);
+        }
+      });
+    }
+    if(sagP==='all' || sagP==='carona'){
+      sagLinhasCarona.forEach(function(tr){
+        if(tr.style.display!=='none' && tr.dataset.pregao){
+          linhas.push([tr.cells[0].textContent.trim(), 'Adesão / Carona', tr.cells[1].textContent.trim(), (tr.cells[2].getAttribute('title')||tr.cells[2].textContent).trim(), tr.cells[3].textContent.trim(), tr.dataset.valor||'0', tr.cells[5].textContent.trim(), tr.cells[6].textContent.trim()]);
+        }
+      });
+    }
+    return linhas;
+  }
+
   var btSagCopiar = document.getElementById('btSagCopiar');
   if(btSagCopiar){
     btSagCopiar.onclick = function(){
-      var linhas = ['Pregão\tPapel\tGerenciador\tObjeto\tItens\tValor Homologado / Cota SAG (R$)\tVigência\tStatus'];
-      if(sagP==='all' || sagP==='ger'){
-        sagLinhasGer.forEach(function(tr){
-          if(tr.style.display!=='none' && tr.dataset.pregao){
-            linhas.push(tr.cells[0].textContent.trim() + '\tGerenciador\t' + (tr.dataset.ger||'') + '\t' +
-              (tr.cells[1].getAttribute('title')||tr.cells[1].textContent).trim() + '\t' +
-              tr.cells[2].textContent.trim() + '\t' + (tr.dataset.valor||'0') + '\t' +
-              tr.cells[4].textContent.trim() + '\t' + tr.cells[5].textContent.trim());
-          }
-        });
-      }
-      if(sagP==='all' || sagP==='part'){
-        sagLinhasPart.forEach(function(tr){
-          if(tr.style.display!=='none' && tr.dataset.pregao){
-            linhas.push(tr.cells[0].textContent.trim() + '\tParticipante\t' + tr.cells[1].textContent.trim() + '\t' +
-              (tr.cells[2].getAttribute('title')||tr.cells[2].textContent).trim() + '\t' +
-              tr.cells[3].textContent.trim() + '\t' + (tr.dataset.valor||'0') + '\t' +
-              tr.cells[5].textContent.trim() + '\t' + tr.cells[6].textContent.trim());
-          }
-        });
-      }
-      if(linhas.length <= 1){ alert('Nenhum dado visível para copiar.'); return; }
-      var tsv = linhas.join('\n');
+      var cab = ['Pregão\tPapel\tGerenciador\tObjeto\tItens\tValor Homologado / Cota SAG (R$)\tVigência\tStatus'];
+      var linhas = coletarLinhasSagVisiveis().map(function(r){ return r.join('\t'); });
+      if(!linhas.length){ alert('Nenhum dado visível para copiar.'); return; }
+      var tsv = cab.concat(linhas).join('\n');
       if(navigator.clipboard && navigator.clipboard.writeText){
         navigator.clipboard.writeText(tsv).then(function(){
           var orig = btSagCopiar.textContent; btSagCopiar.textContent = '✓ Copiado!';
@@ -3104,21 +3337,7 @@ footer {
   if(btSagExcel){
     btSagExcel.onclick = function(){
       var cab = ['Pregão', 'Papel SAG', 'Gerenciador', 'Objeto do Pregão', 'Qtd Itens', 'Valor Homologado / Cota SAG (R$)', 'Fim Vigência', 'Status'];
-      var linhas = [];
-      if(sagP==='all' || sagP==='ger'){
-        sagLinhasGer.forEach(function(tr){
-          if(tr.style.display!=='none' && tr.dataset.pregao){
-            linhas.push([tr.cells[0].textContent.trim(), 'Gerenciador', tr.dataset.ger||'', (tr.cells[1].getAttribute('title')||tr.cells[1].textContent).trim(), tr.cells[2].textContent.trim(), tr.dataset.valor||'0', tr.cells[4].textContent.trim(), tr.cells[5].textContent.trim()]);
-          }
-        });
-      }
-      if(sagP==='all' || sagP==='part'){
-        sagLinhasPart.forEach(function(tr){
-          if(tr.style.display!=='none' && tr.dataset.pregao){
-            linhas.push([tr.cells[0].textContent.trim(), 'Participante', tr.cells[1].textContent.trim(), (tr.cells[2].getAttribute('title')||tr.cells[2].textContent).trim(), tr.cells[3].textContent.trim(), tr.dataset.valor||'0', tr.cells[5].textContent.trim(), tr.cells[6].textContent.trim()]);
-          }
-        });
-      }
+      var linhas = coletarLinhasSagVisiveis();
       if(!linhas.length){ alert('Nenhum pregão para exportar neste filtro.'); return; }
       var hoje = new Date().toISOString().slice(0,10);
       baixarExcel('preenchimento_sag_%%UNIDADE_CURTA%%_'+hoje, cab, linhas, [4,5]);
@@ -3147,32 +3366,57 @@ footer {
   }
   bindOrdSag(tbSagGer, sagLinhasGer);
   bindOrdSag(tbSagPart, sagLinhasPart);
+  bindOrdSag(tbSagCarona, sagLinhasCarona);
   window.aplicaSag();
 
   // ------------------------------------------------------------- 8. MODAL DE DETALHAMENTO & RAIO-X
   var OMNOMES = %%OMNOMES%%;
-  var modal = document.getElementById('modal'), modalBody = document.getElementById('modalBody'), ultimoFoco = null;
+  var PREGOES_META = %%PREGOES_META%%;
+  var modal = document.getElementById('modal'), modalBox = modal ? modal.querySelector('.modal') : null,
+      modalBody = document.getElementById('modalBody'), ultimoFoco = null;
 
   function mk(tag,cls,txt){ var e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; }
   function campo(k,v,wide){ var f=mk('div','m-f'+(wide?' wide':'')); f.appendChild(mk('span','k',k)); f.appendChild(mk('span','v',(v==null||v==='')?'—':v)); return f; }
   function money(x){ var n=parseFloat(x); return isFinite(n)?brl(n):'—'; }
   function qtd(x){ var n=parseFloat(x); return isFinite(n)?n.toLocaleString('pt-BR'):'—'; }
   function abrirModal(){ ultimoFoco=document.activeElement; modal.hidden=false; document.body.style.overflow='hidden'; document.getElementById('modalX').focus(); }
-  function fecharModal(){ modal.hidden=true; document.body.style.overflow=''; if(ultimoFoco&&ultimoFoco.focus) ultimoFoco.focus(); }
+  function fecharModal(){ modal.hidden=true; document.body.style.overflow=''; if(modalBox) modalBox.classList.remove('modal-wide'); if(ultimoFoco&&ultimoFoco.focus) ultimoFoco.focus(); }
 
   document.getElementById('modalX').onclick = fecharModal;
   modal.addEventListener('click', function(e){ if(e.target===modal) fecharModal(); });
   document.addEventListener('keydown', function(e){ if(e.key==='Escape'&&!modal.hidden) fecharModal(); });
 
-  function detalheItem(tr){
+  function abrirRaioXNoModal(cnpjStr, fnVoltar){
+    modalBody.textContent = '';
+    var backBtn = mk('button', 'btn btn-secondary', '← Voltar');
+    backBtn.style.cssText = 'margin-bottom: 12px;';
+    backBtn.onclick = fnVoltar;
+    modalBody.appendChild(backBtn);
+    var ifrm = mk('iframe');
+    ifrm.src = 'https://raiox-fornecedor-api.onrender.com/?cnpj=' + cnpjStr;
+    ifrm.style.cssText = 'width: 100%; height: 75vh; border: 1px solid var(--border-subtle); border-radius: 12px; background: #ffffff;';
+    modalBody.appendChild(ifrm);
+  }
+
+  function detalheItem(tr, fnVoltar){
+    if(modalBox) modalBox.classList.remove('modal-wide');
     var d=tr.dataset; modalBody.textContent='';
+    if(typeof fnVoltar === 'function'){
+      var backBtn = mk('button', 'btn btn-secondary', '← Voltar ao Pregão');
+      backBtn.style.cssText = 'margin-bottom: 12px;';
+      backBtn.onclick = fnVoltar;
+      modalBody.appendChild(backBtn);
+    }
     var h=mk('h3',null,'Item '+(tr.cells[2].textContent.trim()||'—')); h.id='modalTit'; modalBody.appendChild(h);
     modalBody.appendChild(mk('p','m-sub',(d.catmat||'sem CATMAT')+(d.cod?(' · código '+d.cod):'')));
-    var om=OMNOMES[tr.cells[1].textContent.trim()], ger=tr.cells[1].textContent.trim()+(om?(' · '+om.n):'');
+    var meta = PREGOES_META[d.key] || null;
+    var om=OMNOMES[tr.cells[1].textContent.trim()], gerNome=om?om.n:(meta&&meta.ger_nome?meta.ger_nome:'');
+    var ger=tr.cells[1].textContent.trim()+(gerNome?(' · '+gerNome):'');
     var g=mk('div','m-grid');
     g.appendChild(campo('Descrição', d.desc, true));
     g.appendChild(campo('Pregão', tr.cells[0].textContent.trim()));
     g.appendChild(campo('UASG gerenciadora', ger));
+    g.appendChild(campo('Papel / Origem', ((meta&&meta.papel_label)||d.tipouasg||'—')+(d.origem?(' · '+d.origem):'')));
     g.appendChild(campo('Categoria', d.cat));
     g.appendChild(campo('Material ou serviço', d.tipo));
     g.appendChild(campo('ND sugerida', d.nd));
@@ -3185,17 +3429,7 @@ footer {
       var cnpjStr = matchCnpj[0].replace(/\D/g, '');
       var btnRaiox = mk('button', 'btn', '🔍 Raio-X do Fornecedor');
       btnRaiox.style.cssText = 'margin-top: 8px; background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 8px; padding: 6px 14px; font-weight: 700; cursor: pointer;';
-      btnRaiox.onclick = function(){
-        modalBody.innerHTML = '';
-        var backBtn = mk('button', 'btn btn-secondary', '← Voltar ao Item');
-        backBtn.style.cssText = 'margin-bottom: 12px;';
-        backBtn.onclick = function(){ detalheItem(tr); };
-        modalBody.appendChild(backBtn);
-        var ifrm = mk('iframe');
-        ifrm.src = 'https://raiox-fornecedor-api.onrender.com/?cnpj=' + cnpjStr;
-        ifrm.style.cssText = 'width: 100%; height: 75vh; border: 1px solid var(--border-subtle); border-radius: 12px; background: #ffffff;';
-        modalBody.appendChild(ifrm);
-      };
+      btnRaiox.onclick = function(){ abrirRaioXNoModal(cnpjStr, function(){ detalheItem(tr, fnVoltar); }); };
       campoForn.appendChild(btnRaiox);
     }
     g.appendChild(campoForn);
@@ -3225,52 +3459,277 @@ footer {
     }
   }
 
-  function detalhePregao(tr){
-    var d=tr.dataset; modalBody.textContent='';
-    var pg=tr.cells[1].textContent.trim();
-    var h=mk('h3',null,'Pregão '+pg); h.id='modalTit'; modalBody.appendChild(h);
-    var om=OMNOMES[d.ger], nomeOm=om?om.n:(d.omnome||'');
-    var sub=mk('p','m-sub'); sub.appendChild(document.createTextNode('Gerenciadora: UASG '+d.ger+(nomeOm?(' · '+nomeOm):'')+' · '));
-    sub.appendChild(mk('span','m-badge '+(d.papel==='ger'?'p-ger':'p-part'), d.papel==='ger'?'Gerenciador':'Participante'));
-    modalBody.appendChild(sub);
-    var venc=(tr.cells[0].querySelector('b')||{}).textContent||'';
-    var dias=(tr.querySelector('.pl-dias')||{}).textContent||'';
-    var g=mk('div','m-grid');
-    g.appendChild(campo('Vencimento mais próximo', venc+(dias?(' — '+dias):'')));
-    g.appendChild(campo('Papel no pregão', d.papel==='ger'?'Gerenciador (conduz o certame)':'Participante (carona)'));
-    g.appendChild(campo('Objeto (categorias)', d.obj, true));
-    g.appendChild(campo('Itens no pregão', tr.cells[4].textContent.trim()));
-    g.appendChild(campo('Capacidade (saldo)', (tr.cells[5].querySelector('strong')||tr.cells[5]).textContent.trim()));
-    g.appendChild(campo('Fornecedor(es)', d.forns, true));
-    modalBody.appendChild(g);
+  function detalhePregao(trOrKey){
+    var key = (typeof trOrKey === 'string') ? trOrKey : (trOrKey && trOrKey.dataset ? trOrKey.dataset.key : '');
+    if(!key) return;
+    if(modalBox) modalBox.classList.add('modal-wide');
+    modalBody.textContent='';
 
-    var itensPg=[].slice.call(document.querySelectorAll('#tb tbody tr')).filter(function(r){
-      var ts=parseFloat(r.dataset.fimts)||0;
-      return r.dataset.key===d.key && (r.dataset.st==='vig'||r.dataset.st==='v30') && ts>0 && diasDe(ts)>=0;
+    var meta = PREGOES_META[key] || null;
+    var itensPg = [].slice.call(document.querySelectorAll('#tb tbody tr')).filter(function(r){
+      return r.dataset.key === key;
     });
-    itensPg.sort(function(a,b){ return (parseFloat(b.dataset.cap)||0)-(parseFloat(a.dataset.cap)||0); });
-    modalBody.appendChild(mk('div','m-sec','Itens deste pregão ('+itensPg.length+')'));
+
+    var pg = meta ? meta.pregao : (key.indexOf(' · ')>-1 ? key.split(' · ').slice(1).join(' · ') : key);
+    var gerCod = meta ? meta.ger : (key.indexOf(' · ')>-1 ? key.split(' · ')[0] : '');
+    var om = OMNOMES[gerCod];
+    var gerSigla = (meta && meta.ger_sigla) ? meta.ger_sigla : (om ? om.s : '');
+    var gerNome = (meta && meta.ger_nome) ? meta.ger_nome : (om ? om.n : '');
+    var papel = meta ? meta.papel : ((trOrKey && trOrKey.dataset && trOrKey.dataset.papel) || 'part');
+    var papelLabel = meta ? meta.papel_label : (papel==='ger'?'Gerenciador':papel==='carona'?'Adesão / Carona':'Participante');
+
+    var h = mk('h3', null, 'Pregão ' + pg);
+    h.id = 'modalTit';
+    modalBody.appendChild(h);
+
+    var sub = mk('p', 'm-sub');
+    sub.style.display = 'flex';
+    sub.style.flexWrap = 'wrap';
+    sub.style.alignItems = 'center';
+    sub.style.gap = '0.45rem';
+    sub.appendChild(document.createTextNode('Gerenciadora: UASG ' + gerCod + (gerSigla ? (' (' + gerSigla + ')') : '') + (gerNome && gerNome !== gerSigla ? (' · ' + gerNome) : '')));
+    sub.appendChild(mk('span', 'm-badge ' + (papel==='ger'?'p-ger':papel==='carona'?'p-carona':'p-part'),
+      (papel==='ger'?'👑 ':papel==='carona'?'🚗 ':'🤝 ') + papelLabel));
+    if(meta && meta.st){
+      var stTag = mk('span', 'tag tag-' + meta.st, meta.st_label || meta.st);
+      sub.appendChild(stTag);
+    }
+    modalBody.appendChild(sub);
+
+    // Barra de ações rápidas
+    var acts = mk('div', 'm-actions');
+    if(meta){
+      var btCop = mk('button', 'btn btn-secondary', '📋 Copiar linha SAG');
+      btCop.type = 'button';
+      btCop.onclick = function(){
+        var gerTxt = gerSigla ? (gerCod + ' ' + gerSigla) : gerCod;
+        var tsv = [pg, papelLabel, gerTxt, meta.objeto_curto || meta.objeto_completo || '', String(meta.n_itens), (meta.valor_sag||0).toFixed(2), meta.fim || '—', meta.st_label || ''].join('\t');
+        if(navigator.clipboard && navigator.clipboard.writeText){
+          navigator.clipboard.writeText(tsv).then(function(){
+            btCop.textContent = '✓ Copiado!';
+            setTimeout(function(){ btCop.textContent = '📋 Copiar linha SAG'; }, 1600);
+          });
+        } else { prompt('Copie para o SAG:', tsv); }
+      };
+      acts.appendChild(btCop);
+    }
     if(itensPg.length){
-      var wrap=mk('div','tblwrap'), t=mk('table'), thead=mk('thead'), htr=mk('tr');
-      ['Item','Descrição','Categoria','Saldo','Vlr. unit.','Valor total','Fim vig.'].forEach(function(x,ix){
-        htr.appendChild(mk('th',ix>=3&&ix<=5?'num':null,x));
+      var btExp = mk('button', 'btn btn-secondary', '⬇ Exportar itens (.xlsx)');
+      btExp.type = 'button';
+      btExp.onclick = function(){
+        var cab = ['Pregao','UASG_Gerenciadora','Papel','Item','Descricao','CATMAT_Nome','CATMAT_Codigo','Categoria','ND_Sugerida','Subitem','Fornecedor','Nr_Ata','Inicio_Vigencia','Fim_Vigencia','Situacao','Qtd_Homologada','Qtd_Autorizada','Saldo','Valor_Unitario','Valor_Total_Homologado','Capacidade_saldoxunit','Link'];
+        var rows = itensPg.map(function(r){
+          var x = r.dataset;
+          return [r.cells[0].textContent.trim(), r.cells[1].textContent.trim(), papelLabel, r.cells[2].textContent.trim(),
+                  x.desc||'', x.catmat||'', x.cod||'', x.cat||'', x.nd||'', x.sub||'', x.forn||'', x.nrata||'',
+                  x.ini||'', x.fim||'', x.stlabel||'', x.qhom||'', x.qaut||'', x.saldo||'', x.vu||'', x.vtot||'', x.cap||'', x.link||''];
+        });
+        baixarExcel('pregao_' + pg.replace('/','_') + '_' + gerCod, cab, rows, [15,16,17,18,19,20]);
+      };
+      acts.appendChild(btExp);
+    }
+    if(fPg && [].some.call(fPg.options, function(o){ return o.value === key; })){
+      var btCap = mk('button', 'btn btn-secondary', '🔎 Ver na Capacidade');
+      btCap.type = 'button';
+      btCap.onclick = function(){
+        fecharModal();
+        trocaAba('cap');
+        aplicaFiltro('pg', key);
+      };
+      acts.appendChild(btCap);
+    }
+    var linkExt = (meta && meta.pncp && (meta.pncp.link_pncp || meta.pncp.link_origem)) || (meta && meta.link_item_exemplo) || '';
+    if(linkExt && linkExt.indexOf('http') === 0){
+      var aExt = mk('a', 'btn btn-secondary', (meta && meta.pncp && meta.pncp.link_pncp) ? '🏛️ Abrir no PNCP / Compras.gov ↗' : '🔗 Abrir no Compras.gov ↗');
+      aExt.href = linkExt; aExt.target = '_blank'; aExt.rel = 'noopener';
+      acts.appendChild(aExt);
+    }
+    if(acts.children.length) modalBody.appendChild(acts);
+
+    // 4 KPIs financeiros do pregão
+    if(meta){
+      var kpis = mk('div', 'm-kpis');
+      function addKpi(lbl, val, subTxt){
+        var c = mk('div', 'm-kpi');
+        c.appendChild(mk('span', 'k', lbl));
+        c.appendChild(mk('span', 'v', val));
+        if(subTxt) c.appendChild(mk('span', 's', subTxt));
+        kpis.appendChild(c);
+      }
+      var lblSag = papel==='ger' ? 'Valor SAG (Homologado)' : (papel==='carona' ? 'Valor SAG (Adesão OM)' : 'Valor SAG (Cota OM)');
+      addKpi(lblSag, money(meta.valor_sag), papel==='ger' ? ('Cota própria OM: ' + money(meta.cota_om)) : ('Global homologado itens: ' + money(meta.valor_homologado)));
+      addKpi('Capacidade Disponível', money(meta.cap_ativa), meta.cota_om > 0 ? (Math.min(100, Math.round((meta.cap_ativa / meta.cota_om) * 100)) + '% da cota ainda com saldo') : 'sem saldo vigente');
+      addKpi('Itens Mapeados', String(meta.n_itens), meta.n_itens_ativos + ' c/ saldo · ' + meta.n_itens_zerados + ' zerados' + (meta.n_itens_vencidos ? (' · ' + meta.n_itens_vencidos + ' venc.') : ''));
+      var diasInfo = '';
+      if(meta.fim_ts){
+        var dRest = diasDe(meta.fim_ts);
+        diasInfo = dRest < 0 ? ('venceu há ' + (-dRest) + 'd') : (dRest === 0 ? 'vence hoje' : ('faltam ' + dRest + ' dias'));
+      }
+      addKpi('Vigência da Ata', meta.fim || '—', (meta.ini && meta.ini !== '—' ? ('Início ' + meta.ini + (diasInfo ? ' · ' + diasInfo : '')) : diasInfo));
+      modalBody.appendChild(kpis);
+
+      // Identificação completa e metadados
+      var g = mk('div', 'm-grid');
+      g.appendChild(campo('Objeto do Pregão', meta.objeto_completo || meta.objeto_curto, true));
+      g.appendChild(campo('Nº(s) da(s) Ata(s)', (meta.atas && meta.atas.length) ? meta.atas.join(', ') : '—'));
+      g.appendChild(campo('Tipo / Origem dos dados', ((meta.tipos && meta.tipos.length) ? meta.tipos.join(' · ') : '—') + ((meta.origens && meta.origens.length) ? (' (' + meta.origens.join(', ') + ')') : '')));
+      g.appendChild(campo('Categorias', (meta.categorias && meta.categorias.length) ? meta.categorias.join(' · ') : '—', true));
+      g.appendChild(campo('Naturezas de Despesa (sugeridas)', (meta.nds && meta.nds.length) ? meta.nds.join(' · ') : '—'));
+      var rede = meta.rede || {};
+      var redeParts = [];
+      if(rede.n_part) redeParts.push(rede.n_part + ' participante(s)');
+      if(rede.n_carona) redeParts.push(rede.n_carona + ' carona(s)');
+      if(rede.omds_part && rede.omds_part.length) redeParts.push('OMDS part.: ' + rede.omds_part.join(', '));
+      if(rede.omds_carona && rede.omds_carona.length) redeParts.push('OMDS carona: ' + rede.omds_carona.join(', '));
+      g.appendChild(campo('Abrangência na Rede / Consolidado', redeParts.length ? redeParts.join(' · ') : 'Somente esta unidade no consolidado'));
+      modalBody.appendChild(g);
+
+      // Dados Oficiais do PNCP (se disponíveis)
+      if(meta.pncp){
+        var pn = meta.pncp;
+        modalBody.appendChild(mk('div', 'm-sec', 'Dados Oficiais do PNCP / Compras.gov'));
+        var gp = mk('div', 'm-grid');
+        gp.appendChild(campo('Processo Administrativo (NUP)', pn.processo));
+        gp.appendChild(campo('Situação PNCP', (pn.situacao || '—') + (pn.srp ? ' · SRP (Registro de Preços)' : '')));
+        gp.appendChild(campo('Valor Estimado (PNCP)', money(pn.valor_estimado)));
+        gp.appendChild(campo('Valor Homologado (PNCP)', money(pn.valor_homologado) + (pn.desagio_pct != null ? (' (deságio ' + pn.desagio_pct.toFixed(2).replace('.', ',') + '%)') : '')));
+        gp.appendChild(campo('Publicação / Abertura', (pn.data_publicacao || '—') + (pn.data_abertura ? (' · Abertura: ' + pn.data_abertura) : '')));
+        gp.appendChild(campo('Encerramento', pn.data_encerramento || '—'));
+        modalBody.appendChild(gp);
+      }
+
+      // Fornecedores com Raio-X
+      if(meta.fornecedores && meta.fornecedores.length){
+        modalBody.appendChild(mk('div', 'm-sec', 'Fornecedores no Pregão (' + meta.fornecedores.length + ')'));
+        var flist = mk('div', 'm-forn-list');
+        meta.fornecedores.forEach(function(fn){
+          var rowF = mk('div', 'm-forn-item');
+          var inf = mk('div', 'm-forn-info');
+          inf.appendChild(mk('div', 'm-forn-nome', fn.nome));
+          inf.appendChild(mk('div', 'm-forn-meta', fn.n + ' item(ns) · Cota OM: ' + money(fn.cota) + ' · Saldo disponível: ' + money(fn.saldo)));
+          rowF.appendChild(inf);
+          var mCnpj = (fn.nome || '').match(/\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/);
+          if(mCnpj){
+            var cnpjClean = mCnpj[0].replace(/\D/g, '');
+            var btRx = mk('button', 'btn btn-secondary', '🔍 Raio-X');
+            btRx.type = 'button';
+            btRx.onclick = function(){ abrirRaioXNoModal(cnpjClean, function(){ detalhePregao(key); }); };
+            rowF.appendChild(btRx);
+          }
+          flist.appendChild(rowF);
+        });
+        modalBody.appendChild(flist);
+      }
+    }
+
+    // Todos os itens do pregão (inclusive saldo zero e vencidos)
+    itensPg.sort(function(a, b){
+      var na = parseInt((a.cells[2] && a.cells[2].textContent) || '0', 10) || 0;
+      var nb = parseInt((b.cells[2] && b.cells[2].textContent) || '0', 10) || 0;
+      return na - nb;
+    });
+    modalBody.appendChild(mk('div', 'm-sec', 'Todos os Itens deste Pregão (' + itensPg.length + ')'));
+
+    if(itensPg.length){
+      var toolbar = mk('div', 'm-items-toolbar');
+      var segMod = mk('div', 'seg');
+      var filtroMod = 'all';
+      var btsMod = [
+        {k: 'all', l: 'Todos (' + itensPg.length + ')'},
+        {k: 'saldo', l: 'Com saldo (' + itensPg.filter(function(r){ return (parseFloat(r.dataset.saldo)||0)>0 && r.dataset.st!=='venc'; }).length + ')'},
+        {k: 'zero', l: 'Saldo zero (' + itensPg.filter(function(r){ return (parseFloat(r.dataset.saldo)||0)<=0 && r.dataset.st!=='venc'; }).length + ')'},
+        {k: 'venc', l: 'Vencidos (' + itensPg.filter(function(r){ return r.dataset.st==='venc'; }).length + ')'}
+      ];
+      var inpMod = mk('input', 'm-items-busca');
+      inpMod.type = 'search';
+      inpMod.placeholder = 'Filtrar itens por nº, descrição, CATMAT, ND ou fornecedor…';
+
+      var wrap = mk('div', 'tblwrap'), t = mk('table', 'm-modal-tb'), thead = mk('thead'), htr = mk('tr');
+      ['Item','Descrição / CATMAT','Ata','ND','Qtd. Aut.','Saldo','Vlr. unit.','Cota OM','Saldo (R$)','Situação'].forEach(function(x, ix){
+        htr.appendChild(mk('th', (ix===0 || (ix>=4 && ix<=8)) ? 'num' : null, x));
       });
       thead.appendChild(htr); t.appendChild(thead);
-      var tb=mk('tbody');
+      var tbM = mk('tbody');
+      var linhasMod = [];
+
       itensPg.forEach(function(r){
-        var row=mk('tr');
-        row.appendChild(mk('td','num', r.cells[2].textContent.trim()));
-        row.appendChild(mk('td',null, r.dataset.desc||r.cells[3].textContent.trim()));
-        row.appendChild(mk('td',null, r.dataset.cat||''));
-        row.appendChild(mk('td','num', qtd(r.dataset.saldo)));
-        row.appendChild(mk('td','num', money(r.dataset.vu)));
-        row.appendChild(mk('td','num', money(r.dataset.cap)));
-        row.appendChild(mk('td',null, r.dataset.fim||''));
-        tb.appendChild(row);
+        var dx = r.dataset;
+        var qautV = parseFloat(dx.qaut) || 0;
+        var vuV = parseFloat(dx.vu) || 0;
+        var saldoV = parseFloat(dx.saldo) || 0;
+        var cotaItem = qautV * vuV;
+        var row = mk('tr');
+        row.tabIndex = 0;
+        row.title = 'Clique para abrir o detalhe completo deste item';
+        row.appendChild(mk('td', 'num', r.cells[2].textContent.trim()));
+        var tdDesc = mk('td', null);
+        tdDesc.style.minWidth = '210px';
+        tdDesc.appendChild(mk('div', null, (dx.desc || r.cells[3].textContent.trim()).slice(0, 140)));
+        if(dx.catmat || dx.forn){
+          var subTxt = (dx.catmat ? dx.catmat : '') + (dx.catmat && dx.forn ? ' · ' : '') + (dx.forn ? dx.forn.split(' - ').slice(1).join(' - ') : '');
+          var subD = mk('div', null, subTxt);
+          subD.style.cssText = 'font-size:0.68rem;color:var(--text-muted);margin-top:2px;';
+          tdDesc.appendChild(subD);
+        }
+        row.appendChild(tdDesc);
+        row.appendChild(mk('td', null, dx.nrata || '—'));
+        row.appendChild(mk('td', 'nd', dx.nd || '—'));
+        row.appendChild(mk('td', 'num', qtd(dx.qaut)));
+        row.appendChild(mk('td', 'num', qtd(dx.saldo)));
+        row.appendChild(mk('td', 'num', money(dx.vu)));
+        row.appendChild(mk('td', 'num', money(cotaItem)));
+        row.appendChild(mk('td', 'num', money(dx.cap)));
+        var tdSt = mk('td', null);
+        tdSt.appendChild(mk('span', 'tag tag-' + (dx.st || 'semdados'), dx.stlabel || dx.st || '—'));
+        row.appendChild(tdSt);
+
+        row.addEventListener('click', function(){
+          detalheItem(r, function(){ detalhePregao(key); });
+        });
+        row.addEventListener('keydown', function(e){
+          if(e.key==='Enter' || e.key===' '){ e.preventDefault(); detalheItem(r, function(){ detalhePregao(key); }); }
+        });
+        tbM.appendChild(row);
+        linhasMod.push({
+          row: row,
+          st: dx.st,
+          saldo: saldoV,
+          txt: (r.cells[2].textContent + ' ' + (dx.desc||'') + ' ' + (dx.catmat||'') + ' ' + (dx.nd||'') + ' ' + (dx.forn||'') + ' ' + (dx.nrata||'')).toLowerCase()
+        });
       });
-      t.appendChild(tb); wrap.appendChild(t); modalBody.appendChild(wrap);
+
+      function filtrarItensModal(){
+        var q = inpMod.value.trim().toLowerCase();
+        linhasMod.forEach(function(item){
+          var okMod = (filtroMod === 'all') ||
+                      (filtroMod === 'saldo' && item.saldo > 0 && item.st !== 'venc') ||
+                      (filtroMod === 'zero' && item.saldo <= 0 && item.st !== 'venc') ||
+                      (filtroMod === 'venc' && item.st === 'venc');
+          var okQ = !q || item.txt.indexOf(q) !== -1;
+          item.row.style.display = (okMod && okQ) ? '' : 'none';
+        });
+      }
+
+      btsMod.forEach(function(bInfo, idx){
+        var b = mk('button', null, bInfo.l);
+        b.type = 'button';
+        b.setAttribute('aria-pressed', idx===0 ? 'true' : 'false');
+        b.onclick = function(){
+          [].forEach.call(segMod.children, function(x){ x.setAttribute('aria-pressed', 'false'); });
+          b.setAttribute('aria-pressed', 'true');
+          filtroMod = bInfo.k;
+          filtrarItensModal();
+        };
+        segMod.appendChild(b);
+      });
+      inpMod.oninput = filtrarItensModal;
+
+      toolbar.appendChild(segMod);
+      toolbar.appendChild(inpMod);
+      modalBody.appendChild(toolbar);
+      t.appendChild(tbM); wrap.appendChild(t); modalBody.appendChild(wrap);
     } else {
-      modalBody.appendChild(mk('p','cap','Os itens deste pregão não estão na lista (sem saldo ou já vencidos).'));
+      modalBody.appendChild(mk('p', 'cap', 'Nenhum item detalhado encontrado para este pregão.'));
     }
   }
 
@@ -3290,6 +3749,10 @@ footer {
   }
   ligarDetalhe('#tb tbody', detalheItem);
   ligarDetalhe('#tbPlan tbody', detalhePregao);
+  ligarDetalhe('#tbSagGer tbody', detalhePregao);
+  ligarDetalhe('#tbSagPart tbody', detalhePregao);
+  ligarDetalhe('#tbSagCarona tbody', detalhePregao);
+  ligarDetalhe('#tbVenc', detalhePregao);
 
   // Restaura aba salva ou por #hash
   try {
