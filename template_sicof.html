@@ -1275,6 +1275,13 @@ td.nd {
 html[data-theme="light"] .tag-vig { background: rgba(16, 185, 129, 0.12); color: #047857; border-color: rgba(5, 150, 105, 0.35); }
 html[data-theme="light"] .tag-v30 { background: rgba(245, 158, 11, 0.14); color: #92400e; border-color: rgba(217, 119, 6, 0.4); }
 html[data-theme="light"] .tag-venc { background: rgba(239, 68, 68, 0.12); color: #be123c; border-color: rgba(225, 29, 72, 0.35); }
+/* Adesão: pregão sem saldo para nova adesão (limite de 50% já pedido) */
+.tag-esgotado { background: rgba(239, 68, 68, 0.22); color: #fecaca; border: 1px solid rgba(239, 68, 68, 0.55); font-weight: 700; margin-left: 0.25rem; white-space: nowrap; }
+html[data-theme="light"] .tag-esgotado { background: rgba(220, 38, 38, 0.12); color: #991b1b; border-color: rgba(185, 28, 28, 0.45); }
+#tbSagCarona tbody tr.sag-esgotado > td { background: rgba(239, 68, 68, 0.14); color: #fecaca; }
+#tbSagCarona tbody tr.sag-esgotado > td:first-child { box-shadow: inset 4px 0 0 var(--danger-fill); }
+html[data-theme="light"] #tbSagCarona tbody tr.sag-esgotado > td { background: rgba(220, 38, 38, 0.08); color: #991b1b; }
+#tbSagCarona tbody tr.sag-esgotado:hover > td { background: rgba(239, 68, 68, 0.22); }
 html[data-theme="light"] .tag-semata, html[data-theme="light"] .tag-semdados { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
 
 .tbl-foot {
@@ -3583,7 +3590,7 @@ footer {
         addKpi('Homologado do Pregão', meta.hom_pregao ? money(meta.hom_pregao) : '—', meta.hom_pregao_fonte || 'sem valor na API das atas nem no PNCP');
         addKpi('Homologado Itens Aderidos', money(meta.valor_homologado), meta.n_itens + ' item(ns) aderido(s)' + (meta.n_itens_pregao ? (' de ' + meta.n_itens_pregao + ' do pregão') : ''));
         addKpi('Disponível p/ Adesão (50%)', money(meta.limite_adesao_om), 'Teto de todas as adesões nesses itens (2×): ' + money(meta.teto_adesao_global));
-        addKpi('Solicitado (Valor SAG)', money(meta.cota_om), 'Margem ainda livre no limite: ' + money(margem));
+        addKpi('Solicitado (Valor SAG)', money(meta.cota_om), meta.esgotado ? 'Saldo total utilizado: limite de 50% já pedido em todos os itens' : ('Margem ainda livre no limite: ' + money(margem)));
         addKpi('Saldo do Solicitado', money(meta.cap_ativa), meta.cota_om > 0 ? (Math.min(100, Math.round((meta.cap_ativa / meta.cota_om) * 100)) + '% do solicitado ainda com saldo') : 'sem saldo vigente');
       } else {
       var lblSag = papel==='ger' ? 'Valor SAG (Homologado)' : 'Valor SAG (Cota OM)';

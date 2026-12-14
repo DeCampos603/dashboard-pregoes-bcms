@@ -12,6 +12,17 @@ Regras do serviço (vistas no repo central-contratacoes e no OpenAPI público):
 - `dataVigenciaInicialMin`/`Max` são obrigatórios; `tamanhoPagina` vai de 10 a 500;
 - resposta: {"resultado": [...], "totalPaginas": n, ...}.
 
+Com o `numeroControlePncpCompra` das atas, consulta-se também a compra no
+PNCP (`/api/consulta/v1/orgaos/{cnpj}/compras/{ano}/{seq}`), cujo
+`valorTotalHomologado` é o homologado oficial do pregão. Esse é o valor
+exibido; a soma das atas fica como conferência e fallback.
+
+Janela de vigência: as atas de um pregão de ano Y começam em Y ou depois
+(assinadas após a homologação), então a consulta cobre de 1º/jan de Y até
+31/dez de Y+2. A janela antiga (±60 dias do início visto no consolidado)
+perdia atas assinadas antes: no 160321 · 90001/2025 achou 1 ata de 4 itens
+(R$ 1,33 mi) num pregão homologado em R$ 5,16 mi.
+
 O resultado fica em data/arp_homologado.json. Se a API falhar num dia, vale o
 último valor obtido (com a data da consulta), e o painel nunca quebra por isso.
 """
@@ -26,12 +37,13 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 
 BASE = "https://dadosabertos.compras.gov.br"
 EP_ATAS = "/modulo-arp/1_consultarARP"
+PNCP_COMPRA = "https://pncp.gov.br/api/consulta/v1/orgaos/{cnpj}/compras/{ano}/{seq}"
+DIVERGENCIA_TOLERADA = 0.01   # 1%: acima disso o painel marca atas x PNCP
 USER_AGENT = "DashboardPregoesBCMS/1.0 (+uso interno BCMS)"
-JANELA_DIAS = 60          # folga em torno do início de vigência conhecido
 TIMEOUT_S = 60
 TENTATIVAS = 2
 ORCAMENTO_S = 480         # tempo máximo gasto na coleta (8 min)
@@ -44,7 +56,10 @@ def _numero(txt) -> int | None:
 
 
 def _get(params: dict) -> dict:
-    url = f"{BASE}{EP_ATAS}?" + urllib.parse.urlencode(params)
+    return _get_url(f"{BASE}{EP_ATAS}?" + urllib.parse.urlencode(params))
+
+
+def _get_url(url: str) -> dict:
     ultimo = None
     for tentativa in range(TENTATIVAS):
         try:
@@ -58,17 +73,46 @@ def _get(params: dict) -> dict:
         except Exception as e:  # timeout, conexão recusada, JSON inválido
             ultimo = e
         time.sleep(3 * (tentativa + 1))
-    raise RuntimeError(f"1_consultarARP falhou: {ultimo}")
+    raise RuntimeError(f"consulta falhou ({url.split('?')[0]}): {ultimo}")
+
+
+def _homologado_pncp(controle: str) -> dict | None:
+    """Compra no PNCP pelo id "cnpj-1-seq/ano": valor homologado oficial."""
+    m = re.match(r"^(\d{14})-\d+-(\d+)/(\d{4})$", str(controle or "").strip())
+    if not m:
+        return None
+    cnpj, seq, ano = m.group(1), int(m.group(2)), m.group(3)
+    d = _get_url(PNCP_COMPRA.format(cnpj=cnpj, ano=ano, seq=seq))
+    if not isinstance(d, dict) or d.get("valorTotalHomologado") is None:
+        return None
+    return {
+        "valor": round(float(d.get("valorTotalHomologado") or 0), 2),
+        "estimado": round(float(d.get("valorTotalEstimado") or 0), 2),
+        "situacao": str(d.get("situacaoCompraNome") or ""),
+        "controle": controle,
+    }
+
+
+def janela(ano: int, inicio: date | None = None) -> tuple[date, date]:
+    """De 1º/jan do ano do pregão até 31/dez de dois anos depois.
+
+    Inclui também o início visto no consolidado, se cair fora (pregão antigo
+    com ata nova)."""
+    ini, fim = date(ano, 1, 1), date(ano + 2, 12, 31)
+    if inicio:
+        ini, fim = min(ini, inicio), max(fim, inicio)
+    return ini, fim
 
 
 def consultar_pregao(ger: str, pregao: str, inicio: date) -> dict:
-    """Soma as atas da compra `pregao` ("90001/2025") da UASG `ger`."""
+    """Atas da compra `pregao` ("90001/2025") da UASG `ger`, somadas, e o PNCP."""
     num_txt, _, ano = str(pregao).partition("/")
     num = _numero(num_txt)
+    j_ini, j_fim = janela(int(ano), inicio)
     params = {
         "codigoUnidadeGerenciadora": str(ger).strip(),
-        "dataVigenciaInicialMin": (inicio - timedelta(days=JANELA_DIAS)).isoformat(),
-        "dataVigenciaInicialMax": (inicio + timedelta(days=JANELA_DIAS)).isoformat(),
+        "dataVigenciaInicialMin": j_ini.isoformat(),
+        "dataVigenciaInicialMax": j_fim.isoformat(),
         "tamanhoPagina": 500,
     }
     atas = []
@@ -87,8 +131,10 @@ def consultar_pregao(ger: str, pregao: str, inicio: date) -> dict:
     modalidades = {str(a.get("nomeModalidadeCompra") or "") for a in atas}
     if len(modalidades) > 1:
         atas = [a for a in atas if "PREG" in str(a.get("nomeModalidadeCompra") or "").upper()] or atas
-    vistos, valor, n_itens, numeros = set(), 0.0, 0, []
+    vistos, valor, n_itens, numeros, controles = set(), 0.0, 0, [], set()
     for a in atas:
+        if a.get("numeroControlePncpCompra"):
+            controles.add(str(a["numeroControlePncpCompra"]).strip())
         chave = a.get("numeroControlePncpAta") or a.get("numeroAtaRegistroPreco")
         if chave in vistos:
             continue
@@ -96,14 +142,38 @@ def consultar_pregao(ger: str, pregao: str, inicio: date) -> dict:
         valor += float(a.get("valorTotal") or 0)
         n_itens += int(a.get("quantidadeItens") or 0)
         numeros.append(str(a.get("numeroAtaRegistroPreco") or ""))
+    valor_atas = round(valor, 2)
+    pncp = None
+    if len(controles) == 1:
+        try:
+            pncp = _homologado_pncp(next(iter(controles)))
+        except Exception:
+            pncp = None
+    if pncp and pncp["valor"] > 0:
+        final, fonte = pncp["valor"], "PNCP (valor homologado da compra)"
+    else:
+        final, fonte = valor_atas, "Compras.gov.br (soma das atas do pregão)"
     return {
-        "valor": round(valor, 2),
+        "valor": final,
+        "valor_atas": valor_atas,
+        "valor_pncp": pncp["valor"] if pncp else None,
+        "situacao_pncp": pncp["situacao"] if pncp else "",
+        "controle_pncp": next(iter(controles)) if len(controles) == 1 else "",
         "n_atas": len(vistos),
         "n_itens": n_itens,
         "atas": sorted(numeros),
+        "janela": [j_ini.isoformat(), j_fim.isoformat()],
         "consultado_em": datetime.now().strftime("%Y-%m-%d"),
-        "fonte": "Compras.gov.br (atas do pregão)",
+        "fonte": fonte,
     }
+
+
+def diverge(reg: dict) -> bool:
+    """True quando atas e PNCP discordam acima da tolerância."""
+    a, p = reg.get("valor_atas"), reg.get("valor_pncp")
+    if not a or not p:
+        return False
+    return abs(a - p) / max(a, p) > DIVERGENCIA_TOLERADA
 
 
 def carregar_cache(caminho: str) -> dict:
@@ -122,7 +192,8 @@ def atualizar(pregoes: dict[str, tuple[str, str, date]], caminho: str, log=print
     cache. Pregão que falha ou fica sem atas mantém o valor anterior do cache.
     Desligável com ARP_HOMOLOGADO=0 (ex.: teste local sem rede).
     """
-    cache = carregar_cache(caminho)
+    # Registros da versão com janela de ±60 dias (sem "janela") não valem mais.
+    cache = {k: v for k, v in carregar_cache(caminho).items() if isinstance(v, dict) and v.get("janela")}
     if os.environ.get("ARP_HOMOLOGADO", "1").strip() == "0" or not pregoes:
         return cache
     inicio_coleta = time.time()
@@ -142,7 +213,7 @@ def atualizar(pregoes: dict[str, tuple[str, str, date]], caminho: str, log=print
             if res is None:
                 falhas += 1
                 continue
-            if res["n_atas"] == 0:
+            if res["n_atas"] == 0 and not res.get("valor_pncp"):
                 vazios += 1
                 log(f"[AVISO] homologado do pregão {chave}: nenhuma ata achada na API")
                 continue

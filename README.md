@@ -27,7 +27,7 @@ pregão inteiro dos itens aderidos:
 | Coluna | Cálculo |
 |---|---|
 | Itens aderidos | itens aderidos pela OM "de" itens do pregão |
-| Homologado do pregão | soma do `valorTotal` das atas do pregão (todos os itens), pela API `1_consultarARP` do Compras.gov.br; sem ela, o valor homologado do PNCP em `data/pncp_cache.json` |
+| Homologado do pregão | `valorTotalHomologado` da compra no PNCP (achada pelo `numeroControlePncpCompra` das atas); sem ele, a soma do `valorTotal` das atas (`1_consultarARP`, de 1º/jan do ano do pregão a 31/dez de dois anos depois); sem os dois, o valor do PNCP em `data/pncp_cache.json`. Se atas e PNCP divergirem mais de 1%, a célula ganha o selo "≠ atas" |
 | Homologado itens aderidos | Qtd Homologada (registrada na ata) × Val. Unitário, só dos itens aderidos |
 | Disponível p/ adesão | 50% da Qtd Homologada × Val. Unitário — limite por órgão não participante (Lei 14.133/2021, art. 86, § 4º; Dec. 11.462/2023, art. 32, I) |
 | Solicitado | Qtd. Autorizada da OM × Val. Unitário (valor lançado no SAG) |
@@ -38,7 +38,12 @@ A consulta à API roda na atualização diária (até 8 min, 4 em paralelo) e gr
 `ARP_HOMOLOGADO=0` desliga a consulta (teste local sem rede).
 
 Item que o consolidado repete sob duas gerenciadoras (mesmo `Link_Item`) é
-somado uma vez só, e as duas linhas ganham o selo "⚠ repetido".
+somado uma vez só (no pregão cujo homologado comporta o item; se nenhum, no
+primeiro), e as duas linhas ganham o selo "⚠ repetido".
+
+**Saldo total utilizado:** a linha fica vermelha quando, em todos os itens
+aderidos do pregão, a Qtd. Autorizada já chegou a 50% da Qtd Homologada — o
+limite por órgão. Não considera as adesões de outros órgãos (teto do dobro).
 
 ## Publicar (uma vez)
 

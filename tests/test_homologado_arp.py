@@ -40,8 +40,11 @@ class TestConsultarPregao(unittest.TestCase):
         self.assertEqual(r["n_itens"], 5)
         params = g.call_args_list[0].args[0]
         self.assertEqual(params["codigoUnidadeGerenciadora"], "160321")
-        self.assertEqual(params["dataVigenciaInicialMin"], "2025-10-24")
-        self.assertEqual(params["dataVigenciaInicialMax"], "2026-02-21")
+        # janela: do ano do pregão até dois anos depois (não mais ±60 dias)
+        self.assertEqual(params["dataVigenciaInicialMin"], "2025-01-01")
+        self.assertEqual(params["dataVigenciaInicialMax"], "2027-12-31")
+        self.assertEqual(r["fonte"], "Compras.gov.br (soma das atas do pregão)")
+        self.assertIsNone(r["valor_pncp"])
 
     def test_prefere_pregao_quando_numero_repete_em_outra_modalidade(self):
         dados = {"totalPaginas": 1, "resultado": [
@@ -53,11 +56,50 @@ class TestConsultarPregao(unittest.TestCase):
         self.assertEqual(r["valor"], 100.0)
 
 
+class TestPncp(unittest.TestCase):
+    def _dados(self):
+        a = _ata("90001", "2025", 1330750.0, 4, "93001/2025")
+        a["numeroControlePncpCompra"] = "09591924000100-1-000123/2025"
+        return {"totalPaginas": 1, "resultado": [a]}
+
+    def test_usa_homologado_do_pncp_e_guarda_soma_das_atas(self):
+        pn = {"valor": 5163671.75, "estimado": 10337500.0, "situacao": "Divulgada no PNCP",
+              "controle": "09591924000100-1-000123/2025"}
+        with mock.patch.object(ha, "_get", return_value=self._dados()), \
+             mock.patch.object(ha, "_homologado_pncp", return_value=pn) as hp:
+            r = ha.consultar_pregao("160321", "90001/2025", date(2025, 12, 23))
+        hp.assert_called_once_with("09591924000100-1-000123/2025")
+        self.assertEqual(r["valor"], 5163671.75)
+        self.assertEqual(r["valor_atas"], 1330750.0)
+        self.assertTrue(ha.diverge(r))
+
+    def test_pncp_falha_usa_atas(self):
+        with mock.patch.object(ha, "_get", return_value=self._dados()), \
+             mock.patch.object(ha, "_homologado_pncp", side_effect=RuntimeError("x")):
+            r = ha.consultar_pregao("160321", "90001/2025", date(2025, 12, 23))
+        self.assertEqual(r["valor"], 1330750.0)
+        self.assertFalse(ha.diverge(r))
+
+    def test_le_id_de_controle_e_campo_do_pncp(self):
+        with mock.patch.object(ha, "_get_url", return_value={"valorTotalHomologado": 10.5,
+                                                             "valorTotalEstimado": 20,
+                                                             "situacaoCompraNome": "Divulgada"}) as g:
+            r = ha._homologado_pncp("09591924000100-1-000123/2025")
+        self.assertEqual(g.call_args.args[0],
+                         "https://pncp.gov.br/api/consulta/v1/orgaos/09591924000100/compras/2025/123")
+        self.assertEqual(r["valor"], 10.5)
+        self.assertIsNone(ha._homologado_pncp("lixo"))
+
+    def test_janela_inclui_inicio_fora_do_padrao(self):
+        self.assertEqual(ha.janela(2024, date(2027, 3, 1)), (date(2024, 1, 1), date(2027, 3, 1)))
+
+
 class TestAtualizar(unittest.TestCase):
     def test_falha_mantem_valor_anterior_do_cache(self):
         with tempfile.TemporaryDirectory() as d:
             caminho = os.path.join(d, "c.json")
-            antigo = {"A · 1/2025": {"valor": 10.0, "n_atas": 1}}
+            antigo = {"A · 1/2025": {"valor": 10.0, "n_atas": 1, "janela": ["2025-01-01", "2027-12-31"]},
+                      "C · 3/2025": {"valor": 99.0, "n_atas": 1}}   # formato antigo: descartado
             with open(caminho, "w", encoding="utf-8") as f:
                 json.dump(antigo, f)
             pregoes = {"A · 1/2025": ("A", "1/2025", date(2025, 1, 1)),
@@ -66,13 +108,14 @@ class TestAtualizar(unittest.TestCase):
             def falso(ger, pregao, ini):
                 if ger == "A":
                     raise RuntimeError("timeout")
-                return {"valor": 20.0, "n_atas": 1, "n_itens": 1, "atas": ["x"],
+                return {"valor": 20.0, "n_atas": 1, "n_itens": 1, "atas": ["x"], "janela": ["a", "b"],
                         "consultado_em": "2026-12-14", "fonte": "t"}
 
             with mock.patch.object(ha, "consultar_pregao", side_effect=falso):
                 cache = ha.atualizar(pregoes, caminho, log=lambda *_: None)
             self.assertEqual(cache["A · 1/2025"]["valor"], 10.0)
             self.assertEqual(cache["B · 2/2025"]["valor"], 20.0)
+            self.assertNotIn("C · 3/2025", cache)
             with open(caminho, encoding="utf-8") as f:
                 self.assertEqual(json.load(f), cache)
 
