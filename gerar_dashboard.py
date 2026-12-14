@@ -514,6 +514,17 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
     # - Gerenciador (Tipo UASG == Gerenciadora): Total homologado global do pregão.
     # - Participante (Tipo UASG == Participante): Cota autorizada na IRP da OM (Qtd Aut × VU).
     # - Adesão / Carona (Tipo UASG == Carona): Cota aderida pela OM em ata de outra UASG (Qtd Aut × VU).
+    # O mesmo item do Gestão de Atas (mesmo Link_Item) às vezes vem no
+    # consolidado sob duas gerenciadoras diferentes (erro de atribuição do
+    # extrator). Para não contar o valor em dobro no SAG, cada link é somado
+    # só no primeiro pregão (ordem da chave); nos demais o item fica marcado
+    # como duplicado e fora das somas.
+    dono_link: dict[str, str] = {}
+    for i in sorted(itens, key=lambda x: (x["key"], str(x["nr"]))):
+        ln = str(i.get("link") or "").strip()
+        if ln.startswith("http"):
+            dono_link.setdefault(ln, i["key"])
+
     sag_map = {}
     for i in itens:
         k = i["key"]
@@ -565,7 +576,11 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
                 "saldo": saldo_val,
                 "cap": cap_val,
                 "st": i["st"],
+                "dup_em": "",
             }
+            dono = dono_link.get(str(i.get("link") or "").strip())
+            if dono and dono != k:
+                p["itens"][nr]["dup_em"] = dono
             forn_nome = str(i["forn"] or "").strip()
             if forn_nome and forn_nome != AUSENTE:
                 p["forns"].add(forn_nome)
@@ -611,16 +626,27 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
         "carona": "Adesão / Carona",
     }
 
+    # Pregões que repetem itens contados em outro pregão (e o inverso), para o aviso.
+    repetidos_em: dict[str, set] = {}
     for p in sag_map.values():
-        valor_homologado = round(sum(it["vtot"] for it in p["itens"].values()), 2)
-        cota_om = round(sum(it["cota"] for it in p["itens"].values()), 2)
-        cap_ativa = round(sum(it["cap"] for it in p["itens"].values() if it["st"] in ("vig", "v30")), 2)
-        cap_vencida = round(sum(it["cap"] for it in p["itens"].values() if it["st"] == "venc"), 2)
+        for it in p["itens"].values():
+            if it["dup_em"]:
+                repetidos_em.setdefault(p["key"], set()).add(it["dup_em"])
+                repetidos_em.setdefault(it["dup_em"], set()).add(p["key"])
+
+    for p in sag_map.values():
+        contados = [it for it in p["itens"].values() if not it["dup_em"]]
+        p["n_dup"] = len(p["itens"]) - len(contados)
+        p["repetido_em"] = sorted(repetidos_em.get(p["key"], ()))
+        valor_homologado = round(sum(it["vtot"] for it in contados), 2)
+        cota_om = round(sum(it["cota"] for it in contados), 2)
+        cap_ativa = round(sum(it["cap"] for it in contados if it["st"] in ("vig", "v30")), 2)
+        cap_vencida = round(sum(it["cap"] for it in contados if it["st"] == "venc"), 2)
         n_itens_ativos = sum(1 for it in p["itens"].values() if it["st"] in ("vig", "v30") and it["saldo"] > 0)
         n_itens_zerados = sum(1 for it in p["itens"].values() if it["st"] in ("vig", "v30") and it["saldo"] <= 0)
         n_itens_vencidos = sum(1 for it in p["itens"].values() if it["st"] == "venc")
 
-        limite_adesao_om = round(sum(it["lim_om"] for it in p["itens"].values()), 2)
+        limite_adesao_om = round(sum(it["lim_om"] for it in contados), 2)
 
         p["valor_homologado"] = valor_homologado
         p["cota_om"] = cota_om
@@ -720,6 +746,8 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
             # as adesões = dobro do registrado (art. 32, II).
             "limite_adesao_om": limite_adesao_om,
             "teto_adesao_global": round(TETO_ADESOES_GLOBAL * valor_homologado, 2),
+            "n_itens_dup": p["n_dup"],
+            "repetido_em": p["repetido_em"],
             "fornecedores": forns_lista,
             "rede": {
                 "n_part": len(rede_raw["part"]),
@@ -1089,6 +1117,20 @@ def _tabela_sag_gerenciados(gerenciados: list) -> str:
     return "\n".join(linhas) if linhas else '<tr><td colspan="7" class="muted">Nenhum pregão gerenciador encontrado.</td></tr>'
 
 
+def _aviso_repetido(p: dict) -> str:
+    """Selo para pregão com item que o consolidado repete sob outra gerenciadora."""
+    if not p.get("repetido_em"):
+        return ""
+    outros = ", ".join(p["repetido_em"])
+    if p.get("n_dup"):
+        txt = (f"{p['n_dup']} item(ns) deste pregão já contado(s) em {outros} "
+               f"(mesmo item no Gestão de Atas); fora dos totais aqui. Conferir a gerenciadora.")
+    else:
+        txt = (f"Item(ns) deste pregão também aparece(m) em {outros} (mesmo item no "
+               f"Gestão de Atas); contado(s) só aqui. Conferir a gerenciadora.")
+    return f' <span class="tag tag-v30" title="{esc(txt)}">⚠ repetido</span>'
+
+
 def _tabela_sag_externos(lista: list, papel: str, papel_label: str,
                          ger_nomes: dict[str, str] | None = None,
                          vazio_msg: str = "Nenhum pregão encontrado.") -> str:
@@ -1117,7 +1159,7 @@ def _tabela_sag_externos(lista: list, papel: str, papel_label: str,
             f' aria-label="Abrir detalhes do pregão {esc(papel_label.lower())} {esc(p["pregao"])}">'
             f'<td><b>{esc(p["pregao"])}</b></td>'
             f'<td class="pl-ger" title="{esc(nome_om)}">{ger_html}</td>'
-            f'<td class="pl-obj" title="{esc(detalhe, 240)}">{esc(curto, 54)}</td>'
+            f'<td class="pl-obj" title="{esc(detalhe, 240)}">{esc(curto, 54)}{_aviso_repetido(p)}</td>'
             f'<td class="num" data-v="{len(p["itens"])}">{fmt_int(len(p["itens"]))}</td>'
             f'<td class="num" data-v="{p["valor"]:.2f}"><strong>{fmt_brl(p["valor"])}</strong></td>'
             f'<td style="white-space:nowrap">{fim}</td>'
@@ -1167,6 +1209,8 @@ def _tabela_sag_caronas(caronas: list, ger_nomes: dict[str, str] | None = None) 
         hom, lim = p["valor_homologado"], p["limite_adesao_om"]
         sol, sal = p["cota_om"], p["cap_ativa"]
         pct_sal = f"{(sal / sol * 100):.0f}% do solicitado" if sol > 0 else "sem solicitação"
+        aviso = _aviso_repetido(p)
+
         copia = "\t".join([
             esc(p["pregao"]), "Adesão / Carona", esc(ger_copia), esc(curto), str(len(p["itens"])),
             f"{hom:.2f}", f"{lim:.2f}", f"{sol:.2f}", f"{sal:.2f}", fim, _ST_LABEL.get(st, st),
@@ -1179,7 +1223,7 @@ def _tabela_sag_caronas(caronas: list, ger_nomes: dict[str, str] | None = None) 
             f' aria-label="Abrir detalhes do pregão adesão / carona {esc(p["pregao"])}">'
             f'<td><b>{esc(p["pregao"])}</b></td>'
             f'<td class="pl-ger" title="{esc(nome_om)}">{ger_html}</td>'
-            f'<td class="pl-obj" title="{esc(detalhe, 240)}">{esc(curto, 54)}</td>'
+            f'<td class="pl-obj" title="{esc(detalhe, 240)}">{esc(curto, 54)}{aviso}</td>'
             f'<td class="num" data-v="{len(p["itens"])}">{fmt_int(len(p["itens"]))}</td>'
             f'<td class="num" data-v="{hom:.2f}" title="Qtd homologada × valor unitário dos itens aderidos">{fmt_brl(hom)}</td>'
             f'<td class="num" data-v="{lim:.2f}" title="50% da qtd homologada de cada item (limite por órgão, Dec. 11.462/2023, art. 32, I)">{fmt_brl(lim)}</td>'
