@@ -29,6 +29,8 @@ from datetime import datetime, timedelta
 
 from openpyxl import load_workbook
 
+import homologado_arp
+
 # ---------------------------------------------------------------- configuração
 BASE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(BASE, "site")
@@ -348,6 +350,49 @@ def _carregar_pncp_cache() -> dict[str, dict]:
 
 
 _CATALOGO_PNCP = _carregar_pncp_cache()
+
+# Homologado do pregão inteiro (todas as atas), por chave "ger · nº/ano".
+# Preenchido em main() pela API do Compras.gov.br (ver homologado_arp.py).
+_HOMOLOGADO_ARP: dict[str, dict] = {}
+
+
+def _pregoes_carona(linhas: list[dict]) -> dict:
+    """Pregões em que alguma OMDS é carona: chave -> (ger, nº/ano, 1º início de vigência)."""
+    uasgs = {u["uasg"] for u in UNIDADES}
+    saida: dict = {}
+    for r in linhas:
+        u_raw = str(r.get("UASG") or "").strip()
+        u_cod = u_raw.split(" - ", 1)[0].strip() if " - " in u_raw else u_raw[:6].strip()
+        if u_cod not in uasgs:
+            continue
+        ger = str(r.get("UASG_Gerenciadora") or "").strip()
+        pregao = str(r.get("Pregão") or "").replace("_", "/").strip()
+        if not (ger and "/" in pregao):
+            continue
+        if _classificar_papel(str(r.get("Tipo UASG") or ""), ger, u_cod) != "carona":
+            continue
+        ini = data_br(r.get("Início Vig Ata"))
+        if not ini:
+            continue
+        chave = f"{ger} · {pregao}"
+        atual = saida.get(chave)
+        if atual is None or ini.date() < atual[2]:
+            saida[chave] = (ger, pregao, ini.date())
+    return saida
+
+
+def _homologado_do_pregao(chave: str, pncp_raw: dict | None) -> tuple[float | None, str]:
+    """(valor, fonte) do homologado do pregão inteiro: API das atas, senão PNCP."""
+    arp = _HOMOLOGADO_ARP.get(chave)
+    if arp and arp.get("valor"):
+        quando = str(arp.get("consultado_em") or "")
+        quando = "/".join(reversed(quando.split("-"))) if quando else ""
+        return float(arp["valor"]), (f"{arp.get('fonte', 'Compras.gov.br')}: {arp.get('n_atas', 0)} ata(s), "
+                                     f"{arp.get('n_itens', 0)} itens, consultado em {quando}")
+    vh = num((pncp_raw or {}).get("valor_homologado"))
+    if vh:
+        return float(vh), "PNCP (cache local)"
+    return None, ""
 
 
 def _extrair_contexto_global(linhas: list[dict]) -> tuple[dict[str, str], dict[str, dict]]:
@@ -684,6 +729,12 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
                 "link_origem": str(pncp_raw.get("link_origem") or ""),
             }
 
+        hom_pregao, hom_pregao_fonte = (_homologado_do_pregao(p["key"], pncp_raw)
+                                        if p["papel"] == "carona" else (None, ""))
+        p["hom_pregao"], p["hom_pregao_fonte"] = hom_pregao, hom_pregao_fonte
+        arp_info = _HOMOLOGADO_ARP.get(p["key"]) or {}
+        p["n_itens_pregao"] = int(arp_info.get("n_itens") or 0) if hom_pregao and arp_info.get("valor") else 0
+
         curto, detalhe = _objeto_sag(p)
         obj_pncp = _normalizar_nome_om(str((pncp_raw or {}).get("objeto") or "").strip())
         objeto_completo = _normalizar_nome_om(obj_pncp if len(obj_pncp) > len(detalhe) else (detalhe or obj_pncp or curto))
@@ -747,6 +798,9 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
             "limite_adesao_om": limite_adesao_om,
             "teto_adesao_global": round(TETO_ADESOES_GLOBAL * valor_homologado, 2),
             "n_itens_dup": p["n_dup"],
+            "hom_pregao": hom_pregao,
+            "hom_pregao_fonte": hom_pregao_fonte,
+            "n_itens_pregao": p["n_itens_pregao"],
             "repetido_em": p["repetido_em"],
             "fornecedores": forns_lista,
             "rede": {
@@ -767,6 +821,8 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
     tot_sag_part = round(sum(p["valor"] for p in sag_participados), 2)
     tot_sag_carona = round(sum(p["valor"] for p in sag_caronas), 2)
     tot_carona_hom = round(sum(p["valor_homologado"] for p in sag_caronas), 2)
+    tot_carona_hom_pregao = round(sum(p["hom_pregao"] or 0 for p in sag_caronas), 2)
+    n_carona_sem_hom = sum(1 for p in sag_caronas if not p["hom_pregao"])
     tot_carona_lim = round(sum(p["limite_adesao_om"] for p in sag_caronas), 2)
     tot_carona_saldo = round(sum(p["cap_ativa"] for p in sag_caronas), 2)
     tot_sag_geral = round(tot_sag_ger + tot_sag_part + tot_sag_carona, 2)
@@ -799,6 +855,8 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
         "tot_sag_part": tot_sag_part,
         "tot_sag_carona": tot_sag_carona,
         "tot_carona_hom": tot_carona_hom,
+        "tot_carona_hom_pregao": tot_carona_hom_pregao,
+        "n_carona_sem_hom": n_carona_sem_hom,
         "tot_carona_lim": tot_carona_lim,
         "tot_carona_saldo": tot_carona_saldo,
         "tot_sag_geral": tot_sag_geral,
@@ -1182,8 +1240,10 @@ def _tabela_sag_participados(participados: list, ger_nomes: dict[str, str] | Non
 def _tabela_sag_caronas(caronas: list, ger_nomes: dict[str, str] | None = None) -> str:
     """Linhas da tabela SAG de Adesão / Carona com os quatro valores da adesão.
 
-    Todos os valores são somados sobre os itens que a OM aderiu (Qtd × Vlr. unit.):
-      Homologado            = Qtd Homologada (registrada na ata) × VU
+    Homologado do pregão  = soma das atas do pregão inteiro (todos os itens), pela
+                            API do Compras.gov.br; sem ela, o valor do PNCP em cache.
+    Os demais são somados sobre os itens que a OM aderiu (Qtd × Vlr. unit.):
+      Homologado itens aderidos = Qtd Homologada (registrada na ata) × VU
       Disponível p/ adesão  = 50% da Qtd Homologada × VU (limite por órgão,
                               Dec. 11.462/2023, art. 32, I)
       Solicitado            = Qtd. Autorizada da OM × VU (valor SAG da adesão)
@@ -1207,24 +1267,30 @@ def _tabela_sag_caronas(caronas: list, ger_nomes: dict[str, str] | None = None) 
         search_txt = f"{p['pregao']} {p['ger']} {sigla} {nome_om} {p['ano']} {curto} {forns_txt}".lower()
         ger_copia = f"{p['ger']} {sigla}".strip()
         hom, lim = p["valor_homologado"], p["limite_adesao_om"]
+        hp = p.get("hom_pregao")
+        hp_txt = fmt_brl(hp) if hp else "—"
+        hp_tit = p.get("hom_pregao_fonte") or "Sem valor: a API das atas e o PNCP não trouxeram este pregão"
+        n_tot = p.get("n_itens_pregao") or 0
+        itens_txt = f"{fmt_int(len(p['itens']))} de {fmt_int(n_tot)}" if n_tot else fmt_int(len(p["itens"]))
         sol, sal = p["cota_om"], p["cap_ativa"]
         pct_sal = f"{(sal / sol * 100):.0f}% do solicitado" if sol > 0 else "sem solicitação"
         aviso = _aviso_repetido(p)
 
         copia = "\t".join([
             esc(p["pregao"]), "Adesão / Carona", esc(ger_copia), esc(curto), str(len(p["itens"])),
-            f"{hom:.2f}", f"{lim:.2f}", f"{sol:.2f}", f"{sal:.2f}", fim, _ST_LABEL.get(st, st),
+            f"{(hp or 0):.2f}", f"{hom:.2f}", f"{lim:.2f}", f"{sol:.2f}", f"{sal:.2f}", fim, _ST_LABEL.get(st, st),
         ])
         linhas.append(
             f'<tr data-key="{esc(p["key"])}" data-pregao="{esc(p["pregao"])}" data-papel="carona"'
-            f' data-ano="{esc(p["ano"])}" data-valor="{p["valor"]:.2f}" data-hom="{hom:.2f}"'
+            f' data-ano="{esc(p["ano"])}" data-valor="{p["valor"]:.2f}" data-homp="{(hp or 0):.2f}" data-hom="{hom:.2f}"'
             f' data-lim="{lim:.2f}" data-sol="{sol:.2f}" data-sal="{sal:.2f}" data-ger="{esc(ger_cod)}"'
             f' data-om="{esc(sigla)}" data-search="{esc(search_txt, 300)}" tabindex="0"'
             f' aria-label="Abrir detalhes do pregão adesão / carona {esc(p["pregao"])}">'
             f'<td><b>{esc(p["pregao"])}</b></td>'
             f'<td class="pl-ger" title="{esc(nome_om)}">{ger_html}</td>'
             f'<td class="pl-obj" title="{esc(detalhe, 240)}">{esc(curto, 54)}{aviso}</td>'
-            f'<td class="num" data-v="{len(p["itens"])}">{fmt_int(len(p["itens"]))}</td>'
+            f'<td class="num" data-v="{len(p["itens"])}" title="Itens aderidos pelo BCMS de itens do pregão">{itens_txt}</td>'
+            f'<td class="num" data-v="{(hp or 0):.2f}" title="{esc(hp_tit)}">{hp_txt}</td>'
             f'<td class="num" data-v="{hom:.2f}" title="Qtd homologada × valor unitário dos itens aderidos">{fmt_brl(hom)}</td>'
             f'<td class="num" data-v="{lim:.2f}" title="50% da qtd homologada de cada item (limite por órgão, Dec. 11.462/2023, art. 32, I)">{fmt_brl(lim)}</td>'
             f'<td class="num" data-v="{sol:.2f}" title="Qtd autorizada para o BCMS × valor unitário"><strong>{fmt_brl(sol)}</strong></td>'
@@ -1236,7 +1302,7 @@ def _tabela_sag_caronas(caronas: list, ger_nomes: dict[str, str] | None = None) 
             f' title="Copiar dados desta linha para o SAG">📋</button>'
             f'</td>'
             f'</tr>')
-    return "\n".join(linhas) if linhas else '<tr><td colspan="11" class="muted">Nenhuma adesão / carona encontrada.</td></tr>'
+    return "\n".join(linhas) if linhas else '<tr><td colspan="12" class="muted">Nenhuma adesão / carona encontrada.</td></tr>'
 
 
 def _ranking_omds(com_dados, atual_uasg: str) -> tuple[str, str, str]:
@@ -1372,6 +1438,8 @@ def render(m: dict, hist: list[dict], com_dados) -> str:
         "%%TOT_SAG_PART%%": fmt_brl(m["tot_sag_part"]),
         "%%TOT_SAG_CARONA%%": fmt_brl(m["tot_sag_carona"]),
         "%%TOT_CARONA_HOM%%": fmt_brl(m["tot_carona_hom"]),
+        "%%TOT_CARONA_HOM_PREGAO%%": fmt_brl(m["tot_carona_hom_pregao"])
+            + (f" ({m['n_carona_sem_hom']} sem valor)" if m["n_carona_sem_hom"] else ""),
         "%%TOT_CARONA_LIM%%": fmt_brl(m["tot_carona_lim"]),
         "%%TOT_CARONA_SALDO%%": fmt_brl(m["tot_carona_saldo"]),
         "%%TOT_SAG_GERAL%%": fmt_brl(m["tot_sag_geral"]),
@@ -3376,7 +3444,7 @@ def _ultima_posicao_historico():
 
 # ---------------------------------------------------------------- main
 def main() -> int:
-    global UASG_ALVO, NOME_UNIDADE, NOME_CURTO, UASG_PRIMARIO
+    global UASG_ALVO, NOME_UNIDADE, NOME_CURTO, UASG_PRIMARIO, _HOMOLOGADO_ARP
     local = os.environ.get("SOURCE_XLSX", "").strip()
     if local:
         print(f"[INFO] Usando arquivo local: {local}")
@@ -3406,6 +3474,10 @@ def main() -> int:
             except Exception as e:
                 print(f"[INFO] build_pregoes_dashboard: {e}")
             return 0
+
+    # 0) Homologado do pregão inteiro das adesões (API do Compras.gov.br, com cache).
+    _HOMOLOGADO_ARP = homologado_arp.atualizar(
+        _pregoes_carona(linhas), os.path.join(DATA, "arp_homologado.json"))
 
     # 1) ETL de cada OMDS (mesmas linhas, filtro por UASG). Guarda as que têm dados.
     ctx_global = _extrair_contexto_global(linhas)

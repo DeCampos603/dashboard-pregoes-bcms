@@ -1225,14 +1225,15 @@ td.nd {
   #tbSagCarona tbody td:nth-child(1)::before { content: "Pregão"; }
   #tbSagCarona tbody td:nth-child(2)::before { content: "Gerenciador"; }
   #tbSagCarona tbody td:nth-child(3)::before { content: "Objeto"; }
-  #tbSagCarona tbody td:nth-child(4)::before { content: "Itens Aderidos"; }
-  #tbSagCarona tbody td:nth-child(5)::before { content: "Homologado"; }
-  #tbSagCarona tbody td:nth-child(6)::before { content: "Disponível p/ adesão"; }
-  #tbSagCarona tbody td:nth-child(7)::before { content: "Solicitado"; }
-  #tbSagCarona tbody td:nth-child(8)::before { content: "Saldo do solicitado"; }
-  #tbSagCarona tbody td:nth-child(9)::before { content: "Vigência"; }
-  #tbSagCarona tbody td:nth-child(10)::before { content: "Status"; }
-  #tbSagCarona tbody td:nth-child(11)::before { content: "Copiar"; }
+  #tbSagCarona tbody td:nth-child(4)::before { content: "Itens aderidos / do pregão"; }
+  #tbSagCarona tbody td:nth-child(5)::before { content: "Homologado do pregão"; }
+  #tbSagCarona tbody td:nth-child(6)::before { content: "Homologado itens aderidos"; }
+  #tbSagCarona tbody td:nth-child(7)::before { content: "Disponível p/ adesão"; }
+  #tbSagCarona tbody td:nth-child(8)::before { content: "Solicitado"; }
+  #tbSagCarona tbody td:nth-child(9)::before { content: "Saldo do solicitado"; }
+  #tbSagCarona tbody td:nth-child(10)::before { content: "Vigência"; }
+  #tbSagCarona tbody td:nth-child(11)::before { content: "Status"; }
+  #tbSagCarona tbody td:nth-child(12)::before { content: "Copiar"; }
   /* Ranqueamento (#tbRanking) */
   #tbRanking tbody td:nth-child(2), #tbRanking tbody td:nth-child(9) { grid-column: 1 / -1; }
   #tbRanking tbody td:nth-child(1)::before { content: "Pos."; }
@@ -2348,7 +2349,7 @@ footer {
           </div>
           <span class="sag-bloco-total" id="sagSubtotalCarona">Solicitado: %%TOT_SAG_CARONA%% (%%N_SAG_CARONA%%)</span>
         </div>
-        <p class="cap" id="sagResumoCarona" style="margin:0 0 .5rem">Homologado: <b>%%TOT_CARONA_HOM%%</b> · Disponível p/ adesão (50%): <b>%%TOT_CARONA_LIM%%</b> · Solicitado: <b>%%TOT_SAG_CARONA%%</b> · Saldo do solicitado: <b>%%TOT_CARONA_SALDO%%</b></p>
+        <p class="cap" id="sagResumoCarona" style="margin:0 0 .5rem">Homologado dos pregões: <b>%%TOT_CARONA_HOM_PREGAO%%</b> · Itens aderidos: homologado <b>%%TOT_CARONA_HOM%%</b> · Disponível p/ adesão (50%): <b>%%TOT_CARONA_LIM%%</b> · Solicitado: <b>%%TOT_SAG_CARONA%%</b> · Saldo do solicitado: <b>%%TOT_CARONA_SALDO%%</b></p>
         <div class="tblwrap">
           <table id="tbSagCarona">
             <thead>
@@ -2356,9 +2357,10 @@ footer {
                 <th style="width:98px">Pregão</th>
                 <th style="width:115px">Gerenciador</th>
                 <th>Objeto do Pregão</th>
-                <th class="num" style="width:56px">Itens Aderidos</th>
-                <th class="num" style="width:118px" title="Qtd homologada (registrada na ata) × valor unitário, dos itens aderidos">Homologado (R$)</th>
-                <th class="num" style="width:118px" title="50% da qtd homologada de cada item: limite de adesão por órgão (Dec. 11.462/2023, art. 32, I)">Disponível p/ Adesão (R$)</th>
+                <th class="num" style="width:64px" title="Itens aderidos pelo BCMS de itens do pregão">Itens Aderidos</th>
+                <th class="num" style="width:118px" title="Valor homologado do pregão inteiro (todos os itens, soma das atas no Compras.gov.br)">Homologado do Pregão (R$)</th>
+                <th class="num" style="width:112px" title="Qtd homologada (registrada na ata) × valor unitário, só dos itens aderidos">Homologado Itens Aderidos (R$)</th>
+                <th class="num" style="width:112px" title="50% da qtd homologada de cada item: limite de adesão por órgão (Dec. 11.462/2023, art. 32, I)">Disponível p/ Adesão (R$)</th>
                 <th class="num" style="width:118px" title="Qtd autorizada para o BCMS × valor unitário (valor lançado no SAG)">Solicitado (R$)</th>
                 <th class="num" style="width:118px" title="Saldo ainda empenhável do solicitado × valor unitário (só ata vigente)">Saldo do Solicitado (R$)</th>
                 <th style="width:88px">Vigência</th>
@@ -3186,7 +3188,7 @@ footer {
 
   window.aplicaSag = function(){
     var busca = (document.getElementById('sagBusca')?document.getElementById('sagBusca').value:'').trim().toLowerCase();
-    var totGer=0, nGer=0, totPart=0, nPart=0, totCarona=0, nCarona=0, cHom=0, cLim=0, cSal=0;
+    var totGer=0, nGer=0, totPart=0, nPart=0, totCarona=0, nCarona=0, cHomP=0, cSemHom=0, cHom=0, cLim=0, cSal=0;
 
     sagLinhasGer.forEach(function(tr){
       if(!tr.dataset.pregao) return;
@@ -3217,7 +3219,7 @@ footer {
       tr.style.display = vis ? '' : 'none';
       if(vis){
         nCarona++; totCarona += parseFloat(tr.dataset.valor)||0;
-        cHom += parseFloat(tr.dataset.hom)||0; cLim += parseFloat(tr.dataset.lim)||0;
+        cHomP += parseFloat(tr.dataset.homp)||0; if(!(parseFloat(tr.dataset.homp)>0)) cSemHom++; cHom += parseFloat(tr.dataset.hom)||0; cLim += parseFloat(tr.dataset.lim)||0;
         cSal += parseFloat(tr.dataset.sal)||0;
       }
     });
@@ -3232,8 +3234,11 @@ footer {
     var elResCar = document.getElementById('sagResumoCarona');
     if(elResCar){
       elResCar.textContent = '';
-      [['Homologado: ', cHom], [' · Disponível p/ adesão (50%): ', cLim], [' · Solicitado: ', totCarona], [' · Saldo do solicitado: ', cSal]]
-        .forEach(function(par){ elResCar.appendChild(document.createTextNode(par[0])); var b = document.createElement('b'); b.textContent = brl(par[1]); elResCar.appendChild(b); });
+      [['Homologado dos pregões: ', cHomP], [' · Itens aderidos: homologado ', cHom], [' · Disponível p/ adesão (50%): ', cLim], [' · Solicitado: ', totCarona], [' · Saldo do solicitado: ', cSal]]
+        .forEach(function(par, ix){
+          elResCar.appendChild(document.createTextNode(par[0]));
+          var b = document.createElement('b'); b.textContent = brl(par[1]) + (ix===0 && cSemHom ? (' (' + cSemHom + ' sem valor)') : ''); elResCar.appendChild(b);
+        });
     }
     txt('sagCardTotVal', brl(totGer + totPart + totCarona));
     txt('sagCardTotQtd', (nGer + nPart + nCarona) + ' pregões no painel');
@@ -3325,7 +3330,7 @@ footer {
     if(sagP==='all' || sagP==='carona'){
       sagLinhasCarona.forEach(function(tr){
         if(tr.style.display!=='none' && tr.dataset.pregao){
-          linhas.push([tr.cells[0].textContent.trim(), 'Adesão / Carona', tr.cells[1].textContent.trim(), (tr.cells[2].getAttribute('title')||tr.cells[2].textContent).trim(), tr.cells[3].textContent.trim(), tr.dataset.valor||'0', tr.cells[8].textContent.trim(), tr.cells[9].textContent.trim()]);
+          linhas.push([tr.cells[0].textContent.trim(), 'Adesão / Carona', tr.cells[1].textContent.trim(), (tr.cells[2].getAttribute('title')||tr.cells[2].textContent).trim(), tr.cells[3].textContent.trim(), tr.dataset.valor||'0', tr.cells[9].textContent.trim(), tr.cells[10].textContent.trim()]);
         }
       });
     }
@@ -3574,10 +3579,10 @@ footer {
         kpis.appendChild(c);
       }
       if(papel==='carona'){
-        var pnHom = (meta.pncp && meta.pncp.valor_homologado) ? meta.pncp.valor_homologado : 0;
         var margem = Math.max(0, (meta.limite_adesao_om||0) - (meta.cota_om||0));
-        addKpi('Homologado (itens aderidos)', money(meta.valor_homologado), pnHom ? ('Pregão inteiro (PNCP): ' + money(pnHom)) : 'qtd homologada × valor unit.');
-        addKpi('Disponível p/ Adesão (50%)', money(meta.limite_adesao_om), 'Teto de todas as adesões (2×): ' + money(meta.teto_adesao_global));
+        addKpi('Homologado do Pregão', meta.hom_pregao ? money(meta.hom_pregao) : '—', meta.hom_pregao_fonte || 'sem valor na API das atas nem no PNCP');
+        addKpi('Homologado Itens Aderidos', money(meta.valor_homologado), meta.n_itens + ' item(ns) aderido(s)' + (meta.n_itens_pregao ? (' de ' + meta.n_itens_pregao + ' do pregão') : ''));
+        addKpi('Disponível p/ Adesão (50%)', money(meta.limite_adesao_om), 'Teto de todas as adesões nesses itens (2×): ' + money(meta.teto_adesao_global));
         addKpi('Solicitado (Valor SAG)', money(meta.cota_om), 'Margem ainda livre no limite: ' + money(margem));
         addKpi('Saldo do Solicitado', money(meta.cap_ativa), meta.cota_om > 0 ? (Math.min(100, Math.round((meta.cap_ativa / meta.cota_om) * 100)) + '% do solicitado ainda com saldo') : 'sem saldo vigente');
       } else {

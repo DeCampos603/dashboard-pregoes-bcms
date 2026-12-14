@@ -21,19 +21,24 @@ atualização diária via **GitHub Actions** — mesmo padrão do
 
 ## Aba "Prestação de Contas SAG" — Adesão / Carona
 
-Para cada pregão em que a OM aderiu à ata de outra UASG, a tabela mostra
-quatro valores, somados sobre os **itens aderidos** (colunas do consolidado,
-vindas do Gestão de Atas do Compras.gov.br):
+Para cada pregão em que a OM aderiu à ata de outra UASG, a tabela separa o
+pregão inteiro dos itens aderidos:
 
 | Coluna | Cálculo |
 |---|---|
-| Homologado | Qtd Homologada (registrada na ata) × Val. Unitário |
+| Itens aderidos | itens aderidos pela OM "de" itens do pregão |
+| Homologado do pregão | soma do `valorTotal` das atas do pregão (todos os itens), pela API `1_consultarARP` do Compras.gov.br; sem ela, o valor homologado do PNCP em `data/pncp_cache.json` |
+| Homologado itens aderidos | Qtd Homologada (registrada na ata) × Val. Unitário, só dos itens aderidos |
 | Disponível p/ adesão | 50% da Qtd Homologada × Val. Unitário — limite por órgão não participante (Lei 14.133/2021, art. 86, § 4º; Dec. 11.462/2023, art. 32, I) |
 | Solicitado | Qtd. Autorizada da OM × Val. Unitário (valor lançado no SAG) |
 | Saldo do solicitado | Qtd. Saldo × Val. Unitário, só de ata vigente |
 
-O detalhe do pregão mostra também o teto de todas as adesões (dobro do
-registrado, art. 32, II) e, quando o PNCP tem, o homologado do pregão inteiro.
+A consulta à API roda na atualização diária (até 8 min, 4 em paralelo) e grava
+`data/arp_homologado.json`; se a API falhar, vale o último valor obtido.
+`ARP_HOMOLOGADO=0` desliga a consulta (teste local sem rede).
+
+Item que o consolidado repete sob duas gerenciadoras (mesmo `Link_Item`) é
+somado uma vez só, e as duas linhas ganham o selo "⚠ repetido".
 
 ## Publicar (uma vez)
 
