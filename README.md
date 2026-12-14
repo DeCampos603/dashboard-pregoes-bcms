@@ -19,6 +19,22 @@ atualização diária via **GitHub Actions** — mesmo padrão do
 3. O workflow roda todo dia às 08h30 (BRT), commita o histórico e publica no
    Pages.
 
+## Aba "Prestação de Contas SAG" — Adesão / Carona
+
+Para cada pregão em que a OM aderiu à ata de outra UASG, a tabela mostra
+quatro valores, somados sobre os **itens aderidos** (colunas do consolidado,
+vindas do Gestão de Atas do Compras.gov.br):
+
+| Coluna | Cálculo |
+|---|---|
+| Homologado | Qtd Homologada (registrada na ata) × Val. Unitário |
+| Disponível p/ adesão | 50% da Qtd Homologada × Val. Unitário — limite por órgão não participante (Lei 14.133/2021, art. 86, § 4º; Dec. 11.462/2023, art. 32, I) |
+| Solicitado | Qtd. Autorizada da OM × Val. Unitário (valor lançado no SAG) |
+| Saldo do solicitado | Qtd. Saldo × Val. Unitário, só de ata vigente |
+
+O detalhe do pregão mostra também o teto de todas as adesões (dobro do
+registrado, art. 32, II) e, quando o PNCP tem, o homologado do pregão inteiro.
+
 ## Publicar (uma vez)
 
 1. **Compartilhar o consolidado:** no Drive, ache `Consolidado_Pregoes.xlsx`

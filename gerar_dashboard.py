@@ -291,6 +291,12 @@ def _normalizar_nome_om(texto: str) -> str:
     return t
 
 
+# Limites de adesão a ata de registro de preços (Lei 14.133/2021, art. 86,
+# §§ 4º e 5º; Decreto 11.462/2023, art. 32, I e II).
+LIMITE_ADESAO_ORGAO = 0.5   # cada órgão não participante: até 50% do registrado por item
+TETO_ADESOES_GLOBAL = 2.0   # soma de todas as adesões: até o dobro do registrado por item
+
+
 def _classificar_papel(tipo_uasg: str, ger: str, uasg_alvo: str) -> str:
     """Classifica o papel da OM no pregão: ger | part | carona."""
     t = str(tipo_uasg or "").strip().lower()
@@ -546,8 +552,12 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
             cota = round(qaut * vu, 2)
             saldo_val = i["saldo"] or 0
             cap_val = i["cap"] or 0.0
+            qhom_i = i["qhom"] or 0
             p["itens"][nr] = {
                 "vtot": vtot,
+                # Limite de adesão do órgão não participante (Dec. 11.462/2023,
+                # art. 32, I): 50% do quantitativo registrado de cada item.
+                "lim_om": round(LIMITE_ADESAO_ORGAO * qhom_i * vu, 2),
                 "cota": cota,
                 "vu": vu,
                 "qaut": qaut,
@@ -610,9 +620,12 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
         n_itens_zerados = sum(1 for it in p["itens"].values() if it["st"] in ("vig", "v30") and it["saldo"] <= 0)
         n_itens_vencidos = sum(1 for it in p["itens"].values() if it["st"] == "venc")
 
+        limite_adesao_om = round(sum(it["lim_om"] for it in p["itens"].values()), 2)
+
         p["valor_homologado"] = valor_homologado
         p["cota_om"] = cota_om
         p["cap_ativa"] = cap_ativa
+        p["limite_adesao_om"] = limite_adesao_om
 
         if p["papel"] == "ger":
             p["valor"] = valor_homologado
@@ -702,6 +715,11 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
             "cota_om": cota_om,
             "cap_ativa": cap_ativa,
             "cap_vencida": cap_vencida,
+            # Adesão (carona), sobre os itens aderidos pela OM:
+            # limite da OM = 50% do registrado (art. 32, I); teto global de todas
+            # as adesões = dobro do registrado (art. 32, II).
+            "limite_adesao_om": limite_adesao_om,
+            "teto_adesao_global": round(TETO_ADESOES_GLOBAL * valor_homologado, 2),
             "fornecedores": forns_lista,
             "rede": {
                 "n_part": len(rede_raw["part"]),
@@ -720,6 +738,9 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
     tot_sag_ger = round(sum(p["valor"] for p in sag_gerenciados), 2)
     tot_sag_part = round(sum(p["valor"] for p in sag_participados), 2)
     tot_sag_carona = round(sum(p["valor"] for p in sag_caronas), 2)
+    tot_carona_hom = round(sum(p["valor_homologado"] for p in sag_caronas), 2)
+    tot_carona_lim = round(sum(p["limite_adesao_om"] for p in sag_caronas), 2)
+    tot_carona_saldo = round(sum(p["cap_ativa"] for p in sag_caronas), 2)
     tot_sag_geral = round(tot_sag_ger + tot_sag_part + tot_sag_carona, 2)
 
     return {
@@ -749,6 +770,9 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
         "tot_sag_ger": tot_sag_ger,
         "tot_sag_part": tot_sag_part,
         "tot_sag_carona": tot_sag_carona,
+        "tot_carona_hom": tot_carona_hom,
+        "tot_carona_lim": tot_carona_lim,
+        "tot_carona_saldo": tot_carona_saldo,
         "tot_sag_geral": tot_sag_geral,
         "n_sag_ger": len(sag_gerenciados),
         "n_sag_part": len(sag_participados),
@@ -1114,10 +1138,61 @@ def _tabela_sag_participados(participados: list, ger_nomes: dict[str, str] | Non
 
 
 def _tabela_sag_caronas(caronas: list, ger_nomes: dict[str, str] | None = None) -> str:
-    return _tabela_sag_externos(
-        caronas, "carona", "Adesão / Carona", ger_nomes,
-        "Nenhuma adesão / carona encontrada.",
-    )
+    """Linhas da tabela SAG de Adesão / Carona com os quatro valores da adesão.
+
+    Todos os valores são somados sobre os itens que a OM aderiu (Qtd × Vlr. unit.):
+      Homologado            = Qtd Homologada (registrada na ata) × VU
+      Disponível p/ adesão  = 50% da Qtd Homologada × VU (limite por órgão,
+                              Dec. 11.462/2023, art. 32, I)
+      Solicitado            = Qtd. Autorizada da OM × VU (valor SAG da adesão)
+      Saldo do solicitado   = Qtd. Saldo × VU, só de ata vigente
+    """
+    ger_nomes = ger_nomes or {}
+    linhas = []
+    for p in caronas:
+        curto, detalhe = _objeto_sag(p)
+        fim = p["fim"].strftime("%d/%m/%Y") if p["fim"] else "—"
+        ger_cod = str(p["ger"]).strip()
+        omd = OM_POR_UASG.get(ger_cod)
+        sigla = omd["sigla"] if omd else ger_nomes.get(ger_cod, "")
+        nome_om = omd["nome"] if omd else ger_nomes.get(ger_cod, "")
+        ger_html = (f'<b>{esc(p["ger"])}</b><span class="pl-om" title="{esc(nome_om)}">{esc(sigla, 22)}</span>'
+                    if sigla else f'<b>{esc(p["ger"])}</b>')
+        forns_txt = "; ".join(f.split(" - ", 1)[-1] for f in p["forns"])
+        st = p["st"]
+        st_tag = (f'<span class="tag tag-{st}"><span aria-hidden="true">{_ST_ICONE.get(st, "●")}</span>'
+                  f'{_ST_LABEL.get(st, st)}</span>')
+        search_txt = f"{p['pregao']} {p['ger']} {sigla} {nome_om} {p['ano']} {curto} {forns_txt}".lower()
+        ger_copia = f"{p['ger']} {sigla}".strip()
+        hom, lim = p["valor_homologado"], p["limite_adesao_om"]
+        sol, sal = p["cota_om"], p["cap_ativa"]
+        pct_sal = f"{(sal / sol * 100):.0f}% do solicitado" if sol > 0 else "sem solicitação"
+        copia = "\t".join([
+            esc(p["pregao"]), "Adesão / Carona", esc(ger_copia), esc(curto), str(len(p["itens"])),
+            f"{hom:.2f}", f"{lim:.2f}", f"{sol:.2f}", f"{sal:.2f}", fim, _ST_LABEL.get(st, st),
+        ])
+        linhas.append(
+            f'<tr data-key="{esc(p["key"])}" data-pregao="{esc(p["pregao"])}" data-papel="carona"'
+            f' data-ano="{esc(p["ano"])}" data-valor="{p["valor"]:.2f}" data-hom="{hom:.2f}"'
+            f' data-lim="{lim:.2f}" data-sol="{sol:.2f}" data-sal="{sal:.2f}" data-ger="{esc(ger_cod)}"'
+            f' data-om="{esc(sigla)}" data-search="{esc(search_txt, 300)}" tabindex="0"'
+            f' aria-label="Abrir detalhes do pregão adesão / carona {esc(p["pregao"])}">'
+            f'<td><b>{esc(p["pregao"])}</b></td>'
+            f'<td class="pl-ger" title="{esc(nome_om)}">{ger_html}</td>'
+            f'<td class="pl-obj" title="{esc(detalhe, 240)}">{esc(curto, 54)}</td>'
+            f'<td class="num" data-v="{len(p["itens"])}">{fmt_int(len(p["itens"]))}</td>'
+            f'<td class="num" data-v="{hom:.2f}" title="Qtd homologada × valor unitário dos itens aderidos">{fmt_brl(hom)}</td>'
+            f'<td class="num" data-v="{lim:.2f}" title="50% da qtd homologada de cada item (limite por órgão, Dec. 11.462/2023, art. 32, I)">{fmt_brl(lim)}</td>'
+            f'<td class="num" data-v="{sol:.2f}" title="Qtd autorizada para o BCMS × valor unitário"><strong>{fmt_brl(sol)}</strong></td>'
+            f'<td class="num" data-v="{sal:.2f}" title="Saldo × valor unitário, só de ata vigente ({pct_sal})">{fmt_brl(sal)}</td>'
+            f'<td style="white-space:nowrap">{fim}</td>'
+            f'<td>{st_tag}</td>'
+            f'<td style="text-align:center">'
+            f'<button type="button" class="btn-copiar-linha" data-copia="{copia}"'
+            f' title="Copiar dados desta linha para o SAG">📋</button>'
+            f'</td>'
+            f'</tr>')
+    return "\n".join(linhas) if linhas else '<tr><td colspan="11" class="muted">Nenhuma adesão / carona encontrada.</td></tr>'
 
 
 def _ranking_omds(com_dados, atual_uasg: str) -> tuple[str, str, str]:
@@ -1252,6 +1327,9 @@ def render(m: dict, hist: list[dict], com_dados) -> str:
         "%%TOT_SAG_GER%%": fmt_brl(m["tot_sag_ger"]),
         "%%TOT_SAG_PART%%": fmt_brl(m["tot_sag_part"]),
         "%%TOT_SAG_CARONA%%": fmt_brl(m["tot_sag_carona"]),
+        "%%TOT_CARONA_HOM%%": fmt_brl(m["tot_carona_hom"]),
+        "%%TOT_CARONA_LIM%%": fmt_brl(m["tot_carona_lim"]),
+        "%%TOT_CARONA_SALDO%%": fmt_brl(m["tot_carona_saldo"]),
         "%%TOT_SAG_GERAL%%": fmt_brl(m["tot_sag_geral"]),
         "%%CAP_TOTAL%%": fmt_brl(m["cap_total"]),
         "%%CAP_VIG%%": fmt_brl(m["cap_vig"]),
