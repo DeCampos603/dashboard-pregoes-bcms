@@ -3542,7 +3542,10 @@ def main() -> int:
         with open(os.path.join(SITE, arq), "w", encoding="utf-8") as f:
             f.write(render(mu, hist, resultados))
         print(f"[OK] {arq}: {fmt_brl(mu['cap_total'])} "
-              f"({mu['n_itens']} itens, {mu['n_pregoes']} pregões)")
+              f"({mu['n_itens']} itens, {mu['n_pregoes']} pregões; adesões: "
+              f"{sum(1 for p in mu['sag_caronas'] if p.get('esgotado'))} de {len(mu['sag_caronas'])} "
+              f"com saldo total utilizado, "
+              f"{sum(1 for p in mu['sag_caronas'] if p.get('hom_diverge'))} com atas ≠ PNCP)")
     
     # 3) Pós-processamento e compilação do portal de pregões (se disponível)
     try:

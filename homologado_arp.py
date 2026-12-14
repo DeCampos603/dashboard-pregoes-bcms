@@ -37,12 +37,15 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 BASE = "https://dadosabertos.compras.gov.br"
 EP_ATAS = "/modulo-arp/1_consultarARP"
 PNCP_COMPRA = "https://pncp.gov.br/api/consulta/v1/orgaos/{cnpj}/compras/{ano}/{seq}"
 DIVERGENCIA_TOLERADA = 0.01   # 1%: acima disso o painel marca atas x PNCP
+# A API recusa (HTTP 400) janela de vigência acima de 365 dias; consulta em
+# fatias de 180 dias para ficar longe do limite.
+FATIA_DIAS = 180
 USER_AGENT = "DashboardPregoesBCMS/1.0 (+uso interno BCMS)"
 TIMEOUT_S = 60
 TENTATIVAS = 2
@@ -69,6 +72,10 @@ def _get_url(url: str) -> dict:
         except urllib.error.HTTPError as e:
             ultimo = e
             if e.code == 400:
+                try:
+                    ultimo = f"HTTP 400: {e.read().decode('utf-8', 'replace')[:200]}"
+                except Exception:
+                    pass
                 break
         except Exception as e:  # timeout, conexão recusada, JSON inválido
             ultimo = e
@@ -104,29 +111,40 @@ def janela(ano: int, inicio: date | None = None) -> tuple[date, date]:
     return ini, fim
 
 
+def fatias(ini: date, fim: date, dias: int = FATIA_DIAS) -> list[tuple[date, date]]:
+    """Divide [ini, fim] (datas inclusivas) em pedaços de até `dias` dias."""
+    out, a = [], ini
+    while a <= fim:
+        b = min(fim, a + timedelta(days=dias - 1))
+        out.append((a, b))
+        a = b + timedelta(days=1)
+    return out
+
+
 def consultar_pregao(ger: str, pregao: str, inicio: date) -> dict:
     """Atas da compra `pregao` ("90001/2025") da UASG `ger`, somadas, e o PNCP."""
     num_txt, _, ano = str(pregao).partition("/")
     num = _numero(num_txt)
     j_ini, j_fim = janela(int(ano), inicio)
-    params = {
-        "codigoUnidadeGerenciadora": str(ger).strip(),
-        "dataVigenciaInicialMin": j_ini.isoformat(),
-        "dataVigenciaInicialMax": j_fim.isoformat(),
-        "tamanhoPagina": 500,
-    }
     atas = []
-    pagina, total_paginas = 1, 1
-    while pagina <= total_paginas:
-        dados = _get(dict(params, pagina=pagina))
-        total_paginas = int(dados.get("totalPaginas") or 1)
-        for a in dados.get("resultado") or []:
-            if a.get("ataExcluido"):
-                continue
-            if _numero(a.get("numeroCompra")) != num or str(a.get("anoCompra") or "").strip() != ano.strip():
-                continue
-            atas.append(a)
-        pagina += 1
+    for f_ini, f_fim in fatias(j_ini, j_fim):
+        params = {
+            "codigoUnidadeGerenciadora": str(ger).strip(),
+            "dataVigenciaInicialMin": f_ini.isoformat(),
+            "dataVigenciaInicialMax": f_fim.isoformat(),
+            "tamanhoPagina": 500,
+        }
+        pagina, total_paginas = 1, 1
+        while pagina <= total_paginas:
+            dados = _get(dict(params, pagina=pagina))
+            total_paginas = int(dados.get("totalPaginas") or 1)
+            for a in dados.get("resultado") or []:
+                if a.get("ataExcluido"):
+                    continue
+                if _numero(a.get("numeroCompra")) != num or str(a.get("anoCompra") or "").strip() != ano.strip():
+                    continue
+                atas.append(a)
+            pagina += 1
     # Se a mesma numeração existir em mais de uma modalidade, fica com o pregão.
     modalidades = {str(a.get("nomeModalidadeCompra") or "") for a in atas}
     if len(modalidades) > 1:

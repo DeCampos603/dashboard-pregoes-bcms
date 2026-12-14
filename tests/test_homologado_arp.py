@@ -33,16 +33,25 @@ class TestConsultarPregao(unittest.TestCase):
                 _ata("90001", "2025", 1000.0, 3, "00010/2025"),      # repetida
             ]},
         }
-        with mock.patch.object(ha, "_get", side_effect=lambda p: paginas[p["pagina"]]) as g:
+        def falso(p):
+            # só a primeira fatia (jan-jun/2025) tem atas
+            if p["dataVigenciaInicialMin"] != "2025-01-01":
+                return {"totalPaginas": 1, "resultado": []}
+            return paginas[p["pagina"]]
+        with mock.patch.object(ha, "_get", side_effect=falso) as g:
             r = ha.consultar_pregao("160321", "90001/2025", date(2025, 12, 23))
         self.assertEqual(r["valor"], 1500.5)
         self.assertEqual(r["n_atas"], 2)
         self.assertEqual(r["n_itens"], 5)
         params = g.call_args_list[0].args[0]
         self.assertEqual(params["codigoUnidadeGerenciadora"], "160321")
-        # janela: do ano do pregão até dois anos depois (não mais ±60 dias)
-        self.assertEqual(params["dataVigenciaInicialMin"], "2025-01-01")
-        self.assertEqual(params["dataVigenciaInicialMax"], "2027-12-31")
+        # janela: do ano do pregão até dois anos depois, em fatias <= 365 dias
+        chamadas = [c.args[0] for c in g.call_args_list]
+        self.assertEqual(chamadas[0]["dataVigenciaInicialMin"], "2025-01-01")
+        self.assertEqual(max(c["dataVigenciaInicialMax"] for c in chamadas), "2027-12-31")
+        for c in chamadas:
+            dias = (date.fromisoformat(c["dataVigenciaInicialMax"]) - date.fromisoformat(c["dataVigenciaInicialMin"])).days
+            self.assertLess(dias, 365)
         self.assertEqual(r["fonte"], "Compras.gov.br (soma das atas do pregão)")
         self.assertIsNone(r["valor_pncp"])
 
@@ -89,6 +98,14 @@ class TestPncp(unittest.TestCase):
                          "https://pncp.gov.br/api/consulta/v1/orgaos/09591924000100/compras/2025/123")
         self.assertEqual(r["valor"], 10.5)
         self.assertIsNone(ha._homologado_pncp("lixo"))
+
+    def test_fatias_cobrem_tudo_sem_buraco_nem_sobra(self):
+        fs = ha.fatias(date(2025, 1, 1), date(2027, 12, 31))
+        self.assertEqual(fs[0][0], date(2025, 1, 1))
+        self.assertEqual(fs[-1][1], date(2027, 12, 31))
+        for (a1, b1), (a2, _) in zip(fs, fs[1:]):
+            self.assertEqual((a2 - b1).days, 1)
+        self.assertTrue(all((b - a).days < 365 for a, b in fs))
 
     def test_janela_inclui_inicio_fora_do_padrao(self):
         self.assertEqual(ha.janela(2024, date(2027, 3, 1)), (date(2024, 1, 1), date(2027, 3, 1)))
