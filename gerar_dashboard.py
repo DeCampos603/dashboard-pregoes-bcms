@@ -387,8 +387,14 @@ def _homologado_do_pregao(chave: str, pncp_raw: dict | None) -> tuple[float | No
     if arp and arp.get("valor"):
         quando = str(arp.get("consultado_em") or "")
         quando = "/".join(reversed(quando.split("-"))) if quando else ""
-        return float(arp["valor"]), (f"{arp.get('fonte', 'Compras.gov.br')}: {arp.get('n_atas', 0)} ata(s), "
-                                     f"{arp.get('n_itens', 0)} itens, consultado em {quando}")
+        partes = [f"{arp.get('fonte', 'Compras.gov.br')}, consultado em {quando}"]
+        if arp.get("valor_pncp"):
+            partes.append(f"PNCP: {fmt_brl(arp['valor_pncp'])}")
+        partes.append(f"soma das atas: {fmt_brl(arp.get('valor_atas', arp['valor']))} "
+                      f"({arp.get('n_atas', 0)} ata(s), {arp.get('n_itens', 0)} itens)")
+        if homologado_arp.diverge(arp):
+            partes.append("ATENÇÃO: atas e PNCP divergem; o painel mostra o PNCP")
+        return float(arp["valor"]), " · ".join(partes)
     vh = num((pncp_raw or {}).get("valor_homologado"))
     if vh:
         return float(vh), "PNCP (cache local)"
@@ -562,13 +568,21 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
     # O mesmo item do Gestão de Atas (mesmo Link_Item) às vezes vem no
     # consolidado sob duas gerenciadoras diferentes (erro de atribuição do
     # extrator). Para não contar o valor em dobro no SAG, cada link é somado
-    # só no primeiro pregão (ordem da chave); nos demais o item fica marcado
-    # como duplicado e fora das somas.
-    dono_link: dict[str, str] = {}
+    # num só pregão; nos demais o item fica marcado como duplicado e fora das
+    # somas.
+    # Entre os pregões que repetem o item, fica com o primeiro cujo homologado
+    # (API/PNCP) comporta o valor homologado do item; se nenhum, o primeiro.
+    cand_link: dict[str, list] = {}
     for i in sorted(itens, key=lambda x: (x["key"], str(x["nr"]))):
         ln = str(i.get("link") or "").strip()
-        if ln.startswith("http"):
-            dono_link.setdefault(ln, i["key"])
+        if ln.startswith("http") and i["key"] not in [c["key"] for c in cand_link.get(ln, [])]:
+            cand_link.setdefault(ln, []).append(i)
+    dono_link: dict[str, str] = {}
+    for ln, cands in cand_link.items():
+        def cabe(c):
+            hp = (_HOMOLOGADO_ARP.get(c["key"]) or {}).get("valor") or 0
+            return hp > 0 and hp + 0.01 >= (c["vtot"] or 0)
+        dono_link[ln] = next((c["key"] for c in cands if cabe(c)), cands[0]["key"])
 
     sag_map = {}
     for i in itens:
@@ -692,6 +706,12 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
         n_itens_vencidos = sum(1 for it in p["itens"].values() if it["st"] == "venc")
 
         limite_adesao_om = round(sum(it["lim_om"] for it in contados), 2)
+        # "Saldo total utilizado": a OM já pediu o limite de 50% em todos os
+        # itens que aderiu (Qtd. Autorizada >= 50% da Qtd Homologada), então
+        # não cabe nova adesão a esse pregão.
+        p["esgotado"] = bool(contados) and all(
+            (it["qhom"] or 0) > 0 and (it["qaut"] or 0) >= LIMITE_ADESAO_ORGAO * it["qhom"] - 1e-6
+            for it in contados)
 
         p["valor_homologado"] = valor_homologado
         p["cota_om"] = cota_om
@@ -732,6 +752,7 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
         hom_pregao, hom_pregao_fonte = (_homologado_do_pregao(p["key"], pncp_raw)
                                         if p["papel"] == "carona" else (None, ""))
         p["hom_pregao"], p["hom_pregao_fonte"] = hom_pregao, hom_pregao_fonte
+        p["hom_diverge"] = homologado_arp.diverge(_HOMOLOGADO_ARP.get(p["key"]) or {})
         arp_info = _HOMOLOGADO_ARP.get(p["key"]) or {}
         p["n_itens_pregao"] = int(arp_info.get("n_itens") or 0) if hom_pregao and arp_info.get("valor") else 0
 
@@ -798,8 +819,10 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
             "limite_adesao_om": limite_adesao_om,
             "teto_adesao_global": round(TETO_ADESOES_GLOBAL * valor_homologado, 2),
             "n_itens_dup": p["n_dup"],
+            "esgotado": p["esgotado"],
             "hom_pregao": hom_pregao,
             "hom_pregao_fonte": hom_pregao_fonte,
+            "hom_diverge": p["hom_diverge"],
             "n_itens_pregao": p["n_itens_pregao"],
             "repetido_em": p["repetido_em"],
             "fornecedores": forns_lista,
@@ -1269,8 +1292,16 @@ def _tabela_sag_caronas(caronas: list, ger_nomes: dict[str, str] | None = None) 
         hom, lim = p["valor_homologado"], p["limite_adesao_om"]
         hp = p.get("hom_pregao")
         hp_txt = fmt_brl(hp) if hp else "—"
+        if p.get("hom_diverge"):
+            hp_txt += ' <span class="tag tag-v30" title="Atas e PNCP divergem; passe o mouse no valor">≠ atas</span>'
         hp_tit = p.get("hom_pregao_fonte") or "Sem valor: a API das atas e o PNCP não trouxeram este pregão"
         n_tot = p.get("n_itens_pregao") or 0
+        esg = bool(p.get("esgotado"))
+        tr_cls = ' class="sag-esgotado"' if esg else ""
+        if esg:
+            st_tag += ('<span class="tag tag-esgotado" title="O BCMS já solicitou o limite de 50% em todos os '
+                       'itens aderidos deste pregão (Dec. 11.462/2023, art. 32, I)">Saldo total utilizado</span>')
+            search_txt += " saldo total utilizado"
         itens_txt = f"{fmt_int(len(p['itens']))} de {fmt_int(n_tot)}" if n_tot else fmt_int(len(p["itens"]))
         sol, sal = p["cota_om"], p["cap_ativa"]
         pct_sal = f"{(sal / sol * 100):.0f}% do solicitado" if sol > 0 else "sem solicitação"
@@ -1278,10 +1309,11 @@ def _tabela_sag_caronas(caronas: list, ger_nomes: dict[str, str] | None = None) 
 
         copia = "\t".join([
             esc(p["pregao"]), "Adesão / Carona", esc(ger_copia), esc(curto), str(len(p["itens"])),
-            f"{(hp or 0):.2f}", f"{hom:.2f}", f"{lim:.2f}", f"{sol:.2f}", f"{sal:.2f}", fim, _ST_LABEL.get(st, st),
+            f"{(hp or 0):.2f}", f"{hom:.2f}", f"{lim:.2f}", f"{sol:.2f}", f"{sal:.2f}", fim,
+            _ST_LABEL.get(st, st) + (" · Saldo total utilizado" if esg else ""),
         ])
         linhas.append(
-            f'<tr data-key="{esc(p["key"])}" data-pregao="{esc(p["pregao"])}" data-papel="carona"'
+            f'<tr{tr_cls} data-key="{esc(p["key"])}" data-pregao="{esc(p["pregao"])}" data-papel="carona"'
             f' data-ano="{esc(p["ano"])}" data-valor="{p["valor"]:.2f}" data-homp="{(hp or 0):.2f}" data-hom="{hom:.2f}"'
             f' data-lim="{lim:.2f}" data-sol="{sol:.2f}" data-sal="{sal:.2f}" data-ger="{esc(ger_cod)}"'
             f' data-om="{esc(sigla)}" data-search="{esc(search_txt, 300)}" tabindex="0"'
