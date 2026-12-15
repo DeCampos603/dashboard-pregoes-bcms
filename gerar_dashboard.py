@@ -311,6 +311,86 @@ def _classificar_papel(tipo_uasg: str, ger: str, uasg_alvo: str) -> str:
     return "ger" if str(ger or "").strip().startswith(uasg_alvo) else "part"
 
 
+# ------------------------------------------------ clones do extrator
+# O robô às vezes gravou a compra de uma gerenciadora sob outra (a Fase 2 pegava
+# a 1ª linha da busca sem conferir a UASG). Para reconhecer a compra usa-se o
+# id interno do Contratos no link (/compras/<id>/itens/...), que é um por
+# compra. O número do pregão (90001/2025) se repete legitimamente entre UASGs
+# (13 números no consolidado de dez/2026) e NÃO serve para isso.
+_RE_COMPRA = re.compile(r"/compras/(\d+)/")
+
+
+def _compra_id(link) -> str:
+    m = _RE_COMPRA.search(str(link or ""))
+    return m.group(1) if m else ""
+
+
+def _cod_uasg(txt) -> str:
+    m = re.match(r"\s*(\d{6})", str(txt or ""))
+    return m.group(1) if m else ""
+
+
+def _ger_tela_por_compra(linhas: list[dict]) -> dict[str, set[str]]:
+    """id da compra -> UASG(s) que a linha "Gerenciadora" dos itens mostra."""
+    out: dict[str, set[str]] = {}
+    for r in linhas:
+        if str(r.get("Tipo UASG") or "").strip().lower().startswith("gerenciad"):
+            cid, cod = _compra_id(r.get("Link_Item")), _cod_uasg(r.get("UASG"))
+            if cid and cod:
+                out.setdefault(cid, set()).add(cod)
+    return out
+
+
+def _clones(linhas: list[dict]) -> dict[tuple[str, str], str]:
+    """(chave "ger · nº/ano", id da compra) gravados sob a gerenciadora errada -> chave dona.
+
+    É clone só quando valem juntas:
+      1. a mesma compra (id do link) aparece também sob outra chave;
+      2. a linha "Gerenciadora" dos itens mostra a UASG dessa outra chave e não
+         a gravada (e só uma das chaves bate com a tela).
+    Pregões de mesmo número em UASGs diferentes têm id próprio e passam livres.
+    """
+    tela = _ger_tela_por_compra(linhas)
+    chaves_por_compra: dict[str, dict[str, str]] = {}
+    for r in linhas:
+        ger = str(r.get("UASG_Gerenciadora") or "").strip()
+        pregao = str(r.get("Pregão") or "").replace("_", "/").strip()
+        cid = _compra_id(r.get("Link_Item"))
+        if ger and pregao and cid:
+            chaves_por_compra.setdefault(cid, {})[f"{ger} · {pregao}"] = ger
+    out: dict[tuple[str, str], str] = {}
+    for cid, chaves in chaves_por_compra.items():
+        if len(chaves) < 2:
+            continue
+        donos = [k for k, g in chaves.items() if g in tela.get(cid, set())]
+        if len(donos) != 1:
+            continue   # sem dono claro: não mexe (o aviso "repetido" do SAG cobre)
+        for k, g in chaves.items():
+            if k != donos[0]:
+                out[(k, cid)] = donos[0]
+    return out
+
+
+def remover_clones(linhas: list[dict], log=print) -> list[dict]:
+    """Tira as linhas de compra gravada sob a gerenciadora errada (ver _clones)."""
+    clones = _clones(linhas)
+    if not clones:
+        return linhas
+    fica, removidas = [], {}
+    for r in linhas:
+        k = (f"{str(r.get('UASG_Gerenciadora') or '').strip()} · "
+             f"{str(r.get('Pregão') or '').replace('_', '/').strip()}")
+        par = (k, _compra_id(r.get("Link_Item")))
+        if par in clones:
+            removidas[par] = removidas.get(par, 0) + 1
+        else:
+            fica.append(r)
+    for (k, cid), n in sorted(removidas.items()):
+        log(f"[AVISO] {k}: {n} linhas ignoradas — a compra {cid} é de {clones[(k, cid)]} "
+            f"(linha 'Gerenciadora' do Gestão de Atas); cópia gravada pelo robô.")
+    return fica
+
+
 def _chave_catalogo(ger: str, pregao: str) -> str:
     """Gera chave canônica 'uasg:num_sem_zero:ano' para lookup em catálogos."""
     ger_s = str(ger or "").strip()
@@ -570,8 +650,12 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
     # extrator). Para não contar o valor em dobro no SAG, cada link é somado
     # num só pregão; nos demais o item fica marcado como duplicado e fora das
     # somas.
-    # Entre os pregões que repetem o item, fica com o primeiro cujo homologado
-    # (API/PNCP) comporta o valor homologado do item; se nenhum, o primeiro.
+    # Dono do item: o pregão cuja gerenciadora é a UASG que a linha
+    # "Gerenciadora" do próprio item mostra no Gestão de Atas (mesmo id de
+    # compra do link). Sem essa linha, ou se ela não bate com nenhum, o
+    # primeiro. (remover_clones já tira os casos confirmados; isto é a segunda
+    # barreira.)
+    ger_tela = _ger_tela_por_compra(linhas)
     cand_link: dict[str, list] = {}
     for i in sorted(itens, key=lambda x: (x["key"], str(x["nr"]))):
         ln = str(i.get("link") or "").strip()
@@ -579,10 +663,8 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
             cand_link.setdefault(ln, []).append(i)
     dono_link: dict[str, str] = {}
     for ln, cands in cand_link.items():
-        def cabe(c):
-            hp = (_HOMOLOGADO_ARP.get(c["key"]) or {}).get("valor") or 0
-            return hp > 0 and hp + 0.01 >= (c["vtot"] or 0)
-        dono_link[ln] = next((c["key"] for c in cands if cabe(c)), cands[0]["key"])
+        tela = ger_tela.get(_compra_id(ln), set())
+        dono_link[ln] = next((c["key"] for c in cands if c["ger"].strip() in tela), cands[0]["key"])
 
     sag_map = {}
     for i in itens:
@@ -3491,6 +3573,10 @@ def main() -> int:
         fobj = baixar_do_drive(fid)
 
     linhas = carregar_linhas(fobj)        # lê a planilha UMA vez
+    # Compras gravadas pelo robô sob a gerenciadora errada (ex.: 160274 · 90001/2025,
+    # cópia de 160321): fora antes de tudo, para não contar capacidade, cota e
+    # homologado em dobro nem consultar a API por um pregão que não é aquele.
+    linhas = remover_clones(linhas)
 
     if not local and os.path.exists(os.path.join(SITE, "index.html")):
         data_xlsx = _max_data_coleta(linhas)
