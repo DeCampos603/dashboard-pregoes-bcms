@@ -19,7 +19,7 @@ exibido; a soma das atas fica como conferência e fallback.
 
 Janela de vigência: as atas de um pregão de ano Y começam em Y ou depois
 (assinadas após a homologação), então a consulta cobre de 1º/jan de Y até
-31/dez de Y+2. A janela antiga (±60 dias do início visto no consolidado)
+31/dez de Y+2, em fatias de até 365 dias (limite da API). A janela antiga (±60 dias do início visto no consolidado)
 perdia atas assinadas antes: no 160321 · 90001/2025 achou 1 ata de 4 itens
 (R$ 1,33 mi) num pregão homologado em R$ 5,16 mi.
 
@@ -36,18 +36,46 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 BASE = "https://dadosabertos.compras.gov.br"
 EP_ATAS = "/modulo-arp/1_consultarARP"
 PNCP_COMPRA = "https://pncp.gov.br/api/consulta/v1/orgaos/{cnpj}/compras/{ano}/{seq}"
 DIVERGENCIA_TOLERADA = 0.01   # 1%: acima disso o painel marca atas x PNCP
+# A API recusa (HTTP 400 "Período inicial e final maior que 365 dias") quando
+# Max − Min passa de 365 dias. Max − Min = 365 é aceito (testado em 14/12/2026:
+# 2025-01-01 → 2026-01-01), então cada fatia cobre 366 dias de calendário e a
+# janela de 3 anos do pregão (até 1.096 dias) sai em 3 chamadas.
+JANELA_MAX_DIAS = 365
 USER_AGENT = "DashboardPregoesBCMS/1.0 (+uso interno BCMS)"
 TIMEOUT_S = 60
-TENTATIVAS = 2
-ORCAMENTO_S = 480         # tempo máximo gasto na coleta (8 min)
-WORKERS = 4
+TENTATIVAS = 3            # erro de rede / 5xx
+TENTATIVAS_429 = 5        # "Too Many Requests": espera e tenta de novo
+ESPERA_429_S = 15         # 15 s, 30 s, 45 s... (ou o Retry-After do servidor)
+INTERVALO_S = 1.5         # pausa mínima entre duas chamadas ao mesmo servidor
+ORCAMENTO_S = 900         # tempo máximo gasto na coleta (15 min)
+
+# Coleta SEQUENCIAL: com 4 consultas em paralelo, 20 de 136 chamadas levaram
+# HTTP 429 e 16 dos 29 pregões ficaram sem valor (auditoria de 14/12/2026). Em
+# fila, com 1,5 s entre chamadas, os 29 fecharam (2 × 429, recuperados).
+_ultima_chamada: dict[str, float] = {}
+
+
+def _respeitar_intervalo(url: str) -> None:
+    host = urllib.parse.urlsplit(url).netloc
+    falta = INTERVALO_S - (time.monotonic() - _ultima_chamada.get(host, 0.0))
+    if falta > 0:
+        time.sleep(falta)
+    _ultima_chamada[host] = time.monotonic()
+
+
+def _espera_429(e: urllib.error.HTTPError, n: int) -> float:
+    """Retry-After do servidor (em segundos), se vier; senão 15 s × n."""
+    try:
+        ra = float((e.headers or {}).get("Retry-After") or 0)
+    except (TypeError, ValueError):
+        ra = 0
+    return min(max(ra, ESPERA_429_S * n), 120)
 
 
 def _numero(txt) -> int | None:
@@ -60,19 +88,32 @@ def _get(params: dict) -> dict:
 
 
 def _get_url(url: str) -> dict:
+    """GET com pausa entre chamadas; 429 espera e repete sem gastar as tentativas
+    de erro comum; 400 (pedido inválido) não repete."""
     ultimo = None
-    for tentativa in range(TENTATIVAS):
+    erros = n429 = 0
+    while erros < TENTATIVAS and n429 < TENTATIVAS_429:
+        _respeitar_intervalo(url)
         try:
             req = urllib.request.Request(url, headers={"accept": "*/*", "User-Agent": USER_AGENT})
             with urllib.request.urlopen(req, timeout=TIMEOUT_S) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
             ultimo = e
+            if e.code == 429:
+                n429 += 1
+                time.sleep(_espera_429(e, n429))
+                continue
             if e.code == 400:
+                try:
+                    ultimo = f"HTTP 400: {e.read().decode('utf-8', 'replace')[:200]}"
+                except Exception:
+                    pass
                 break
         except Exception as e:  # timeout, conexão recusada, JSON inválido
             ultimo = e
-        time.sleep(3 * (tentativa + 1))
+        erros += 1
+        time.sleep(3 * erros)
     raise RuntimeError(f"consulta falhou ({url.split('?')[0]}): {ultimo}")
 
 
@@ -104,29 +145,40 @@ def janela(ano: int, inicio: date | None = None) -> tuple[date, date]:
     return ini, fim
 
 
+def fatias(ini: date, fim: date, max_dias: int = JANELA_MAX_DIAS) -> list[tuple[date, date]]:
+    """Divide [ini, fim] (datas inclusivas) em pedaços com fim − início <= max_dias."""
+    out, a = [], ini
+    while a <= fim:
+        b = min(fim, a + timedelta(days=max_dias))
+        out.append((a, b))
+        a = b + timedelta(days=1)
+    return out
+
+
 def consultar_pregao(ger: str, pregao: str, inicio: date) -> dict:
     """Atas da compra `pregao` ("90001/2025") da UASG `ger`, somadas, e o PNCP."""
     num_txt, _, ano = str(pregao).partition("/")
     num = _numero(num_txt)
     j_ini, j_fim = janela(int(ano), inicio)
-    params = {
-        "codigoUnidadeGerenciadora": str(ger).strip(),
-        "dataVigenciaInicialMin": j_ini.isoformat(),
-        "dataVigenciaInicialMax": j_fim.isoformat(),
-        "tamanhoPagina": 500,
-    }
     atas = []
-    pagina, total_paginas = 1, 1
-    while pagina <= total_paginas:
-        dados = _get(dict(params, pagina=pagina))
-        total_paginas = int(dados.get("totalPaginas") or 1)
-        for a in dados.get("resultado") or []:
-            if a.get("ataExcluido"):
-                continue
-            if _numero(a.get("numeroCompra")) != num or str(a.get("anoCompra") or "").strip() != ano.strip():
-                continue
-            atas.append(a)
-        pagina += 1
+    for f_ini, f_fim in fatias(j_ini, j_fim):
+        params = {
+            "codigoUnidadeGerenciadora": str(ger).strip(),
+            "dataVigenciaInicialMin": f_ini.isoformat(),
+            "dataVigenciaInicialMax": f_fim.isoformat(),
+            "tamanhoPagina": 500,
+        }
+        pagina, total_paginas = 1, 1
+        while pagina <= total_paginas:
+            dados = _get(dict(params, pagina=pagina))
+            total_paginas = int(dados.get("totalPaginas") or 1)
+            for a in dados.get("resultado") or []:
+                if a.get("ataExcluido"):
+                    continue
+                if _numero(a.get("numeroCompra")) != num or str(a.get("anoCompra") or "").strip() != ano.strip():
+                    continue
+                atas.append(a)
+            pagina += 1
     # Se a mesma numeração existir em mais de uma modalidade, fica com o pregão.
     modalidades = {str(a.get("nomeModalidadeCompra") or "") for a in atas}
     if len(modalidades) > 1:
@@ -188,8 +240,11 @@ def carregar_cache(caminho: str) -> dict:
 def atualizar(pregoes: dict[str, tuple[str, str, date]], caminho: str, log=print) -> dict:
     """`pregoes`: chave "ger · nº/ano" -> (ger, "nº/ano", início de vigência).
 
-    Consulta a API para cada um (em paralelo, com orçamento de tempo) e grava o
-    cache. Pregão que falha ou fica sem atas mantém o valor anterior do cache.
+    Consulta a API um pregão por vez (ver INTERVALO_S), dentro do orçamento de
+    tempo, e grava o cache. Os mais antigos no cache (e os que nunca foram
+    consultados) vão primeiro, para que um dia que estoure o orçamento não deixe
+    sempre os mesmos para trás. Pregão que falha, fica sem atas ou não chega a
+    ser consultado mantém o valor anterior do cache.
     Desligável com ARP_HOMOLOGADO=0 (ex.: teste local sem rede).
     """
     # Registros da versão com janela de ±60 dias (sem "janela") não valem mais.
@@ -197,39 +252,29 @@ def atualizar(pregoes: dict[str, tuple[str, str, date]], caminho: str, log=print
     if os.environ.get("ARP_HOMOLOGADO", "1").strip() == "0" or not pregoes:
         return cache
     inicio_coleta = time.time()
-    ok = falhas = vazios = 0
-    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
-        futuros = {}
-        for chave, (ger, pregao, ini) in sorted(pregoes.items()):
-            futuros[pool.submit(_com_orcamento, inicio_coleta, ger, pregao, ini)] = chave
-        for fut in as_completed(futuros):
-            chave = futuros[fut]
-            try:
-                res = fut.result()
-            except Exception as e:
-                falhas += 1
-                log(f"[AVISO] homologado do pregão {chave}: {e}")
-                continue
-            if res is None:
-                falhas += 1
-                continue
-            if res["n_atas"] == 0 and not res.get("valor_pncp"):
-                vazios += 1
-                log(f"[AVISO] homologado do pregão {chave}: nenhuma ata achada na API")
-                continue
-            cache[chave] = res
-            ok += 1
-    log(f"[INFO] Homologado dos pregões (API): {ok} ok, {vazios} sem ata, {falhas} falhas "
-        f"em {time.time() - inicio_coleta:.0f}s")
+    ok = falhas = vazios = adiados = 0
+    fila = sorted(pregoes.items(), key=lambda kv: ((cache.get(kv[0]) or {}).get("consultado_em", ""), kv[0]))
+    for chave, (ger, pregao, ini) in fila:
+        if time.time() - inicio_coleta > ORCAMENTO_S:
+            adiados += 1
+            continue
+        try:
+            res = consultar_pregao(ger, pregao, ini)
+        except Exception as e:
+            falhas += 1
+            log(f"[AVISO] homologado do pregão {chave}: {e}")
+            continue
+        if res["n_atas"] == 0 and not res.get("valor_pncp"):
+            vazios += 1
+            log(f"[AVISO] homologado do pregão {chave}: nenhuma ata achada na API")
+            continue
+        cache[chave] = res
+        ok += 1
+    log(f"[INFO] Homologado dos pregões (API): {ok} ok, {vazios} sem ata, {falhas} falhas, "
+        f"{adiados} adiados (orçamento) em {time.time() - inicio_coleta:.0f}s")
     try:
         with open(caminho, "w", encoding="utf-8") as f:
             json.dump(cache, f, ensure_ascii=False, indent=1, sort_keys=True)
     except OSError as e:
         log(f"[AVISO] não gravou {caminho}: {e}")
     return cache
-
-
-def _com_orcamento(inicio_coleta: float, ger: str, pregao: str, ini: date):
-    if time.time() - inicio_coleta > ORCAMENTO_S:
-        return None
-    return consultar_pregao(ger, pregao, ini)
