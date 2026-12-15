@@ -21,6 +21,7 @@ from __future__ import annotations
 import html
 import io
 import json
+import math
 import os
 import re
 import unicodedata
@@ -297,6 +298,20 @@ def _normalizar_nome_om(texto: str) -> str:
 # §§ 4º e 5º; Decreto 11.462/2023, art. 32, I e II).
 LIMITE_ADESAO_ORGAO = 0.5   # cada órgão não participante: até 50% do registrado por item
 TETO_ADESOES_GLOBAL = 2.0   # soma de todas as adesões: até o dobro do registrado por item
+
+
+def limite_adesao_unidades(qhom: float) -> float:
+    """Quanto do item o órgão não participante pode aderir, em unidades.
+
+    Não se pede meia unidade: com quantidade homologada inteira o limite é o
+    PISO de 50% (23 → 11; 38 → 19). Decisão do usuário em 15/12/2026, a partir
+    do 160040 · 31/2026 (BCMS com 11/23, 19/38, 11/23). Quantidade fracionária
+    (m², hora...) fica com os 50% exatos.
+    """
+    lim = LIMITE_ADESAO_ORGAO * (qhom or 0)
+    if qhom and abs(qhom - round(qhom)) < 1e-9:
+        return float(math.floor(lim + 1e-9))
+    return lim
 
 
 def _classificar_papel(tipo_uasg: str, ger: str, uasg_alvo: str) -> str:
@@ -789,10 +804,10 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
 
         limite_adesao_om = round(sum(it["lim_om"] for it in contados), 2)
         # "Saldo total utilizado": a OM já pediu o limite de 50% em todos os
-        # itens que aderiu (Qtd. Autorizada >= 50% da Qtd Homologada), então
-        # não cabe nova adesão a esse pregão.
+        # itens que aderiu, então não cabe nova adesão a esse pregão. O limite
+        # é o máximo inteiro (ver limite_adesao_unidades): 11 de 23 já esgota.
         p["esgotado"] = bool(contados) and all(
-            (it["qhom"] or 0) > 0 and (it["qaut"] or 0) >= LIMITE_ADESAO_ORGAO * it["qhom"] - 1e-6
+            (it["qhom"] or 0) > 0 and (it["qaut"] or 0) >= limite_adesao_unidades(it["qhom"]) - 1e-6
             for it in contados)
 
         p["valor_homologado"] = valor_homologado

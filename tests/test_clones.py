@@ -56,5 +56,17 @@ class TestClones(unittest.TestCase):
         self.assertEqual(g._cod_uasg(None), "")
 
 
+class TestLimiteAdesao(unittest.TestCase):
+    def test_piso_em_quantidade_inteira(self):
+        self.assertEqual(g.limite_adesao_unidades(23), 11)     # 160040 · 31/2026
+        self.assertEqual(g.limite_adesao_unidades(38), 19)
+        self.assertEqual(g.limite_adesao_unidades(5), 2)       # 3/5 (60%) passa do limite
+        self.assertEqual(g.limite_adesao_unidades(1), 0)
+
+    def test_fracionaria_fica_exata(self):
+        self.assertAlmostEqual(g.limite_adesao_unidades(2.5), 1.25)
+        self.assertEqual(g.limite_adesao_unidades(0), 0)
+
+
 if __name__ == "__main__":
     unittest.main()
