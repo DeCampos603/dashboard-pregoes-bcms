@@ -84,3 +84,9 @@ Abra `site/index.html` no navegador.
   desktop.ini | Remove-Item -Force` — ou mova o repo para fora da pasta
   sincronizada.
 - `UASG_ALVO` (variável de ambiente) muda a unidade alvo sem editar o código.
+
+## Autoria e direitos
+
+Desenvolvido por **3º Sgt De Campos**, Aux SALC do Batalhão Central de Manutenção e Suprimento (BCMS).
+
+Todos os direitos reservados. Sistema de uso interno da administração militar: ter acesso ao código não autoriza seu uso, cópia ou distribuição. Veja [LICENSE](LICENSE).
