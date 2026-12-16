@@ -302,7 +302,6 @@ def gerar_pregoes_html(pregoes_data, kpis, tokens_css, destino_path=None, modo="
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <script>try{{var t=new URLSearchParams(location.search).get("tema")||localStorage.getItem("bcms.tema");if(t==="light"||t==="dark")document.querySelector('meta[name="color-scheme"]').content=t}}catch(e){{}}</script>
-  <script src="{ui_base}ponte/bcms-ponte-legado.js"></script>
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#0f3d3e" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#081415" media="(prefers-color-scheme: dark)">
@@ -310,11 +309,68 @@ def gerar_pregoes_html(pregoes_data, kpis, tokens_css, destino_path=None, modo="
   <title>{page_title}</title>
   <link rel="icon" type="image/png" href="{assets_base}logos/BCMS.png">
   <link rel="preload" href="{ui_base}v1/fontes/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{ui_base}v1/fontes/Inter-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="{ui_base}v1/fontes/Inter-Bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{ui_base}v1/bcms-tokens.css">
   <link rel="stylesheet" href="{ui_base}v1/bcms-base.css">
-  <link rel="stylesheet" href="{tokens_href}">
   <style>
+/* BCMS · Base visual nativa ui/v1 (Petróleo e Mostarda) · Fase C — zero, zero ponte */
+:root {{
+  --font-sans: var(--bcms-fonte);
+  --font-mono: var(--bcms-mono);
+  --figma-bg-base: var(--bcms-bg);
+  --figma-bg-card: var(--bcms-superficie);
+  --figma-bg-card-hover: var(--bcms-superficie-2);
+  --figma-bg-surface: var(--bcms-superficie-2);
+  --figma-bg-surface-2: var(--bcms-superficie-2);
+  --figma-bg-subtle: var(--bcms-superficie-2);
+  --figma-bg-row-alt: var(--bcms-bg);
+  --figma-border: var(--bcms-linha);
+  --figma-border-subtle: var(--bcms-linha);
+  --figma-border-strong: var(--bcms-linha);
+  --figma-border-focus: var(--bcms-foco);
+  --figma-text-primary: var(--bcms-texto);
+  --figma-text-secondary: var(--bcms-texto-2);
+  --figma-text-tertiary: var(--bcms-inativo);
+  --figma-text-num: var(--bcms-texto);
+  --figma-blue: var(--bcms-pri);
+  --figma-blue-bg: var(--bcms-pri-suave);
+  --figma-blue-border: var(--bcms-pri);
+  --figma-amber: var(--bcms-alerta);
+  --figma-amber-bg: var(--bcms-alerta-bg);
+  --figma-amber-border: var(--bcms-alerta);
+  --figma-purple: light-dark(#5b3ea6, #b79eff);
+  --figma-purple-bg: light-dark(#f1ecfc, #231a3d);
+  --figma-purple-border: light-dark(#c7b8f0, #6f52c7);
+  --figma-emerald: var(--bcms-ok);
+  --figma-emerald-pill: var(--bcms-ok-bg);
+  --figma-emerald-bg: var(--bcms-ok-bg);
+  --figma-emerald-border: var(--bcms-ok);
+  --figma-rose: var(--bcms-perigo);
+  --figma-rose-bg: var(--bcms-perigo-bg);
+  --figma-rose-border: var(--bcms-perigo);
+  --figma-shadow-card: var(--bcms-sombra-1);
+  --figma-shadow-hover: var(--bcms-sombra-2);
+  --figma-shadow-modal: var(--bcms-sombra-2);
+  --bg: var(--bcms-bg);
+  --surface: var(--bcms-superficie);
+  --surface-2: var(--bcms-superficie-2);
+  --border: var(--bcms-linha);
+  --ink: var(--bcms-texto);
+  --ink-muted: var(--bcms-texto-2);
+  --primary: var(--bcms-pri);
+  --success: var(--bcms-ok);
+  --warning: var(--bcms-alerta);
+  --danger: var(--bcms-perigo);
+  --gold: var(--bcms-destaque);
+  --radius-sm: var(--bcms-raio-sm);
+  --radius-md: var(--bcms-raio-sm);
+  --radius-lg: var(--bcms-raio);
+  --radius-full: var(--bcms-raio-pilula);
+  --tr-fast: var(--bcms-rapido) ease-out;
+  --tr-smooth: var(--bcms-medio) var(--bcms-saida);
+}}
+
 
 /* ==========================================================================
    ESTILOS MASTER GOVTECH - WCAG 2.2 AAA + 60FPS GPU + MOBILE-FIRST
@@ -324,10 +380,10 @@ def gerar_pregoes_html(pregoes_data, kpis, tokens_css, destino_path=None, modo="
 }}
 
 html, body {{
-  overflow-x: hidden !important;
-  max-width: 100vw !important;
-  margin: 0 !important;
-  padding: 0 !important;
+  overflow-x: clip;
+  max-width: 100vw;
+  margin: 0;
+  padding: 0;
   font-family: var(--font-sans, 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
   background-color: var(--figma-bg-base, #0B0F19);
   color: var(--figma-text-primary, #F8FAFC);
@@ -336,8 +392,8 @@ html, body {{
 }}
 
 body.modal-open {{
-  overflow: hidden !important;
-  touch-action: none !important;
+  overflow: hidden;
+  touch-action: none;
 }}
 
 /* 60fps GPU Hardware Acceleration */
@@ -349,186 +405,186 @@ body.modal-open {{
 
 /* Widescreen Ergonomic Container (min(98vw, 1860px)) */
 .wrap, .app-container {{
-  max-width: min(98vw, 1860px) !important;
-  margin: 0 auto !important;
-  padding: var(--space-4, 1rem) var(--space-5, 1.25rem) var(--space-12, 3rem) !important;
+  max-width: min(98vw, 1860px);
+  margin: 0 auto;
+  padding: var(--space-4, 1rem) var(--space-5, 1.25rem) var(--space-12, 3rem);
 }}
 
 /* ==========================================================================
    SISTEMA DE BOTÕES & CONTROLES: LEI DE FITTS & 7 ESTADOS DE UI
    ========================================================================== */
 button, .btn, .btn-primary, .btn-secondary, .btn-ghost, .chip-filtro, .btn-export, .modal-x {{
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 0.5rem !important;
-  white-space: nowrap !important;
-  line-height: 1 !important;
-  cursor: pointer !important;
-  user-select: none !important;
-  text-decoration: none !important;
-  font-family: var(--font-sans) !important;
-  font-size: var(--font-size-sm, 0.8125rem) !important;
-  font-weight: 600 !important;
-  border-radius: var(--radius-md, 10px) !important;
-  border: 1px solid var(--figma-border, #1E293B) !important;
-  padding: 0.5rem 0.95rem !important;
-  transition: transform var(--tr-fast, 150ms), background-color var(--tr-fast), border-color var(--tr-fast), box-shadow var(--tr-fast), color var(--tr-fast), filter var(--tr-fast) !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  text-decoration: none;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-sm, 0.8125rem);
+  font-weight: 600;
+  border-radius: var(--radius-md, 10px);
+  border: 1px solid var(--figma-border, #1E293B);
+  padding: 0.5rem 0.95rem;
+  transition: transform var(--tr-fast, 150ms), background-color var(--tr-fast), border-color var(--tr-fast), box-shadow var(--tr-fast), color var(--tr-fast), filter var(--tr-fast);
 }}
 
 .btn > svg, button > svg {{
-  flex-shrink: 0 !important;
-  vertical-align: middle !important;
-  stroke: currentColor !important;
+  flex-shrink: 0;
+  vertical-align: middle;
+  stroke: currentColor;
 }}
 
 /* 7 Estados Obrigatórios de UI */
 button:hover, .btn:hover {{
-  filter: brightness(1.08) !important;
-  transform: translateY(-1px) !important;
+  filter: brightness(1.08);
+  transform: translateY(-1px);
 }}
 
 button:active, .btn:active {{
-  filter: brightness(0.92) !important;
-  transform: translateY(1px) !important;
+  filter: brightness(0.92);
+  transform: translateY(1px);
 }}
 
 button:focus-visible, .btn:focus-visible, .flt-input:focus-visible, tr.cel-row:focus-visible {{
-  outline: 2px solid var(--figma-blue, #3B82F6) !important;
-  outline-offset: 2px !important;
-  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.25) !important;
+  outline: 2px solid var(--figma-blue, #3B82F6);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.25);
 }}
 
 button:disabled, .btn:disabled, [aria-disabled="true"] {{
-  opacity: 0.45 !important;
-  cursor: not-allowed !important;
-  pointer-events: none !important;
-  transform: none !important;
-  filter: grayscale(0.6) !important;
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+  transform: none;
+  filter: grayscale(0.6);
 }}
 
 button[aria-busy="true"], .btn[aria-busy="true"] {{
-  cursor: wait !important;
-  opacity: 0.75 !important;
-  pointer-events: none !important;
+  cursor: wait;
+  opacity: 0.75;
+  pointer-events: none;
 }}
 
-.btn-success {{ background: var(--figma-emerald-bg, rgba(16,185,129,0.14)) !important; color: var(--figma-emerald, #10B981) !important; border-color: var(--figma-emerald-border, #10B981) !important; }}
-.btn-danger, .btn-error {{ background: var(--figma-rose-bg, rgba(239,68,68,0.12)) !important; color: var(--figma-rose, #EF4444) !important; border-color: var(--figma-rose-border, #EF4444) !important; }}
+.btn-success {{ background: var(--figma-emerald-bg, rgba(16,185,129,0.14)); color: var(--figma-emerald, #10B981); border-color: var(--figma-emerald-border, #10B981); }}
+.btn-danger, .btn-error {{ background: var(--figma-rose-bg, rgba(239,68,68,0.12)); color: var(--figma-rose, #EF4444); border-color: var(--figma-rose-border, #EF4444); }}
 
 /* Hierarquia Visual de 3 Níveis */
 .btn-primary {{
-  background: linear-gradient(135deg, #1E3A8A, var(--figma-blue, #3B82F6)) !important;
-  color: #FFFFFF !important;
-  border: 1px solid rgba(255, 255, 255, 0.2) !important;
-  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3) !important;
+  background: linear-gradient(135deg, #1E3A8A, var(--figma-blue, #3B82F6));
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
 }}
 
 .btn-secondary {{
-  background: var(--figma-bg-surface, #1E293B) !important;
-  color: var(--figma-text-primary, #F8FAFC) !important;
-  border: 1px solid var(--figma-border, #1E293B) !important;
+  background: var(--figma-bg-surface, #1E293B);
+  color: var(--figma-text-primary, #F8FAFC);
+  border: 1px solid var(--figma-border, #1E293B);
 }}
 
 .btn-ghost {{
-  background: transparent !important;
-  color: var(--figma-text-secondary, #94A3B8) !important;
-  border: 1px solid transparent !important;
+  background: transparent;
+  color: var(--figma-text-secondary, #94A3B8);
+  border: 1px solid transparent;
 }}
 .btn-ghost:hover {{
-  background: var(--figma-bg-subtle, rgba(255,255,255,0.04)) !important;
-  border-color: var(--figma-border, #1E293B) !important;
-  color: var(--figma-text-primary, #F8FAFC) !important;
+  background: var(--figma-bg-subtle, rgba(255,255,255,0.04));
+  border-color: var(--figma-border, #1E293B);
+  color: var(--figma-text-primary, #F8FAFC);
 }}
 
 /* ==========================================================================
    TOPBAR EXECUTIVA
    ========================================================================== */
 .topbar {{
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: var(--space-6, 1.5rem) !important;
-  padding: var(--space-4, 1rem) var(--space-6, 1.5rem) !important;
-  background: var(--figma-bg-card, #111827) !important;
-  border: 1px solid var(--figma-border, #1E293B) !important;
-  border-radius: var(--radius-lg, 14px) !important;
-  box-shadow: var(--figma-shadow-card, 0 4px 16px rgba(0,0,0,0.35)) !important;
-  margin-bottom: var(--space-5, 1.25rem) !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6, 1.5rem);
+  padding: var(--space-4, 1rem) var(--space-6, 1.5rem);
+  background: var(--figma-bg-card, #111827);
+  border: 1px solid var(--figma-border, #1E293B);
+  border-radius: var(--radius-lg, 14px);
+  box-shadow: var(--figma-shadow-card, 0 4px 16px rgba(0,0,0,0.35));
+  margin-bottom: var(--space-5, 1.25rem);
 }}
 
 .topbar .brand {{
-  display: flex !important;
-  align-items: center !important;
-  gap: 1rem !important;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
 }}
 
 .topbar .brasao {{
-  width: 52px !important;
-  height: 52px !important;
-  border-radius: var(--radius-md, 10px) !important;
-  background: var(--figma-bg-surface, #1E293B) !important;
-  border: 1px solid var(--figma-border-strong, rgba(255,255,255,0.16)) !important;
-  object-fit: contain !important;
-  padding: 4px !important;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-md, 10px);
+  background: var(--figma-bg-surface, #1E293B);
+  border: 1px solid var(--figma-border-strong, rgba(255,255,255,0.16));
+  object-fit: contain;
+  padding: 4px;
 }}
 
 .topbar h1 {{
-  font-size: var(--font-size-xl, 1.25rem) !important;
-  font-weight: 800 !important;
-  letter-spacing: -0.02em !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 0.5rem !important;
-  margin: 0 !important;
+  font-size: var(--font-size-xl, 1.25rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
 }}
 
 .badge-gov {{
-  font-size: var(--font-size-xs, 0.75rem) !important;
-  font-family: var(--font-mono, monospace) !important;
-  font-weight: 800 !important;
-  padding: 0.2rem 0.6rem !important;
-  background: linear-gradient(135deg, #059669, #10B981) !important;
-  color: #FFFFFF !important;
-  border-radius: 999px !important;
-  text-transform: uppercase !important;
-  letter-spacing: 0.05em !important;
+  font-size: var(--font-size-xs, 0.75rem);
+  font-family: var(--font-mono, monospace);
+  font-weight: 800;
+  padding: 0.2rem 0.6rem;
+  background: linear-gradient(135deg, #059669, #10B981);
+  color: #FFFFFF;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }}
 
 .topbar .subtitle {{
-  font-size: var(--font-size-xs, 0.75rem) !important;
-  color: var(--figma-text-secondary, #94A3B8) !important;
-  margin: 0.25rem 0 0 0 !important;
+  font-size: var(--font-size-xs, 0.75rem);
+  color: var(--figma-text-secondary, #94A3B8);
+  margin: 0.25rem 0 0 0;
 }}
 
 .topbar-actions {{
-  display: flex !important;
-  align-items: center !important;
-  gap: 0.65rem !important;
-  flex-wrap: wrap !important;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
 }}
 
 .status-live-pill {{
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 0.45rem !important;
-  font-size: var(--font-size-xs, 0.75rem) !important;
-  font-family: var(--font-mono, monospace) !important;
-  font-weight: 700 !important;
-  padding: 0.4rem 0.85rem !important;
-  background: var(--figma-emerald-bg, rgba(16,185,129,0.14)) !important;
-  color: var(--figma-emerald, #10B981) !important;
-  border: 1px solid var(--figma-emerald-border, #10B981) !important;
-  border-radius: 999px !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: var(--font-size-xs, 0.75rem);
+  font-family: var(--font-mono, monospace);
+  font-weight: 700;
+  padding: 0.4rem 0.85rem;
+  background: var(--figma-emerald-bg, rgba(16,185,129,0.14));
+  color: var(--figma-emerald, #10B981);
+  border: 1px solid var(--figma-emerald-border, #10B981);
+  border-radius: 999px;
 }}
 
 .status-live-dot {{
-  width: 8px !important;
-  height: 8px !important;
-  border-radius: 50% !important;
-  background: var(--figma-emerald, #10B981) !important;
-  box-shadow: 0 0 8px var(--figma-emerald, #10B981) !important;
-  animation: pulse-dot 2s infinite !important;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--figma-emerald, #10B981);
+  box-shadow: 0 0 8px var(--figma-emerald, #10B981);
+  animation: pulse-dot 2s infinite;
 }}
 
 @keyframes pulse-dot {{
@@ -540,135 +596,135 @@ button[aria-busy="true"], .btn[aria-busy="true"] {{
    PIRÂMIDE DE MINTO: 4 KPIS EXECUTIVOS NO TOPO
    ========================================================================== */
 .kpis-grid {{
-  display: grid !important;
-  grid-template-columns: repeat(4, 1fr) !important;
-  gap: var(--space-4, 1rem) !important;
-  margin-bottom: var(--space-5, 1.25rem) !important;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-4, 1rem);
+  margin-bottom: var(--space-5, 1.25rem);
 }}
 
 .kpi-card {{
-  background: var(--figma-bg-card, #111827) !important;
-  border: 1px solid var(--figma-border, #1E293B) !important;
-  border-radius: var(--radius-lg, 14px) !important;
-  padding: var(--space-4, 1rem) var(--space-5, 1.25rem) !important;
-  box-shadow: var(--figma-shadow-card, 0 4px 16px rgba(0,0,0,0.35)) !important;
-  transition: transform var(--tr-fast), box-shadow var(--tr-fast), border-color var(--tr-fast) !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 0.25rem !important;
+  background: var(--figma-bg-card, #111827);
+  border: 1px solid var(--figma-border, #1E293B);
+  border-radius: var(--radius-lg, 14px);
+  padding: var(--space-4, 1rem) var(--space-5, 1.25rem);
+  box-shadow: var(--figma-shadow-card, 0 4px 16px rgba(0,0,0,0.35));
+  transition: transform var(--tr-fast), box-shadow var(--tr-fast), border-color var(--tr-fast);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
 }}
 
 .kpi-card:hover {{
-  transform: translateY(-2px) !important;
-  box-shadow: var(--figma-shadow-hover, 0 8px 24px rgba(0,0,0,0.45)) !important;
-  border-color: var(--figma-border-strong, rgba(255,255,255,0.16)) !important;
+  transform: translateY(-2px);
+  box-shadow: var(--figma-shadow-hover, 0 8px 24px rgba(0,0,0,0.45));
+  border-color: var(--figma-border-strong, rgba(255,255,255,0.16));
 }}
 
 .kpi-label {{
-  font-size: var(--font-size-xs, 0.75rem) !important;
-  font-weight: 700 !important;
-  text-transform: uppercase !important;
-  letter-spacing: 0.04em !important;
-  color: var(--figma-text-secondary, #94A3B8) !important;
+  font-size: var(--font-size-xs, 0.75rem);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--figma-text-secondary, #94A3B8);
 }}
 
 .kpi-value {{
-  font-size: var(--font-size-2xl, 1.5rem) !important;
-  font-weight: 800 !important;
-  font-family: var(--font-mono, monospace) !important;
-  color: var(--figma-text-primary, #F8FAFC) !important;
-  font-variant-numeric: tabular-nums !important;
-  line-height: 1.15 !important;
+  font-size: var(--font-size-2xl, 1.5rem);
+  font-weight: 800;
+  font-family: var(--font-mono, monospace);
+  color: var(--figma-text-primary, #F8FAFC);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
 }}
 
 .kpi-subtext {{
-  font-size: var(--font-size-xs, 0.75rem) !important;
-  color: var(--figma-text-tertiary, #64748B) !important;
+  font-size: var(--font-size-xs, 0.75rem);
+  color: var(--figma-text-tertiary, #64748B);
 }}
 
 /* ==========================================================================
    BARRA DE FERRAMENTAS & FILTROS REATIVOS
    ========================================================================== */
 .toolbar {{
-  background: var(--figma-bg-card, #111827) !important;
-  border: 1px solid var(--figma-border, #1E293B) !important;
-  border-radius: var(--radius-lg, 14px) !important;
-  padding: var(--space-4, 1rem) !important;
-  margin-bottom: var(--space-5, 1.25rem) !important;
-  display: flex !important;
-  flex-wrap: wrap !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 0.85rem !important;
+  background: var(--figma-bg-card, #111827);
+  border: 1px solid var(--figma-border, #1E293B);
+  border-radius: var(--radius-lg, 14px);
+  padding: var(--space-4, 1rem);
+  margin-bottom: var(--space-5, 1.25rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
 }}
 
 .toolbar-inputs {{
-  display: flex !important;
-  align-items: center !important;
-  gap: 0.75rem !important;
-  flex-wrap: wrap !important;
-  flex: 1 1 auto !important;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  flex: 1 1 auto;
 }}
 
 .search-box {{
-  position: relative !important;
-  min-width: 260px !important;
-  flex: 1 1 300px !important;
+  position: relative;
+  min-width: 260px;
+  flex: 1 1 300px;
 }}
 
 .search-box svg {{
-  position: absolute !important;
-  left: 12px !important;
-  top: 50% !important;
-  transform: translateY(-50%) !important;
-  color: var(--figma-text-secondary, #94A3B8) !important;
-  pointer-events: none !important;
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--figma-text-secondary, #94A3B8);
+  pointer-events: none;
 }}
 
 .flt-input, .flt-select {{
-  width: 100% !important;
-  background: var(--figma-bg-surface, #1E293B) !important;
-  border: 1px solid var(--figma-border, #1E293B) !important;
-  color: var(--figma-text-primary, #F8FAFC) !important;
-  border-radius: var(--radius-md, 10px) !important;
-  padding: 0.55rem 0.95rem 0.55rem 2.4rem !important;
-  font-size: var(--font-size-sm, 0.8125rem) !important;
-  font-family: var(--font-sans) !important;
-  transition: border-color var(--tr-fast) !important;
+  width: 100%;
+  background: var(--figma-bg-surface, #1E293B);
+  border: 1px solid var(--figma-border, #1E293B);
+  color: var(--figma-text-primary, #F8FAFC);
+  border-radius: var(--radius-md, 10px);
+  padding: 0.55rem 0.95rem 0.55rem 2.4rem;
+  font-size: var(--font-size-sm, 0.8125rem);
+  font-family: var(--font-sans);
+  transition: border-color var(--tr-fast);
 }}
 
 .flt-select {{
-  padding-left: 0.95rem !important;
-  cursor: pointer !important;
-  min-width: 180px !important;
-  flex: 0 1 auto !important;
+  padding-left: 0.95rem;
+  cursor: pointer;
+  min-width: 180px;
+  flex: 0 1 auto;
 }}
 
 .flt-input:focus, .flt-select:focus {{
-  border-color: var(--figma-blue, #3B82F6) !important;
-  outline: none !important;
+  border-color: var(--figma-blue, #3B82F6);
+  outline: none;
 }}
 
 .toolbar-actions {{
-  display: flex !important;
-  align-items: center !important;
-  gap: 0.5rem !important;
-  flex-wrap: wrap !important;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
 }}
 
 /* ==========================================================================
    BADGES DE STATUS LEI 14.133 (WCAG 2.2 AA CONTRASTE >= 4.5:1)
    ========================================================================== */
 .badge-fase {{
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 0.35rem !important;
-  font-size: 0.7rem !important;
-  font-weight: 700 !important;
-  padding: 0.25rem 0.65rem !important;
-  border-radius: 999px !important;
-  white-space: nowrap !important;
-  line-height: 1 !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  white-space: nowrap;
+  line-height: 1;
 }}
 
 .fase-propostas {{ background: var(--figma-blue-bg, rgba(59,130,246,0.12)); color: #60A5FA; border: 1px solid var(--figma-blue-border, rgba(59,130,246,0.3)); }}
@@ -679,271 +735,271 @@ button[aria-busy="true"], .btn[aria-busy="true"] {{
 .fase-fracassado, .fase-revogado {{ background: var(--figma-rose-bg, rgba(239,68,68,0.12)); color: #F87171; border: 1px solid var(--figma-rose-border, rgba(239,68,68,0.3)); }}
 
 .badge-urgente {{
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 0.25rem !important;
-  font-size: 0.68rem !important;
-  font-weight: 800 !important;
-  padding: 0.2rem 0.5rem !important;
-  background: rgba(239, 68, 68, 0.18) !important;
-  color: #FCA5A5 !important;
-  border: 1px solid rgba(239, 68, 68, 0.4) !important;
-  border-radius: 999px !important;
-  text-transform: uppercase !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 0.2rem 0.5rem;
+  background: rgba(239, 68, 68, 0.18);
+  color: #FCA5A5;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  border-radius: 999px;
+  text-transform: uppercase;
 }}
 
 .desagio-pill {{
-  font-family: var(--font-mono, monospace) !important;
-  font-weight: 700 !important;
-  font-size: 0.75rem !important;
-  color: var(--figma-emerald, #10B981) !important;
-  background: var(--figma-emerald-bg, rgba(16,185,129,0.14)) !important;
-  padding: 0.2rem 0.5rem !important;
-  border-radius: var(--radius-sm, 6px) !important;
-  display: inline-block !important;
+  font-family: var(--font-mono, monospace);
+  font-weight: 700;
+  font-size: 0.75rem;
+  color: var(--figma-emerald, #10B981);
+  background: var(--figma-emerald-bg, rgba(16,185,129,0.14));
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius-sm, 6px);
+  display: inline-block;
 }}
 
 /* ==========================================================================
    TABELA DENSA (DESKTOP) - PADRÃO TUFTE & IBCS
    ========================================================================== */
 .table-container {{
-  background: var(--figma-bg-card, #111827) !important;
-  border: 1px solid var(--figma-border, #1E293B) !important;
-  border-radius: var(--radius-lg, 14px) !important;
-  box-shadow: var(--figma-shadow-card, 0 4px 16px rgba(0,0,0,0.35)) !important;
-  overflow: hidden !important;
-  margin-bottom: var(--space-5, 1.25rem) !important;
+  background: var(--figma-bg-card, #111827);
+  border: 1px solid var(--figma-border, #1E293B);
+  border-radius: var(--radius-lg, 14px);
+  box-shadow: var(--figma-shadow-card, 0 4px 16px rgba(0,0,0,0.35));
+  overflow: hidden;
+  margin-bottom: var(--space-5, 1.25rem);
 }}
 
 .table-responsive {{
-  overflow-x: auto !important;
-  max-width: 100% !important;
-  -webkit-overflow-scrolling: touch !important;
+  overflow-x: auto;
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
 }}
 
 table.pregoes-table {{
-  width: 100% !important;
-  border-collapse: collapse !important;
-  font-size: var(--font-size-sm, 0.8125rem) !important;
-  border: none !important;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm, 0.8125rem);
+  border: none;
 }}
 
 table.pregoes-table th, table.pregoes-table td {{
-  border-left: none !important;
-  border-right: none !important;
-  border-top: none !important;
-  border-bottom: 1px solid var(--figma-border, #1E293B) !important;
-  padding: 0.55rem 0.55rem !important;
-  vertical-align: middle !important;
+  border-left: none;
+  border-right: none;
+  border-top: none;
+  border-bottom: 1px solid var(--figma-border, #1E293B);
+  padding: 0.55rem 0.55rem;
+  vertical-align: middle;
 }}
 
 table.pregoes-table thead th {{
-  position: sticky !important;
-  top: 0 !important;
-  z-index: 10 !important;
-  background: var(--figma-bg-card, #111827) !important;
-  color: var(--figma-text-secondary, #94A3B8) !important;
-  font-weight: 700 !important;
-  font-size: var(--font-size-xs, 0.72rem) !important;
-  text-transform: uppercase !important;
-  letter-spacing: 0.03em !important;
-  white-space: normal !important;
-  line-height: 1.2 !important;
-  border-bottom: 1px solid var(--figma-border-strong, rgba(255,255,255,0.16)) !important;
-  user-select: none !important;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--figma-bg-card, #111827);
+  color: var(--figma-text-secondary, #94A3B8);
+  font-weight: 700;
+  font-size: var(--font-size-xs, 0.72rem);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: normal;
+  line-height: 1.2;
+  border-bottom: 1px solid var(--figma-border-strong, rgba(255,255,255,0.16));
+  user-select: none;
 }}
 
 @media (max-width: 1320px) {{
   table.pregoes-table {{
-    font-size: 0.74rem !important;
+    font-size: 0.74rem;
   }}
   table.pregoes-table th, table.pregoes-table td {{
-    padding: 0.45rem 0.36rem !important;
+    padding: 0.45rem 0.36rem;
   }}
   table.pregoes-table thead th {{
-    font-size: 0.67rem !important;
+    font-size: 0.67rem;
   }}
   .objeto-clamp {{
-    max-width: 240px !important;
+    max-width: 240px;
   }}
 }}
 
 @media (max-width: 1120px) {{
   table.pregoes-table {{
-    font-size: 0.7rem !important;
+    font-size: 0.7rem;
   }}
   table.pregoes-table th, table.pregoes-table td {{
-    padding: 0.38rem 0.24rem !important;
+    padding: 0.38rem 0.24rem;
   }}
   table.pregoes-table thead th {{
-    font-size: 0.64rem !important;
+    font-size: 0.64rem;
   }}
   .badge-fase {{
-    font-size: 0.64rem !important;
-    padding: 0.2rem 0.45rem !important;
-    white-space: normal !important;
-    text-align: center !important;
-    line-height: 1.15 !important;
+    font-size: 0.64rem;
+    padding: 0.2rem 0.45rem;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.15;
   }}
   .objeto-clamp {{
-    max-width: 170px !important;
+    max-width: 170px;
   }}
 }}
 
 table.pregoes-table tbody tr.cel-row {{
-  cursor: pointer !important;
-  transition: background-color var(--tr-fast) !important;
+  cursor: pointer;
+  transition: background-color var(--tr-fast);
 }}
 
 table.pregoes-table tbody tr.cel-row:hover {{
-  background: var(--figma-bg-card-hover, #172236) !important;
+  background: var(--figma-bg-card-hover, #172236);
 }}
 
 table.pregoes-table tbody tr:nth-child(even) {{
-  background: var(--figma-bg-row-alt, #151D2C) !important;
+  background: var(--figma-bg-row-alt, #151D2C);
 }}
 
 table.pregoes-table td.num {{
-  text-align: right !important;
-  font-variant-numeric: tabular-nums !important;
-  font-family: var(--font-mono, monospace) !important;
-  font-weight: 600 !important;
-  color: var(--figma-text-num, #F1F5F9) !important;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono, monospace);
+  font-weight: 600;
+  color: var(--figma-text-num, #F1F5F9);
 }}
 
 .objeto-clamp {{
-  max-width: 340px !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  display: -webkit-box !important;
-  -webkit-line-clamp: 2 !important;
-  -webkit-box-orient: vertical !important;
-  line-height: 1.3 !important;
-  color: var(--figma-text-secondary, #94A3B8) !important;
+  max-width: 340px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.3;
+  color: var(--figma-text-secondary, #94A3B8);
 }}
 
 /* ==========================================================================
    CARDS INTELIGENTES (VISÃO MOBILE <= 768px)
    ========================================================================== */
 .mobile-cards-grid {{
-  display: none !important;
-  grid-template-columns: 1fr !important;
-  gap: 0.85rem !important;
+  display: none;
+  grid-template-columns: 1fr;
+  gap: 0.85rem;
 }}
 
 .pregao-card {{
-  background: var(--figma-bg-card, #111827) !important;
-  border: 1px solid var(--figma-border, #1E293B) !important;
-  border-radius: var(--radius-lg, 14px) !important;
-  padding: 1rem !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 0.65rem !important;
-  cursor: pointer !important;
-  box-shadow: var(--figma-shadow-card, 0 4px 16px rgba(0,0,0,0.35)) !important;
+  background: var(--figma-bg-card, #111827);
+  border: 1px solid var(--figma-border, #1E293B);
+  border-radius: var(--radius-lg, 14px);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  cursor: pointer;
+  box-shadow: var(--figma-shadow-card, 0 4px 16px rgba(0,0,0,0.35));
 }}
 
 .pregao-card:hover, .pregao-card:active {{
-  border-color: var(--figma-blue, #3B82F6) !important;
+  border-color: var(--figma-blue, #3B82F6);
 }}
 
 .card-top {{
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 0.5rem !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
 }}
 
 .card-title {{
-  font-size: 1.05rem !important;
-  font-weight: 800 !important;
-  color: var(--figma-text-primary, #F8FAFC) !important;
-  font-family: var(--font-mono, monospace) !important;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--figma-text-primary, #F8FAFC);
+  font-family: var(--font-mono, monospace);
 }}
 
 .card-body {{
-  font-size: var(--font-size-sm, 0.8125rem) !important;
-  color: var(--figma-text-secondary, #94A3B8) !important;
-  line-height: 1.35 !important;
+  font-size: var(--font-size-sm, 0.8125rem);
+  color: var(--figma-text-secondary, #94A3B8);
+  line-height: 1.35;
 }}
 
 .card-values {{
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  background: var(--figma-bg-surface, #1E293B) !important;
-  border-radius: var(--radius-md, 10px) !important;
-  padding: 0.5rem 0.75rem !important;
-  margin-top: 0.25rem !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--figma-bg-surface, #1E293B);
+  border-radius: var(--radius-md, 10px);
+  padding: 0.5rem 0.75rem;
+  margin-top: 0.25rem;
 }}
 
 .card-bottom {{
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  border-top: 1px solid var(--figma-border, #1E293B) !important;
-  padding-top: 0.5rem !important;
-  font-size: 0.75rem !important;
-  color: var(--figma-text-tertiary, #64748B) !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--figma-border, #1E293B);
+  padding-top: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--figma-text-tertiary, #64748B);
 }}
 
 /* ==========================================================================
    MODAL DE ITENS E LOTES (BOTTOM SHEET NO MOBILE)
    ========================================================================== */
 .modal-overlay {{
-  position: fixed !important;
-  inset: 0 !important;
-  z-index: 100 !important;
-  background: rgba(0, 0, 0, 0.72) !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  padding: 1.5rem !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
-  transition: opacity var(--tr-smooth, 250ms) !important;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(0, 0, 0, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--tr-smooth, 250ms);
 }}
 
 .modal-overlay.open {{
-  opacity: 1 !important;
-  pointer-events: auto !important;
+  opacity: 1;
+  pointer-events: auto;
 }}
 
 .modal-panel {{
-  background: var(--figma-bg-card, #111827) !important;
-  border: 1px solid var(--figma-border, #1E293B) !important;
-  border-radius: var(--radius-xl, 20px) !important;
-  box-shadow: var(--figma-shadow-modal, 0 24px 70px rgba(0,0,0,0.75)) !important;
-  max-width: 900px !important;
-  width: 100% !important;
-  max-height: 88vh !important;
-  display: flex !important;
-  flex-direction: column !important;
-  overflow: hidden !important;
-  position: relative !important;
+  background: var(--figma-bg-card, #111827);
+  border: 1px solid var(--figma-border, #1E293B);
+  border-radius: var(--radius-xl, 20px);
+  box-shadow: var(--figma-shadow-modal, 0 24px 70px rgba(0,0,0,0.75));
+  max-width: 900px;
+  width: 100%;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
 }}
 
 .modal-header {{
-  padding: 1.25rem 1.5rem !important;
-  border-bottom: 1px solid var(--figma-border, #1E293B) !important;
-  display: flex !important;
-  align-items: flex-start !important;
-  justify-content: space-between !important;
-  gap: 1rem !important;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid var(--figma-border, #1E293B);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
 }}
 
 .modal-body {{
-  padding: 1.25rem 1.5rem !important;
-  overflow-y: auto !important;
-  -webkit-overflow-scrolling: touch !important;
+  padding: 1.25rem 1.5rem;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }}
 
 .modal-footer {{
-  padding: 0.85rem 1.5rem !important;
-  border-top: 1px solid var(--figma-border, #1E293B) !important;
-  display: flex !important;
-  justify-content: flex-end !important;
-  gap: 0.5rem !important;
+  padding: 0.85rem 1.5rem;
+  border-top: 1px solid var(--figma-border, #1E293B);
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
 }}
 
 /* ==========================================================================
@@ -951,61 +1007,61 @@ table.pregoes-table td.num {{
    ========================================================================== */
 @media (min-width: 1025px) {{
   .topbar, .topbar-actions, .toolbar-actions {{
-    flex-wrap: nowrap !important;
+    flex-wrap: nowrap;
   }}
   .topbar-actions {{
-    flex-shrink: 0 !important;
+    flex-shrink: 0;
   }}
 }}
 .tabs, .nav, .toptabs, .omds-nav {{
-  scrollbar-width: none !important;
-  -ms-overflow-style: none !important;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }}
 .tabs::-webkit-scrollbar, .nav::-webkit-scrollbar, .toptabs::-webkit-scrollbar, .omds-nav::-webkit-scrollbar {{
-  display: none !important;
+  display: none;
 }}
 @media (max-width: 1024px) {{
   .kpis-grid {{
-    grid-template-columns: repeat(2, 1fr) !important;
+    grid-template-columns: repeat(2, 1fr);
   }}
 }}
 
 @media (max-width: 980px) {{
   /* Oculta tabela desktop e revela cards inteligentes em tablets/mobile para evitar rolagem horizontal */
   .table-container {{
-    display: none !important;
+    display: none;
   }}
   .mobile-cards-grid {{
-    display: grid !important;
+    display: grid;
   }}
 }}
 
 @media (max-width: 768px) {{
   /* Touch target mínimo 48px em mobile */
   button, .btn, .btn-primary, .btn-secondary, .btn-ghost, .flt-select, .flt-input {{
-    min-height: 48px !important;
+    min-height: 48px;
   }}
 
   .topbar {{
-    flex-direction: column !important;
-    align-items: stretch !important;
+    flex-direction: column;
+    align-items: stretch;
   }}
 
   .kpis-grid {{
-    grid-template-columns: 1fr !important;
+    grid-template-columns: 1fr;
   }}
 
   /* Modal em formato Bottom Sheet no Mobile */
   .modal-overlay {{
-    align-items: flex-end !important;
-    padding: 0 !important;
+    align-items: flex-end;
+    padding: 0;
   }}
   .modal-panel {{
-    max-width: 100% !important;
-    max-height: 92vh !important;
-    border-radius: 20px 20px 0 0 !important;
-    border-bottom: none !important;
-    animation: sheetSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    max-width: 100%;
+    max-height: 92vh;
+    border-radius: 20px 20px 0 0;
+    border-bottom: none;
+    animation: sheetSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
   }}
   @keyframes sheetSlideUp {{
     from {{ transform: translateY(100%); }}
@@ -1015,17 +1071,64 @@ table.pregoes-table td.num {{
 
 @media (max-width: 480px) {{
   .wrap, .app-container {{
-    padding: 0.5rem 0.65rem 2.5rem !important;
+    padding: 0.5rem 0.65rem 2.5rem;
   }}
   .toolbar-inputs {{
-    flex-direction: column !important;
+    flex-direction: column;
   }}
   .search-box, .flt-select {{
-    width: 100% !important;
+    width: 100%;
   }}
 }}
+/* Fase C: refinamentos ui/v1 (Petróleo e Mostarda, 16px iOS, sticky 1ª col, reduced-motion) */
+.topbar {{
+  background: var(--bcms-topo);
+  color: var(--bcms-topo-texto);
+  border: 1px solid var(--bcms-linha);
+  border-bottom: 3px solid var(--bcms-destaque);
+  --bcms-foco: var(--bcms-destaque);
+}}
+.topbar h1 {{ color: var(--bcms-topo-texto); }}
+.topbar .subtitle {{ color: var(--bcms-topo-texto-2); }}
+.topbar .bcms-tema-botao {{ color: var(--bcms-topo-texto); border-color: rgb(255 255 255 / 0.35); }}
+.btn-primary {{
+  background: var(--bcms-destaque);
+  color: var(--bcms-destaque-texto);
+  border-color: transparent;
+}}
+input, select, .search-box, .flt-select {{
+  font-size: 1rem;
+  min-height: 44px;
+}}
+.table-scroll, .pregoes-table-wrap {{
+  overflow-x: auto;
+}}
+.pregoes-table {{
+  border-collapse: separate;
+  border-spacing: 0;
+}}
+.pregoes-table th:first-child,
+.pregoes-table td:first-child {{
+  position: sticky;
+  inset-inline-start: 0;
+  background: var(--bcms-superficie);
+  box-shadow: 1px 0 0 var(--bcms-linha);
+  z-index: 1;
+}}
+.pregoes-table th:first-child {{
+  background: var(--bcms-superficie-2);
+  z-index: 3;
+}}
+@media (prefers-reduced-motion: reduce) {{
+  *, *::before, *::after {{
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+    scroll-behavior: auto;
+  }}
+}}
+
   </style>
-  <link rel="stylesheet" href="{ui_base}ponte/apelidos-onex.css">
   <script src="{ui_base}v1/bcms-tema.js" defer></script>
 </head>
 <body>
@@ -1058,8 +1161,15 @@ table.pregoes-table td.num {{
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
           <span>Imprimir A4</span>
         </button>
-        <button type="button" class="btn btn-ghost" id="btTheme" data-bcms-tema title="Alternar tema claro/escuro">
-          <span>◐ Tema</span>
+        <button class="bcms-tema-botao" type="button" id="btTheme" data-bcms-tema>
+          <span class="so-claro">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+            <span class="bcms-vh">Usar tema escuro</span>
+          </span>
+          <span class="so-escuro">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+            <span class="bcms-vh">Usar tema claro</span>
+          </span>
         </button>
       </div>
     </header>
@@ -1212,7 +1322,7 @@ table.pregoes-table td.num {{
       }}
     }}
 
-    // Tema gerenciado por ui/v1/bcms-tema.js + ui/ponte/bcms-ponte-legado.js
+    // Tema gerenciado nativamente por ui/v1/bcms-tema.js (Fase C)
     document.addEventListener('click', function(e) {{
       var a = e.target instanceof Element ? e.target.closest('a[data-leva-tema]') : null;
       if (a && window.BCMS_TEMA && window.BCMS_TEMA.comTema) a.href = window.BCMS_TEMA.comTema(a.getAttribute('href'));
@@ -1533,39 +1643,39 @@ def atualizar_index_html(pregoes_data, kpis, tokens_css):
    ENGENHARIA GOVTECH: CORREÇÃO DE BOTÕES, CONTROLES & 7 ESTADOS DE UI
    ========================================================================== */
 button, .btn, .omds, .tab, .chip-pos, .modal-x, .flt-select, .flt-input {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 0.5rem !important;
-  white-space: nowrap !important;
-  line-height: 1 !important;
-  transition: transform var(--tr-fast, 150ms), background-color var(--tr-fast), border-color var(--tr-fast), box-shadow var(--tr-fast), color var(--tr-fast) !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+  line-height: 1;
+  transition: transform var(--tr-fast, 150ms), background-color var(--tr-fast), border-color var(--tr-fast), box-shadow var(--tr-fast), color var(--tr-fast);
 }
 
 button:active, .btn:active {
-  transform: translateY(1px) !important;
+  transform: translateY(1px);
 }
 
 button:focus-visible, .btn:focus-visible, .tab:focus-visible, .omds:focus-visible {
-  outline: 2px solid var(--primary, #1C4A73) !important;
-  outline-offset: 2px !important;
-  box-shadow: 0 0 0 4px rgba(28, 74, 115, 0.2) !important;
+  outline: 2px solid var(--primary, #1C4A73);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(28, 74, 115, 0.2);
 }
 
 button:disabled, .btn:disabled {
-  opacity: 0.5 !important;
-  cursor: not-allowed !important;
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 button[aria-busy="true"], .btn[aria-busy="true"] {
-  cursor: wait !important;
-  opacity: 0.75 !important;
+  cursor: wait;
+  opacity: 0.75;
 }
 
 @media (max-width: 768px) {
   button, .btn, .tab, .omds {
-    min-height: 48px !important;
-    padding: 0.65rem 1rem !important;
+    min-height: 48px;
+    padding: 0.65rem 1rem;
   }
 }
 """

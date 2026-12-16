@@ -2,10 +2,9 @@
 <html lang="pt-BR" data-modo="baaplog" style="--unit-accent:#ef4444;--unit-accent-rgb:239, 68, 68">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <script>try{var t=new URLSearchParams(location.search).get("tema")||localStorage.getItem("bcms.tema");if(t==="light"||t==="dark")document.querySelector('meta[name="color-scheme"]').content=t}catch(e){}</script>
-<script src="ui/ponte/bcms-ponte-legado.js"></script>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0f3d3e" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#081415" media="(prefers-color-scheme: dark)">
@@ -17,388 +16,234 @@
 <link rel="stylesheet" href="ui/v1/bcms-tokens.css">
 <link rel="stylesheet" href="ui/v1/bcms-base.css">
 <style>
-/* ==========================================================================
-   SICOF 3.0 DESIGN SYSTEM & TOKENS (WCAG 2.2 AAA + 60FPS GPU ACCELERATION)
-   ========================================================================== */
+/* BCMS · Base visual nativa ui/v1 (Petróleo e Mostarda) · Fase C */
 :root {
-  --motion-instant: 100ms;
-  --motion-snappy: 180ms;
-  --motion-base: 280ms;
-  --motion-slow: 450ms;
-  --motion-ease: cubic-bezier(0.16, 1.0, 0.3, 1.0);
-
-  /* Paleta Executiva Noturna (Default) */
-  --bg-deep: #070913;
-  --bg-surface: rgba(14, 21, 37, 0.72);
-  --bg-surface-hover: rgba(22, 33, 58, 0.85);
-  --bg-card: rgba(16, 24, 43, 0.65);
-  --bg-card-elevated: rgba(23, 34, 60, 0.75);
-
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --border-focus: var(--unit-accent, #38bdf8);
-
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --text-accent: var(--unit-accent, #38bdf8);
-  --text-emerald: #34d399;
-  --text-amber: #fbbf24;
-  --text-rose: #fb7185;
-
-  /* Identidade Visual Dinâmica por Unidade */
-  --unit-accent: #38bdf8;
-  --unit-accent-rgb: 56, 189, 248;
-  --unit-glow: rgba(var(--unit-accent-rgb), 0.25);
-  --unit-border: rgba(var(--unit-accent-rgb), 0.45);
-  --unit-bg-tint: rgba(var(--unit-accent-rgb), 0.08);
-
-  /* Status Tokens */
-  --success: #35c08f;
-  --success-fill: #10b981;
-  --warning: #fbbf24;
-  --warning-fill: #f59e0b;
-  --danger: #fb7185;
-  --danger-fill: #ef4444;
-
-  --glass-blur: blur(16px);
-  --glass-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.5), 0 4px 12px -2px rgba(0, 0, 0, 0.3);
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
-  --r: 16px;
-  --r-sm: 10px;
+  --detalhe: var(--unit-accent, var(--bcms-pri));
+  --roxo: light-dark(#5b3ea6, #b79eff);
+  --roxo-bg: light-dark(#f1ecfc, #231a3d);
+  --roxo-borda: light-dark(#c7b8f0, #6f52c7);
 }
-
-/* ==========================================================================
-   TEMA BRANCO / ALTO CONTRASTE (WCAG 2.2 AAA & EXECUTIVE LIGHT)
-   ========================================================================== */
-html[data-theme="light"] {
-  --bg-deep: #f1f5f9;
-  --bg-surface: #ffffff;
-  --bg-surface-hover: #f8fafc;
-  --bg-card: #ffffff;
-  --bg-card-elevated: #ffffff;
-
-  --border-subtle: #cbd5e1;
-  --border-strong: #94a3b8;
-  --border-focus: var(--unit-accent, #0284c7);
-
-  --text-primary: #0f172a;
-  --text-secondary: #334155;
-  --text-muted: #475569;
-  --text-accent: var(--unit-accent, #0284c7);
-  --text-emerald: #047857;
-  --text-amber: #b45309;
-  --text-rose: #be123c;
-
-  --unit-glow: rgba(var(--unit-accent-rgb), 0.18);
-  --unit-border: rgba(var(--unit-accent-rgb), 0.55);
-  --unit-bg-tint: rgba(var(--unit-accent-rgb), 0.05);
-
-  --success: #047857;
-  --success-fill: #059669;
-  --warning: #b45309;
-  --warning-fill: #d97706;
-  --danger: #be123c;
-  --danger-fill: #dc2626;
-
-  --glass-blur: blur(0px);
-  --glass-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
-  background-color: #f1f5f9;
-  color: #0f172a;
-}
-
-*, *::before, *::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+html[data-modo="bcms"] {
+  --detalhe: var(--bcms-pri);
 }
 
 html {
-  font-family: var(--font-sans);
-  font-size: clamp(13px, 12.2px + 0.12vw, 14.5px);
-  background-color: var(--bg-deep);
-  color: var(--text-primary);
   scroll-behavior: smooth;
-  -webkit-font-smoothing: antialiased;
 }
-
-body {
-  min-height: 100vh;
-  position: relative;
-  overflow-x: hidden;
-  line-height: 1.5;
-  background-color: var(--bg-deep);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-/* Modo BCMS exclusivo: paleta pura ui/v1 Petróleo e Mostarda */
-html[data-modo="bcms"] {
-  --unit-accent: var(--bcms-pri);
-  --unit-accent-rgb: 15, 61, 62;
-  --unit-glow: transparent;
-  --unit-border: var(--bcms-pri);
-  --unit-bg-tint: var(--bcms-pri-suave);
-}
-
-/* Barra de Leitura Superior com Scroll Progress */
-.reading-bar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 3.5px;
-  background: linear-gradient(90deg, var(--unit-accent), #10b981, #6366f1);
-  transform-origin: 0% 50%;
-  z-index: 9999;
-  animation: scrollProgress linear;
-  animation-timeline: scroll(root block);
-}
-@keyframes scrollProgress {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
+  html { scroll-behavior: auto; }
 }
 
 .app-container {
-  max-width: min(97vw, 1800px);
+  max-width: min(98vw, 1760px);
   margin: 0 auto;
-  padding: 0.9rem 1.25rem 3.5rem 1.25rem;
-  position: relative;
-  z-index: 1;
+  padding: var(--bcms-e-4) var(--bcms-e-4) var(--bcms-e-8);
 }
 
-/* ==========================================================================
-   HEADER EXECUTIVO COMPACTO
-   ========================================================================== */
+/* ---------- Cabeçalho Institucional (Petróleo ui/v1) ---------- */
 .executive-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  padding: 0.75rem 1.25rem;
-  background: var(--bg-surface);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--border-subtle);
-  border-radius: 14px;
-  box-shadow: var(--glass-shadow);
-  margin-bottom: 1rem;
+  gap: var(--bcms-e-3);
+  padding: var(--bcms-e-4) var(--bcms-e-5);
+  background: var(--bcms-topo);
+  color: var(--bcms-topo-texto);
+  border-radius: var(--bcms-raio);
+  border-top: 4px solid var(--bcms-destaque);
+  box-shadow: var(--bcms-sombra-1);
+  margin-bottom: var(--bcms-e-4);
+}
+html[data-modo="baaplog"] .executive-header {
+  border-top-color: var(--detalhe);
 }
 .header-branding {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--bcms-e-3);
+  min-width: 0;
 }
 .brand-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
-  background: linear-gradient(135deg, rgba(var(--unit-accent-rgb), 0.25), rgba(16, 185, 129, 0.15));
-  border: 1px solid var(--unit-border);
-  border-radius: 10px;
-  color: var(--text-accent);
-  font-weight: 800;
-  font-size: 1rem;
-  box-shadow: 0 0 16px var(--unit-glow);
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: var(--bcms-raio-sm);
+  background: rgb(255 255 255 / 0.1);
+  border: 1px solid rgb(255 255 255 / 0.2);
+  padding: 4px;
+}
+.brand-badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.brand-title {
+  min-width: 0;
 }
 .brand-title h1 {
-  font-size: 1.15rem;
-  font-weight: 800;
+  font-size: var(--bcms-t-xl);
+  font-weight: 700;
   letter-spacing: -0.02em;
-  color: var(--text-primary);
+  color: var(--bcms-topo-texto);
 }
 .brand-title p {
-  font-size: 0.78rem;
-  color: var(--text-muted);
+  font-size: var(--bcms-t-xs);
+  color: var(--bcms-topo-texto-2);
+  margin-top: 2px;
 }
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--bcms-e-2);
   flex-wrap: wrap;
 }
 .chip-pos {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border-subtle);
-  border-radius: 999px;
-  padding: 0.35rem 0.85rem;
-  font-size: 0.78rem;
-  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 var(--bcms-e-3);
+  border-radius: var(--bcms-raio-pilula);
+  background: rgb(255 255 255 / 0.12);
+  border: 1px solid rgb(255 255 255 / 0.22);
+  font-size: var(--bcms-t-xs);
+  color: var(--bcms-topo-texto);
 }
 .chip-pos b {
-  color: var(--text-primary);
-  font-family: var(--font-mono);
+  font-family: var(--bcms-mono);
+  font-variant-numeric: tabular-nums;
 }
+
+/* Botões */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.45rem;
-  padding: 0.52rem 0.95rem;
-  border-radius: var(--r-sm);
-  font-size: 0.82rem;
+  gap: var(--bcms-e-2);
+  min-height: 44px;
+  padding: 0 var(--bcms-e-4);
+  border-radius: var(--bcms-raio-sm);
+  border: 1px solid var(--bcms-linha);
+  background: var(--bcms-superficie);
+  color: var(--bcms-texto);
+  font-family: var(--bcms-fonte);
+  font-size: var(--bcms-t-sm);
   font-weight: 600;
   cursor: pointer;
   text-decoration: none;
-  transition: all var(--motion-snappy) var(--motion-ease);
-  line-height: 1;
+  line-height: 1.2;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .btn { transition: background-color var(--bcms-rapido) ease-out, border-color var(--bcms-rapido) ease-out, scale var(--bcms-rapido) ease-out; }
+}
+.btn:hover {
+  border-color: var(--bcms-pri);
+  background: var(--bcms-superficie-2);
+  text-decoration: none;
+}
+.btn:active { scale: 0.98; }
 .btn-secondary {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
+  background: var(--bcms-superficie);
+  color: var(--bcms-texto);
+  border-color: var(--bcms-linha);
 }
-.btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--text-primary);
-  border-color: rgba(255, 255, 255, 0.2);
+.executive-header .btn-secondary {
+  background: rgb(255 255 255 / 0.12);
+  color: var(--bcms-topo-texto);
+  border-color: rgb(255 255 255 / 0.28);
 }
-.btn-theme-toggle {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06));
-  border: 1.5px solid rgba(255, 255, 255, 0.35);
-  color: #ffffff;
+.executive-header .btn-secondary:hover {
+  background: rgb(255 255 255 / 0.2);
+  border-color: var(--bcms-destaque);
 }
-.btn-theme-toggle:hover {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.12));
-  border-color: var(--unit-accent);
-  box-shadow: 0 0 16px var(--unit-glow);
-  transform: translateY(-2px);
-}
-html[data-theme="light"] .btn-theme-toggle {
-  background: #0f172a !important;
-  color: #ffffff !important;
-  border: 1.5px solid #0f172a !important;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2) !important;
-}
-html[data-theme="light"] .btn-secondary {
-  background: #f8fafc;
-  color: #0f172a;
-  border-color: #cbd5e1;
-}
-html[data-theme="light"] .btn-secondary:hover {
-  background: #e2e8f0;
-  color: #0f172a;
-  border-color: #94a3b8;
+.btn-sm {
+  min-height: 36px;
+  padding: 0 var(--bcms-e-3);
+  font-size: var(--bcms-t-xs);
 }
 
-/* ==========================================================================
-   VITRINE HERÁLDICA DE OMDS & BANNER DA UNIDADE ATIVA
-   ========================================================================== */
+/* ---------- Vitrine de OMDS (Ba Ap Log) & Banner Ativo ---------- */
 .omds-showcase-section {
-  margin-bottom: 1.25rem;
+  margin-bottom: var(--bcms-e-4);
 }
 .showcase-header {
-  margin-bottom: 0.65rem;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
+  margin-bottom: var(--bcms-e-3);
 }
 .showcase-header h2 {
-  font-size: 1.02rem;
+  font-size: var(--bcms-t-lg);
   font-weight: 700;
-  color: var(--text-primary);
-  letter-spacing: -0.01em;
+  color: var(--bcms-texto);
 }
 .showcase-header p {
-  font-size: 0.78rem;
-  color: var(--text-muted);
+  font-size: var(--bcms-t-sm);
+  color: var(--bcms-texto-2);
+  margin-top: 2px;
 }
 .logos-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 0.75rem;
-  margin-bottom: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--bcms-e-3);
+  margin-bottom: var(--bcms-e-4);
 }
 .logo-card {
   position: relative;
-  overflow: hidden;
-  background: var(--bg-card);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1.5px solid var(--border-subtle);
-  border-top: 3.5px solid var(--om-accent, var(--text-accent));
-  border-radius: 14px;
-  padding: 0.85rem 0.75rem;
+  background: var(--bcms-superficie);
+  border: 1px solid var(--bcms-linha);
+  border-top: 4px solid var(--om-accent, var(--bcms-pri));
+  border-radius: var(--bcms-raio);
+  padding: var(--bcms-e-3);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  cursor: pointer;
   text-decoration: none;
-  transition: transform var(--motion-base) var(--motion-ease),
-              border-color var(--motion-base) var(--motion-ease),
-              box-shadow var(--motion-base) var(--motion-ease),
-              background var(--motion-base) var(--motion-ease);
-  user-select: none;
+  color: var(--bcms-texto);
+  box-shadow: var(--bcms-sombra-1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .logo-card { transition: transform var(--bcms-rapido) var(--bcms-saida), border-color var(--bcms-rapido) ease-out; }
+  .logo-card:hover { transform: translateY(-2px); }
 }
 .logo-card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(var(--om-rgb, 56, 189, 248), 0.6);
-  box-shadow: 0 10px 26px -2px rgba(var(--om-rgb, 56, 189, 248), 0.35);
+  border-color: var(--om-accent, var(--bcms-pri));
+  text-decoration: none;
 }
 .logo-card.is-active {
-  background: linear-gradient(145deg, rgba(var(--om-rgb, 56, 189, 248), 0.18), rgba(15, 23, 42, 0.92));
-  border-color: var(--om-accent, var(--text-accent)) !important;
-  box-shadow: 0 0 28px -2px rgba(var(--om-rgb, 56, 189, 248), 0.5), inset 0 0 14px rgba(var(--om-rgb, 56, 189, 248), 0.18) !important;
-  transform: translateY(-2px);
+  background: var(--bcms-pri-suave);
+  border-color: var(--om-accent, var(--bcms-pri));
+  box-shadow: inset 0 0 0 1px var(--om-accent, var(--bcms-pri));
 }
-html[data-theme="light"] .logo-card.is-active {
-  background: linear-gradient(145deg, rgba(var(--om-rgb, 56, 189, 248), 0.14), #ffffff) !important;
-  box-shadow: 0 6px 20px -2px rgba(var(--om-rgb, 56, 189, 248), 0.28) !important;
-}
-.logo-card.is-active::after {
-  content: '';
-  position: absolute;
-  bottom: -2px;
-  left: 15%;
-  right: 15%;
-  height: 4px;
-  background: var(--om-accent, var(--text-accent));
-  border-radius: 999px;
-  box-shadow: 0 0 14px var(--om-accent, var(--text-accent));
-}
-.logo-card-off {
-  opacity: 0.5;
+.logo-card.omds-off {
+  opacity: 0.55;
   cursor: default;
 }
 .logo-img-wrap {
-  width: 56px;
-  height: 60px;
+  width: 48px;
+  height: 52px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 0.5rem;
-  transition: transform var(--motion-snappy) cubic-bezier(0.34, 1.56, 0.64, 1.0);
-}
-.logo-card:hover .logo-img-wrap {
-  transform: scale(1.08);
+  margin-bottom: var(--bcms-e-2);
 }
 .omds-crest-img {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
 }
 .logo-card-sigla {
-  font-size: 0.95rem;
-  font-weight: 800;
-  color: var(--text-primary);
-  margin-bottom: 0.2rem;
+  font-size: var(--bcms-t-sm);
+  font-weight: 700;
+  color: var(--bcms-texto);
 }
 .logo-card-nome {
-  font-size: 0.72rem;
-  color: var(--text-muted);
+  font-size: 0.75rem;
+  color: var(--bcms-texto-2);
   line-height: 1.3;
-  margin-bottom: 0.75rem;
+  margin: 2px 0 var(--bcms-e-2);
   min-height: 2.6em;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -406,490 +251,414 @@ html[data-theme="light"] .logo-card.is-active {
   overflow: hidden;
 }
 .logo-card-badge {
-  padding: 0.2rem 0.55rem;
-  border-radius: 6px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  font-family: var(--font-mono);
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--text-secondary);
+  padding: 3px 8px;
+  border-radius: var(--bcms-raio-sm);
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-family: var(--bcms-mono);
+  background: var(--bcms-superficie-2);
+  color: var(--bcms-texto);
+}
+.logo-card-badge.badge-emerald {
+  background: var(--bcms-ok-bg);
+  color: var(--bcms-ok);
+}
+.logo-card-badge.badge-amber {
+  background: var(--bcms-alerta-bg);
+  color: var(--bcms-alerta);
 }
 
-/* Banner de Destaque da Unidade Ativa */
+/* Banner de Resumo da Unidade Ativa */
 .unit-overview-banner {
-  background: linear-gradient(135deg, rgba(var(--unit-accent-rgb), 0.12), rgba(11, 17, 32, 0.92));
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1.5px solid var(--unit-border);
-  border-radius: 16px;
-  padding: 0.95rem 1.25rem;
+  background: var(--bcms-superficie);
+  border: 1px solid var(--bcms-linha);
+  border-left: 4px solid var(--detalhe);
+  border-radius: var(--bcms-raio);
+  padding: var(--bcms-e-4) var(--bcms-e-5);
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 1rem;
-  box-shadow: 0 8px 28px var(--unit-glow);
-}
-html[data-theme="light"] .unit-overview-banner {
-  background: linear-gradient(135deg, rgba(var(--unit-accent-rgb), 0.10), #ffffff);
-  box-shadow: 0 6px 20px var(--unit-glow);
+  gap: var(--bcms-e-4);
+  box-shadow: var(--bcms-sombra-1);
 }
 .unit-banner-left {
   display: flex;
   align-items: center;
-  gap: 0.95rem;
+  gap: var(--bcms-e-4);
   flex-wrap: wrap;
   min-width: 0;
   flex: 1;
 }
-.unit-banner-info {
-  min-width: 0;
-  word-break: break-word;
-}
 .unit-banner-logo-wrap {
-  width: 60px;
-  height: 66px;
+  width: 56px;
+  height: 60px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1.5px solid var(--unit-border);
-  box-shadow: 0 0 18px var(--unit-glow);
-  padding: 0.3rem;
+  border-radius: var(--bcms-raio-sm);
+  background: var(--bcms-superficie-2);
+  border: 1px solid var(--bcms-linha);
+  padding: 4px;
 }
 .unit-banner-logo-wrap img {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
+}
+.unit-banner-info {
+  min-width: 0;
+  word-break: break-word;
 }
 .unit-banner-info h2 {
-  font-size: 1.15rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
-  margin-bottom: 0.15rem;
+  font-size: var(--bcms-t-lg);
+  font-weight: 700;
+  color: var(--bcms-texto);
 }
 .unit-banner-info p {
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-  margin-bottom: 0.35rem;
+  font-size: var(--bcms-t-sm);
+  color: var(--bcms-texto-2);
+  margin: 2px 0 var(--bcms-e-2);
 }
 .unit-tags-row {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--bcms-e-2);
   flex-wrap: wrap;
 }
 .tag-pill {
-  font-size: 0.74rem;
+  font-size: var(--bcms-t-xs);
   font-weight: 600;
-  padding: 0.22rem 0.65rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
+  padding: 4px 10px;
+  border-radius: var(--bcms-raio-pilula);
+  background: var(--bcms-superficie-2);
+  border: 1px solid var(--bcms-linha);
+  color: var(--bcms-texto-2);
 }
 .tag-pill b {
-  color: var(--text-primary);
-  font-family: var(--font-mono);
+  color: var(--bcms-texto);
+  font-family: var(--bcms-mono);
 }
 
-/* ==========================================================================
-   NAVEGAÇÃO POR ABAS SICOF 3.0 (DRAG-TO-SCROLL & HORIZONTAL BAR)
-   ========================================================================== */
+/* ---------- Abas ---------- */
 .sicof-tabs-nav {
   display: flex;
-  gap: 0.35rem;
-  padding: 0.35rem;
-  background: var(--bg-surface);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--border-subtle);
-  border-radius: 14px;
-  margin-bottom: 1.15rem;
+  gap: var(--bcms-e-2);
+  padding: var(--bcms-e-2);
+  background: var(--bcms-superficie);
+  border: 1px solid var(--bcms-linha);
+  border-radius: var(--bcms-raio);
+  margin-bottom: var(--bcms-e-4);
   overflow-x: auto;
   scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
 }
 .sicof-tabs-nav::-webkit-scrollbar { display: none; }
 .sicof-tab-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.55rem 0.95rem;
-  border-radius: 10px;
+  gap: var(--bcms-e-2);
+  min-height: 44px;
+  padding: 0 var(--bcms-e-4);
+  border-radius: var(--bcms-raio-sm);
   background: transparent;
-  border: none;
-  color: var(--text-muted);
-  font-family: var(--font-sans);
-  font-size: 0.83rem;
-  font-weight: 700;
+  border: 1px solid transparent;
+  color: var(--bcms-texto-2);
+  font-family: var(--bcms-fonte);
+  font-size: var(--bcms-t-sm);
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: all var(--motion-snappy) var(--motion-ease);
 }
 .sicof-tab-btn:hover {
-  color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.05);
+  color: var(--bcms-texto);
+  background: var(--bcms-superficie-2);
 }
 .sicof-tab-btn[aria-selected="true"] {
-  background: var(--unit-accent);
-  color: #030712;
-  box-shadow: 0 4px 16px var(--unit-glow);
+  background: var(--bcms-destaque);
+  color: var(--bcms-destaque-texto);
+  font-weight: 700;
 }
-html[data-theme="light"] .sicof-tab-btn[aria-selected="true"] {
-  color: #ffffff;
-}
+.tab-content-panel[hidden] { display: none; }
 
-/* Painéis de Conteúdo das Abas */
-.tab-content-panel {
-  display: block;
-  animation: fadeInTab var(--motion-base) var(--motion-ease);
-}
-.tab-content-panel[hidden] {
-  display: none !important;
-}
-@keyframes fadeInTab {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-/* ==========================================================================
-   BENTO GRID HERO & CARDS DE KPIS
-   ========================================================================== */
+/* ---------- Bento Hero & KPIs ---------- */
 .bento-hero-grid {
   display: grid;
   grid-template-columns: 1.55fr 1fr 1fr;
-  grid-template-rows: auto auto;
-  gap: 0.85rem;
-  margin-bottom: 1.15rem;
+  gap: var(--bcms-e-3);
+  margin-bottom: var(--bcms-e-4);
 }
 @media (max-width: 1024px) {
-  .bento-hero-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-  .bento-card-main {
-    grid-column: 1 / -1;
-  }
+  .bento-hero-grid { grid-template-columns: 1fr 1fr; }
+  .bento-card-main { grid-column: 1 / -1; }
 }
 @media (max-width: 640px) {
-  .bento-hero-grid {
-    grid-template-columns: 1fr;
-  }
+  .bento-hero-grid { grid-template-columns: 1fr; }
 }
 .bento-card {
-  background: var(--bg-card);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1.5px solid var(--border-subtle);
-  border-radius: var(--r);
-  padding: 0.95rem 1.15rem;
-  box-shadow: var(--glass-shadow);
+  background: var(--bcms-superficie);
+  border: 1px solid var(--bcms-linha);
+  border-radius: var(--bcms-raio);
+  padding: var(--bcms-e-4) var(--bcms-e-5);
+  box-shadow: var(--bcms-sombra-1);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  position: relative;
-  overflow: hidden;
-  transition: transform var(--motion-base) var(--motion-ease),
-              border-color var(--motion-base) var(--motion-ease),
-              box-shadow var(--motion-base) var(--motion-ease);
-}
-.bento-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--border-strong);
-  box-shadow: 0 16px 36px -4px rgba(0, 0, 0, 0.4);
+  min-width: 0;
 }
 .bento-card-main {
   grid-row: span 2;
-  border-left: 4.5px solid var(--unit-accent);
-  background: linear-gradient(145deg, rgba(var(--unit-accent-rgb), 0.1), var(--bg-card));
+  border-left: 4px solid var(--detalhe);
 }
 .hero-label {
-  font-size: 0.8rem;
+  font-size: var(--bcms-t-xs);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-muted);
+  letter-spacing: 0.06em;
+  color: var(--bcms-texto-2);
   font-weight: 700;
-  margin-bottom: 0.25rem;
+  margin-bottom: var(--bcms-e-1);
 }
 .hero-big {
-  font-size: clamp(1.4rem, 2vw, 2.05rem);
-  font-weight: 800;
+  font-size: clamp(1.45rem, 1.15rem + 1.5vw, 2.25rem);
+  font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.15;
-  color: var(--text-primary);
-  font-family: var(--font-mono);
-  margin-bottom: 0.35rem;
+  color: var(--bcms-texto);
+  font-family: var(--bcms-mono);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: var(--bcms-e-2);
   overflow-wrap: anywhere;
-  word-break: break-word;
 }
 .hero-cap {
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-  line-height: 1.4;
-  margin-bottom: 0.95rem;
+  font-size: var(--bcms-t-sm);
+  color: var(--bcms-texto-2);
+  margin-bottom: var(--bcms-e-3);
 }
 .meter {
   display: flex;
   height: 12px;
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: 999px;
+  background: var(--bcms-superficie-2);
+  border-radius: var(--bcms-raio-pilula);
   overflow: hidden;
-  margin-bottom: 0.85rem;
+  margin-bottom: var(--bcms-e-3);
 }
-.mseg {
-  height: 100%;
-  transition: width var(--motion-slow) var(--motion-ease);
-}
-.mseg-vig { background: var(--success-fill); }
-.mseg-v30 { background: var(--warning-fill); }
+.mseg { height: 100%; }
+.mseg-vig { background: var(--bcms-ok); }
+.mseg-v30 { background: var(--bcms-alerta); }
 .mleg {
   list-style: none;
+  padding: 0;
+  margin: 0;
   display: flex;
-  gap: 1.25rem;
+  gap: var(--bcms-e-4);
   flex-wrap: wrap;
-  font-size: 0.82rem;
-  color: var(--text-secondary);
+  font-size: var(--bcms-t-sm);
+  color: var(--bcms-texto-2);
 }
-.mleg li {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-.mleg b {
-  color: var(--text-primary);
-  font-family: var(--font-mono);
-}
-.key {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  flex: none;
-}
-.key-vig { background: var(--success-fill); }
-.key-v30 { background: var(--warning-fill); }
+.mleg li { display: flex; align-items: center; gap: var(--bcms-e-2); }
+.mleg b { color: var(--bcms-texto); font-family: var(--bcms-mono); }
+.key { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.key-vig { background: var(--bcms-ok); }
+.key-v30 { background: var(--bcms-alerta); }
 
 .pills {
-  margin-top: 1rem;
+  margin-top: var(--bcms-e-3);
   display: none;
   align-items: center;
-  gap: 0.45rem;
+  gap: var(--bcms-e-2);
   flex-wrap: wrap;
 }
 .pills.on { display: flex; }
 .pill {
-  background: var(--unit-accent);
-  color: #030712;
-  border-radius: 999px;
-  padding: 0.22rem 0.75rem;
-  font-size: 0.74rem;
+  background: var(--bcms-destaque);
+  color: var(--bcms-destaque-texto);
+  border-radius: var(--bcms-raio-pilula);
+  padding: 3px 11px;
+  font-size: var(--bcms-t-xs);
   font-weight: 700;
 }
-html[data-theme="light"] .pill { color: #ffffff; }
-
-/* Bento KPI Mini Cards */
 .bento-kpi-lbl {
-  font-size: 0.75rem;
+  font-size: var(--bcms-t-xs);
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-muted);
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
+  letter-spacing: 0.04em;
+  color: var(--bcms-texto-2);
 }
 .bento-kpi-val {
   font-size: 1.4rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
-  font-family: var(--font-mono);
-  margin: 0.3rem 0 0.15rem 0;
+  font-weight: 700;
+  color: var(--bcms-texto);
+  font-family: var(--bcms-mono);
+  font-variant-numeric: tabular-nums;
+  margin: var(--bcms-e-1) 0;
 }
-.bento-kpi-val.warn { color: var(--warning); }
-.bento-kpi-val.bad { color: var(--danger); }
+.bento-kpi-val.warn { color: var(--bcms-alerta); }
+.bento-kpi-val.bad { color: var(--bcms-perigo); }
 .bento-kpi-hint {
-  font-size: 0.75rem;
-  color: var(--text-muted);
+  font-size: var(--bcms-t-xs);
+  color: var(--bcms-texto-2);
 }
 
-/* ==========================================================================
-   PAINÉIS DE GRÁFICOS ANALÍTICOS (BARRAS HORIZONTAIS, VENCENDO & EVOLUÇÃO)
-   ========================================================================== */
+/* ---------- Cards & Gráficos ---------- */
 .grid2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.85rem;
-  margin-bottom: 1.15rem;
+  gap: var(--bcms-e-4);
+  margin-bottom: var(--bcms-e-4);
 }
+.grid2 > * { min-width: 0; }
 @media (max-width: 900px) {
   .grid2 { grid-template-columns: 1fr; }
 }
 .card {
-  background: var(--bg-card);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1.5px solid var(--border-subtle);
-  border-radius: var(--r);
-  padding: 0.95rem 1.1rem;
-  box-shadow: var(--glass-shadow);
+  background: var(--bcms-superficie);
+  border: 1px solid var(--bcms-linha);
+  border-radius: var(--bcms-raio);
+  padding: var(--bcms-e-4) var(--bcms-e-5);
+  box-shadow: var(--bcms-sombra-1);
   min-width: 0;
 }
 .card h2 {
-  font-size: 1.02rem;
+  font-size: var(--bcms-t-lg);
   font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: 0.15rem;
+  color: var(--bcms-texto);
+  margin-bottom: 2px;
 }
 .card .cap {
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  margin-bottom: 0.85rem;
+  font-size: var(--bcms-t-xs);
+  color: var(--bcms-texto-2);
+  margin-bottom: var(--bcms-e-3);
 }
-
-/* Barras Horizontais com Pódio Top 3 */
 .brow {
   display: grid;
-  grid-template-columns: minmax(110px, 175px) 1fr 96px;
-  gap: 0.85rem;
+  grid-template-columns: minmax(105px, 175px) 1fr 94px;
+  gap: var(--bcms-e-3);
   align-items: center;
-  padding: 0.45rem 0.65rem;
-  margin: 0 -0.45rem;
-  border-radius: var(--r-sm);
+  padding: 6px 8px;
+  margin: 0 -8px;
+  border-radius: var(--bcms-raio-sm);
   cursor: pointer;
-  transition: background var(--motion-snappy) var(--motion-ease);
 }
-.brow:hover, .brow:focus-visible {
-  background: rgba(255, 255, 255, 0.05);
-}
+.brow:hover, .brow:focus-visible { background: var(--bcms-superficie-2); }
 .blabel {
-  font-size: 0.82rem;
-  color: var(--text-secondary);
+  font-size: var(--bcms-t-xs);
+  color: var(--bcms-texto);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 6px;
 }
 .rank-pos {
-  font-size: 0.68rem;
-  font-weight: 800;
-  padding: 0.1rem 0.38rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 1px 6px;
   border-radius: 4px;
-  line-height: 1.2;
+  background: var(--bcms-superficie-2);
+  color: var(--bcms-texto-2);
   flex: none;
 }
-.rank-1 { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
-.rank-2 { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
-.rank-3 { background: rgba(217, 119, 6, 0.18); color: #f59e0b; border: 1px solid rgba(217, 119, 6, 0.35); }
+.rank-1 { background: var(--bcms-alerta-bg); color: var(--bcms-alerta); }
+.rank-2 { background: var(--bcms-pri-suave); color: var(--bcms-pri); }
+.rank-3 { background: var(--bcms-superficie-2); color: var(--bcms-texto); }
 .btrack {
-  background: rgba(255, 255, 255, 0.06);
-  border-radius: 999px;
+  background: var(--bcms-superficie-2);
+  border-radius: var(--bcms-raio-pilula);
   height: 12px;
   overflow: hidden;
 }
 .bfill {
   height: 100%;
-  background: var(--unit-accent);
-  border-radius: 999px;
-  transition: width var(--motion-slow) var(--motion-ease);
+  background: var(--bcms-pri);
+  border-radius: var(--bcms-raio-pilula);
 }
-.bfill-top {
-  filter: brightness(1.15) saturate(1.2);
-  box-shadow: 0 0 10px var(--unit-glow);
-}
+.bfill-top { background: var(--bcms-pri); }
 .bval {
-  font-size: 0.78rem;
+  font-size: var(--bcms-t-xs);
   text-align: right;
-  color: var(--text-secondary);
-  font-family: var(--font-mono);
+  font-family: var(--bcms-mono);
+  font-variant-numeric: tabular-nums;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   line-height: 1.2;
 }
-.bval-num { font-weight: 700; color: var(--text-primary); }
-.bval-pct { font-size: 0.68rem; color: var(--text-muted); }
-.vazio {
-  color: var(--text-muted);
-  font-size: 0.85rem;
-  padding: 1.5rem 0;
-  text-align: center;
+.bval-num { font-weight: 700; color: var(--bcms-texto); }
+.bval-pct { font-size: 0.72rem; color: var(--bcms-texto-2); }
+.spark-leg {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--bcms-e-2);
+  font-size: var(--bcms-t-xs);
+  color: var(--bcms-texto-2);
+  margin-top: var(--bcms-e-2);
+  font-variant-numeric: tabular-nums;
 }
+.vazio, .muted {
+  color: var(--bcms-texto-2);
+  font-size: var(--bcms-t-sm);
+}
+.vazio { padding: var(--bcms-e-5) 0; text-align: center; }
 
-/* ==========================================================================
-   FILTROS MULTI-DIMENSIONAIS COM COMBOBOX PESQUISÁVEL
-   ========================================================================== */
+/* ---------- Filtros (16px: sem zoom no iOS) ---------- */
 .filtros {
-  background: var(--bg-card);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1.5px solid var(--border-subtle);
-  border-radius: var(--r);
-  padding: 0.9rem 1.1rem;
-  margin-bottom: 1.1rem;
-  box-shadow: var(--glass-shadow);
+  background: var(--bcms-superficie);
+  border: 1px solid var(--bcms-linha);
+  border-radius: var(--bcms-raio);
+  padding: var(--bcms-e-4) var(--bcms-e-5);
+  margin-bottom: var(--bcms-e-4);
+  box-shadow: var(--bcms-sombra-1);
 }
 .filtros-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
-  gap: 0.7rem;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--bcms-e-3);
 }
 .fl {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: var(--bcms-e-1);
   min-width: 0;
 }
 .fl > span {
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: var(--bcms-t-xs);
+  font-weight: 600;
+  color: var(--bcms-texto-2);
 }
-.fl select, #busca, .cb-in, #sagBusca {
+.fl select, #busca, .cb-in, #sagBusca, .m-items-busca {
   width: 100%;
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text-primary);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--r-sm);
-  padding: 0.55rem 0.75rem;
-  font-family: var(--font-sans);
-  font-size: 0.84rem;
-  transition: all var(--motion-snappy) var(--motion-ease);
+  min-height: 44px;
+  padding: 0 var(--bcms-e-3);
+  border: 1px solid var(--bcms-linha);
+  border-radius: var(--bcms-raio-sm);
+  background: var(--bcms-superficie);
+  color: var(--bcms-texto);
+  font: 400 1rem / 1.4 var(--bcms-fonte);
 }
-.fl select:focus, #busca:focus, .cb-in:focus, #sagBusca:focus {
-  outline: none;
-  border-color: var(--border-focus);
-  box-shadow: 0 0 12px var(--unit-glow);
+.fl select:hover, #busca:hover, .cb-in:hover, #sagBusca:hover {
+  border-color: var(--bcms-texto-2);
 }
 .cb { position: relative; }
-.cb-in { padding-right: 34px; text-overflow: ellipsis; }
+.cb-in { padding-right: 38px; text-overflow: ellipsis; }
 .cb-clear {
   position: absolute;
   right: 4px;
   top: 50%;
   transform: translateY(-50%);
-  width: 28px;
-  height: 28px;
-  border: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
   background: transparent;
-  color: var(--text-muted);
-  font-size: 16px;
+  color: var(--bcms-texto-2);
+  font-size: 1.2rem;
   cursor: pointer;
   border-radius: 50%;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
 }
-.cb-clear:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--text-primary);
-}
+.cb-clear:hover { background: var(--bcms-superficie-2); color: var(--bcms-texto); }
 .cb-list {
   position: absolute;
   z-index: 50;
@@ -901,1004 +670,433 @@ html[data-theme="light"] .pill { color: #ffffff; }
   list-style: none;
   max-height: 280px;
   overflow-y: auto;
-  background: var(--bg-surface);
-  backdrop-filter: blur(20px);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--r-sm);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  background: var(--bcms-superficie);
+  border: 1px solid var(--bcms-linha);
+  border-radius: var(--bcms-raio-sm);
+  box-shadow: var(--bcms-sombra-2);
 }
 .cb-opt {
-  padding: 0.45rem 0.65rem;
+  padding: 8px 10px;
   border-radius: 6px;
-  font-size: 0.8rem;
+  font-size: var(--bcms-t-sm);
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--text-secondary);
+  color: var(--bcms-texto);
 }
-.cb-opt:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text-primary);
-}
+.cb-opt:hover { background: var(--bcms-superficie-2); }
 .cb-opt[aria-selected="true"] {
-  background: var(--unit-bg-tint);
-  color: var(--unit-accent);
+  background: var(--bcms-pri-suave);
+  color: var(--bcms-pri);
   font-weight: 700;
 }
-.cb-vazio {
-  padding: 0.5rem;
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  text-align: center;
-}
+.cb-vazio { padding: 8px; font-size: var(--bcms-t-xs); color: var(--bcms-texto-2); text-align: center; }
 .frow2 {
   display: flex;
-  gap: 0.85rem;
+  gap: var(--bcms-e-3);
   flex-wrap: wrap;
   align-items: center;
-  margin-top: 0.85rem;
+  margin-top: var(--bcms-e-3);
 }
 #busca { flex: 1; min-width: 220px; }
 
-/* Segmented Switches */
+/* Segmented controls */
 .seg {
   display: inline-flex;
   flex-wrap: wrap;
   max-width: 100%;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border-subtle);
-  border-radius: 16px;
+  background: var(--bcms-superficie-2);
+  border: 1px solid var(--bcms-linha);
+  border-radius: var(--bcms-raio-sm);
   padding: 3px;
   gap: 2px;
 }
 .seg button {
+  min-height: 36px;
+  padding: 0 var(--bcms-e-3);
+  border: 0;
+  border-radius: 6px;
   background: transparent;
-  border: none;
-  border-radius: 999px;
-  padding: 0.35rem 0.8rem;
-  cursor: pointer;
-  font-family: var(--font-sans);
-  font-size: 0.76rem;
+  color: var(--bcms-texto-2);
+  font-family: var(--bcms-fonte);
+  font-size: var(--bcms-t-xs);
   font-weight: 600;
-  color: var(--text-secondary);
-  transition: all var(--motion-snappy) var(--motion-ease);
+  cursor: pointer;
 }
-.seg button:hover {
-  color: var(--text-primary);
-}
+.seg button:hover { color: var(--bcms-texto); }
 .seg button[aria-pressed="true"] {
-  background: var(--unit-accent);
-  color: #030712;
+  background: var(--bcms-destaque);
+  color: var(--bcms-destaque-texto);
   font-weight: 700;
-  box-shadow: 0 2px 8px var(--unit-glow);
-}
-html[data-theme="light"] .seg button[aria-pressed="true"] {
-  color: #ffffff;
 }
 
-/* ==========================================================================
-   TABELAS DE DADOS EXECUTIVAS (WCAG 2.2 AAA + AJUSTE FULL-WIDTH RESPONSIVO)
-   ========================================================================== */
+/* ---------- Tabelas Responsivas (1ª coluna fixa, sem esconder dados) ---------- */
 .tblwrap {
   overflow-x: auto;
   max-width: 100%;
-  -webkit-overflow-scrolling: touch;
-  border-radius: 12px;
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--bcms-linha);
+  border-radius: var(--bcms-raio);
+  background: var(--bcms-superficie);
 }
 table {
   width: 100%;
-  border-collapse: collapse;
-  font-size: 0.78rem;
-  text-align: left;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--bcms-t-xs);
+  text-align: start;
 }
 th, td {
-  padding: 0.48rem 0.42rem;
-  border-bottom: 1px solid var(--border-subtle);
-  vertical-align: middle;
+  padding: var(--bcms-e-2) var(--bcms-e-3);
+  border-bottom: 1px solid var(--bcms-linha);
+  vertical-align: top;
 }
 thead th {
   position: sticky;
   top: 0;
-  background: var(--bg-surface);
   z-index: 2;
-  color: var(--text-muted);
-  font-size: 0.69rem;
+  background: var(--bcms-superficie-2);
+  color: var(--bcms-texto-2);
+  font-size: 0.72rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  white-space: normal;
-  line-height: 1.2;
+  white-space: nowrap;
   cursor: pointer;
   user-select: none;
-  border-bottom: 1.5px solid var(--border-strong);
+  border-bottom: 1px solid var(--bcms-linha);
 }
-thead th:hover {
-  color: var(--text-primary);
-  background: var(--bg-surface-hover);
+thead th:hover { color: var(--bcms-texto); }
+.tblwrap table :is(th, td):first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  background: var(--bcms-superficie);
+  box-shadow: 1px 0 0 var(--bcms-linha);
+  z-index: 1;
 }
-tbody tr {
-  transition: background var(--motion-snappy) var(--motion-ease);
+.tblwrap table thead th:first-child {
+  background: var(--bcms-superficie-2);
+  z-index: 3;
 }
-tbody tr:hover {
-  background: rgba(255, 255, 255, 0.04);
-}
+tbody tr:hover > td { background: var(--bcms-superficie-2); }
 td.num, th.num {
-  text-align: right;
-  font-family: var(--font-mono);
+  text-align: end;
+  font-family: var(--bcms-mono);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-td.desc {
-  min-width: 120px;
-  max-width: 280px;
-  color: var(--text-secondary);
-  line-height: 1.3;
-  overflow-wrap: break-word;
-}
-td.forn {
-  min-width: 95px;
-  max-width: 170px;
-  white-space: normal;
-  line-height: 1.25;
-  overflow-wrap: break-word;
-  font-size: 0.74rem;
-  color: var(--text-secondary);
-}
-td.cat {
-  white-space: normal;
-  line-height: 1.25;
-  max-width: 120px;
-  overflow-wrap: break-word;
-  font-size: 0.74rem;
-  color: var(--text-muted);
-}
-td.nd {
-  white-space: nowrap;
-  font-size: 0.74rem;
-  font-family: var(--font-mono);
-  color: var(--text-muted);
-}
-.pl-obj {
-  overflow-wrap: break-word;
-  word-break: break-word;
-  line-height: 1.3;
-  color: var(--text-secondary);
-}
-#tb {
-  font-size: 0.76rem;
-}
-#tb th, #tb td {
-  padding: 0.44rem 0.32rem;
-}
-#tb td:nth-child(1),
-#tb td:nth-child(2),
-#tb td:nth-child(3),
-#tb td:nth-child(8),
-#tb td:nth-child(13) {
-  white-space: nowrap;
-}
-@media (max-width: 1380px) and (min-width: 900px) {
-  #tb {
-    font-size: 0.71rem;
-  }
-  #tb th, #tb td {
-    padding: 0.38rem 0.22rem;
-  }
-  #tb thead th {
-    font-size: 0.65rem;
-    letter-spacing: 0.015em;
-  }
-  #tb td.desc {
-    min-width: 105px;
-    max-width: 195px;
-  }
-  #tb td.cat {
-    max-width: 92px;
-    font-size: 0.69rem;
-  }
-  #tb td.forn {
-    min-width: 82px;
-    max-width: 128px;
-    font-size: 0.69rem;
-  }
-  #tb td.nd {
-    font-size: 0.69rem;
-  }
-  #tb .tag {
-    padding: 0.1rem 0.36rem;
-    font-size: 0.64rem;
-    gap: 0.2rem;
-  }
-  #tbSagGer th, #tbSagGer td,
-  #tbSagPart th, #tbSagPart td,
-  #tbSagCarona th, #tbSagCarona td,
-  #tbPlan th, #tbPlan td,
-  #tbRanking th, #tbRanking td {
-    padding: 0.4rem 0.28rem;
-    font-size: 0.73rem;
-  }
-}
-@media (max-width: 899px) {
-  #tb, #tbPlan, #tbSagGer, #tbSagPart, #tbSagCarona, #tbRanking {
-    display: block;
-  }
-  #tb thead, #tbPlan thead, #tbSagGer thead, #tbSagPart thead, #tbSagCarona thead, #tbRanking thead {
-    display: none;
-  }
-  #tb tbody, #tbPlan tbody, #tbSagGer tbody, #tbSagPart tbody, #tbSagCarona tbody, #tbRanking tbody {
-    display: flex;
-    flex-direction: column;
-    gap: 0.65rem;
-    padding: 0.5rem;
-  }
-  #tb tbody tr, #tbPlan tbody tr, #tbSagGer tbody tr, #tbSagPart tbody tr, #tbSagCarona tbody tr, #tbRanking tbody tr {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.45rem 0.65rem;
-    padding: 0.75rem;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-subtle);
-    border-radius: 10px;
-  }
-  #tb tbody td, #tbPlan tbody td, #tbSagGer tbody td, #tbSagPart tbody td, #tbSagCarona tbody td, #tbRanking tbody td {
-    border: none;
-    padding: 0;
-    text-align: left !important;
-    white-space: normal !important;
-    max-width: none !important;
-    min-width: 0 !important;
-    overflow-wrap: anywhere;
-  }
-  #tb tbody td::before, #tbPlan tbody td::before, #tbSagGer tbody td::before, #tbSagPart tbody td::before, #tbSagCarona tbody td::before, #tbRanking tbody td::before {
-    display: block;
-    font-family: var(--font-sans);
-    font-size: 0.62rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--text-muted);
-    margin-bottom: 0.1rem;
-  }
-  #tb tbody td[colspan]::before, #tbPlan tbody td[colspan]::before,
-  #tbSagGer tbody td[colspan]::before, #tbSagPart tbody td[colspan]::before,
-  #tbSagCarona tbody td[colspan]::before,
-  #tbRanking tbody td[colspan]::before {
-    display: none;
-  }
-  #tb tbody td[colspan], #tbPlan tbody td[colspan],
-  #tbSagGer tbody td[colspan], #tbSagPart tbody td[colspan],
-  #tbSagCarona tbody td[colspan],
-  #tbRanking tbody td[colspan] {
-    grid-column: 1 / -1;
-    text-align: center !important;
-    padding: 0.5rem 0;
-  }
-  /* Itens (#tb) */
-  #tb tbody td:nth-child(4), #tb tbody td:nth-child(7) { grid-column: 1 / -1; }
-  #tb tbody td:nth-child(1)::before { content: "Pregão"; }
-  #tb tbody td:nth-child(2)::before { content: "Ger."; }
-  #tb tbody td:nth-child(3)::before { content: "Item"; }
-  #tb tbody td:nth-child(4)::before { content: "Descrição do Item"; }
-  #tb tbody td:nth-child(5)::before { content: "Categoria"; }
-  #tb tbody td:nth-child(6)::before { content: "ND sug."; }
-  #tb tbody td:nth-child(7)::before { content: "Fornecedor"; }
-  #tb tbody td:nth-child(8)::before { content: "Fim vig."; }
-  #tb tbody td:nth-child(9)::before { content: "Situação"; }
-  #tb tbody td:nth-child(10)::before { content: "Saldo"; }
-  #tb tbody td:nth-child(11)::before { content: "Vlr. unit."; }
-  #tb tbody td:nth-child(12)::before { content: "Valor total"; }
-  #tb tbody td:nth-child(13)::before { content: "Compras.gov"; }
-  /* Planejamento (#tbPlan) */
-  #tbPlan tbody td:nth-child(4), #tbPlan tbody td:nth-child(7) { grid-column: 1 / -1; }
-  #tbPlan tbody td:nth-child(1)::before { content: "Vencimento"; }
-  #tbPlan tbody td:nth-child(2)::before { content: "Pregão"; }
-  #tbPlan tbody td:nth-child(3)::before { content: "Ger."; }
-  #tbPlan tbody td:nth-child(4)::before { content: "Objeto"; }
-  #tbPlan tbody td:nth-child(5)::before { content: "Itens"; }
-  #tbPlan tbody td:nth-child(6)::before { content: "Capacidade"; }
-  #tbPlan tbody td:nth-child(7)::before { content: "Fornecedor(es)"; }
-  /* SAG Gerenciados (#tbSagGer) */
-  #tbSagGer tbody td:nth-child(2) { grid-column: 1 / -1; }
-  #tbSagGer tbody td:nth-child(1)::before { content: "Pregão"; }
-  #tbSagGer tbody td:nth-child(2)::before { content: "Objeto"; }
-  #tbSagGer tbody td:nth-child(3)::before { content: "Itens"; }
-  #tbSagGer tbody td:nth-child(4)::before { content: "Total Homologado"; }
-  #tbSagGer tbody td:nth-child(5)::before { content: "Vigência"; }
-  #tbSagGer tbody td:nth-child(6)::before { content: "Status"; }
-  #tbSagGer tbody td:nth-child(7)::before { content: "Copiar"; }
-  /* SAG Participados (#tbSagPart) */
-  #tbSagPart tbody td:nth-child(3) { grid-column: 1 / -1; }
-  #tbSagPart tbody td:nth-child(1)::before { content: "Pregão"; }
-  #tbSagPart tbody td:nth-child(2)::before { content: "Gerenciador"; }
-  #tbSagPart tbody td:nth-child(3)::before { content: "Objeto"; }
-  #tbSagPart tbody td:nth-child(4)::before { content: "Itens Cota"; }
-  #tbSagPart tbody td:nth-child(5)::before { content: "Cota OM"; }
-  #tbSagPart tbody td:nth-child(6)::before { content: "Vigência"; }
-  #tbSagPart tbody td:nth-child(7)::before { content: "Status"; }
-  #tbSagPart tbody td:nth-child(8)::before { content: "Copiar"; }
-  /* SAG Adesão / Carona (#tbSagCarona) */
-  #tbSagCarona tbody td:nth-child(3) { grid-column: 1 / -1; }
-  #tbSagCarona tbody td:nth-child(1)::before { content: "Pregão"; }
-  #tbSagCarona tbody td:nth-child(2)::before { content: "Gerenciador"; }
-  #tbSagCarona tbody td:nth-child(3)::before { content: "Objeto"; }
-  #tbSagCarona tbody td:nth-child(4)::before { content: "Itens aderidos / do pregão"; }
-  #tbSagCarona tbody td:nth-child(5)::before { content: "Homologado do pregão"; }
-  #tbSagCarona tbody td:nth-child(6)::before { content: "Homologado itens aderidos"; }
-  #tbSagCarona tbody td:nth-child(7)::before { content: "Disponível p/ adesão"; }
-  #tbSagCarona tbody td:nth-child(8)::before { content: "Solicitado"; }
-  #tbSagCarona tbody td:nth-child(9)::before { content: "Saldo do solicitado"; }
-  #tbSagCarona tbody td:nth-child(10)::before { content: "Vigência"; }
-  #tbSagCarona tbody td:nth-child(11)::before { content: "Status"; }
-  #tbSagCarona tbody td:nth-child(12)::before { content: "Copiar"; }
-  /* Ranqueamento (#tbRanking) */
-  #tbRanking tbody td:nth-child(2), #tbRanking tbody td:nth-child(9) { grid-column: 1 / -1; }
-  #tbRanking tbody td:nth-child(1)::before { content: "Pos."; }
-  #tbRanking tbody td:nth-child(2)::before { content: "Organização Militar"; }
-  #tbRanking tbody td:nth-child(3)::before { content: "UASG"; }
-  #tbRanking tbody td:nth-child(4)::before { content: "Capacidade Total"; }
-  #tbRanking tbody td:nth-child(5)::before { content: "Volume SAG"; }
-  #tbRanking tbody td:nth-child(6)::before { content: "Pregões"; }
-  #tbRanking tbody td:nth-child(7)::before { content: "Itens Saldo"; }
-  #tbRanking tbody td:nth-child(8)::before { content: "Vencendo ≤30d"; }
-  #tbRanking tbody td:nth-child(9)::before { content: "Ação"; }
-  /* Tabela Vencendo em 60d */
-  .grid2 table {
-    font-size: 0.72rem;
-  }
-  .grid2 table th, .grid2 table td {
-    padding: 0.35rem 0.25rem;
-  }
-}
-@media (min-width: 600px) and (max-width: 899px) {
-  #tb tbody tr, #tbPlan tbody tr, #tbSagGer tbody tr, #tbSagPart tbody tr, #tbSagCarona tbody tr, #tbRanking tbody tr {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-.tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  border-radius: 999px;
-  padding: 0.14rem 0.48rem;
-  font-size: 0.69rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.tag-vig { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
-.tag-v30 { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
-.tag-venc { background: rgba(239, 68, 68, 0.18); color: #fb7185; border: 1px solid rgba(239, 68, 68, 0.35); }
-.tag-semata, .tag-semdados { background: rgba(148, 163, 184, 0.15); color: #94a3b8; }
-html[data-theme="light"] .tag-vig { background: rgba(16, 185, 129, 0.12); color: #047857; border-color: rgba(5, 150, 105, 0.35); }
-html[data-theme="light"] .tag-v30 { background: rgba(245, 158, 11, 0.14); color: #92400e; border-color: rgba(217, 119, 6, 0.4); }
-html[data-theme="light"] .tag-venc { background: rgba(239, 68, 68, 0.12); color: #be123c; border-color: rgba(225, 29, 72, 0.35); }
-/* Nota sob o valor unitário em ata por maior desconto (−30% s/ R$ 1,00) */
-.vu-nota { display: block; font-size: 0.72rem; line-height: 1.2; color: var(--text-muted, #94a3b8); font-weight: 600; white-space: nowrap; }
-.vu-nota.vu-alerta { color: #fbbf24; }
-html[data-theme="light"] .vu-nota.vu-alerta { color: #b45309; }
-/* Adesão: pregão sem saldo para nova adesão (limite de 50% já pedido) */
-.tag-esgotado { background: rgba(239, 68, 68, 0.22); color: #fecaca; border: 1px solid rgba(239, 68, 68, 0.55); font-weight: 700; margin-left: 0.25rem; white-space: nowrap; }
-html[data-theme="light"] .tag-esgotado { background: rgba(220, 38, 38, 0.12); color: #991b1b; border-color: rgba(185, 28, 28, 0.45); }
-#tbSagCarona tbody tr.sag-esgotado > td { background: rgba(239, 68, 68, 0.14); color: #fecaca; }
-#tbSagCarona tbody tr.sag-esgotado > td:first-child { box-shadow: inset 4px 0 0 var(--danger-fill); }
-html[data-theme="light"] #tbSagCarona tbody tr.sag-esgotado > td { background: rgba(220, 38, 38, 0.08); color: #991b1b; }
-#tbSagCarona tbody tr.sag-esgotado:hover > td { background: rgba(239, 68, 68, 0.22); }
-html[data-theme="light"] .tag-semata, html[data-theme="light"] .tag-semdados { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
-
-.tbl-foot {
-  display: flex;
-  justify-content: center;
-  margin-top: 1rem;
-}
-
-/* ==========================================================================
-   ABA DE PLANEJAMENTO & BANDAS HORIZONTAIS
-   ========================================================================== */
-.pl-bandas {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.85rem;
-  margin-bottom: 1.25rem;
-}
-@media (max-width: 768px) {
-  .pl-bandas { grid-template-columns: repeat(2, 1fr); }
-}
-@media (max-width: 520px) {
-  .pl-bandas { grid-template-columns: 1fr; }
-}
-.pl-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  align-items: flex-start;
-  text-align: left;
-  background: var(--bg-card);
-  border: 1.5px solid var(--border-subtle);
-  border-left: 4.5px solid var(--bc, var(--text-muted));
-  border-radius: var(--r-sm);
-  padding: 0.85rem 1.1rem;
-  cursor: pointer;
-  transition: all var(--motion-snappy) var(--motion-ease);
-  width: 100%;
-}
-.pl-card:hover { background: rgba(255, 255, 255, 0.05); }
-.pl-card[aria-pressed="true"] {
-  box-shadow: 0 0 0 2px var(--bc, var(--unit-accent)), 0 4px 16px rgba(0, 0, 0, 0.3);
-}
-.pl-card.b-30 { --bc: var(--danger-fill); }
-.pl-card.b-90 { --bc: var(--warning-fill); }
-.pl-card.b-180 { --bc: #38bdf8; }
-.pl-card.b-max { --bc: var(--success-fill); }
-.pl-card-n {
-  font-size: 1.4rem;
-  font-weight: 800;
-  line-height: 1;
-  font-family: var(--font-mono);
-  color: var(--bc, var(--text-primary));
-}
-.pl-card-lb { font-size: 0.74rem; color: var(--text-muted); }
-.pl-card-cap { font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); font-family: var(--font-mono); }
-.pl-bandas.tem-sel .pl-card:not([aria-pressed="true"]) { opacity: 0.45; }
-.pl-dias { display: block; font-size: 0.7rem; font-weight: 700; margin-top: 1px; }
-.pl-dias.d-venc { color: var(--danger); }
-.pl-dias.d-30 { color: var(--warning); }
-.pl-dias.d-ok { color: var(--text-muted); }
-.pl-om { font-size: 0.74rem; font-weight: 700; color: var(--text-accent); }
-.pl-papel { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; margin-top: 1px; }
-.pl-papel.p-ger { color: var(--unit-accent); }
-.pl-papel.p-part { color: var(--text-muted); }
-.pl-papel.p-carona { color: var(--warning); }
-
-/* ==========================================================================
-   ABA DE PRESTAÇÃO DE CONTAS SAG
-   ========================================================================== */
-.sag-kpis {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.9rem;
-  margin-bottom: 1.25rem;
-}
-@media (max-width: 1100px) {
-  .sag-kpis { grid-template-columns: repeat(2, 1fr); }
-}
-@media (max-width: 600px) {
-  .sag-kpis { grid-template-columns: 1fr; }
-}
-.sag-kpi-card {
-  background: var(--bg-card);
-  border: 1.5px solid var(--border-subtle);
-  border-radius: var(--r-sm);
-  padding: 0.9rem 1.05rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  text-align: left;
-  cursor: pointer;
-  transition: all var(--motion-snappy) var(--motion-ease);
-}
-.sag-kpi-card.sag-kpi-tot { border-left: 4.5px solid var(--unit-accent); cursor: default; }
-.sag-kpi-card.sag-kpi-ger { border-left: 4.5px solid #8b5cf6; }
-.sag-kpi-card.sag-kpi-part { border-left: 4.5px solid #0ea5e9; }
-.sag-kpi-card.sag-kpi-carona { border-left: 4.5px solid #f59e0b; }
-.sag-kpi-card:hover { background: rgba(255, 255, 255, 0.05); }
-.sag-kpi-card[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--unit-accent); }
-.sag-kpi-val { font-size: 1.28rem; font-weight: 800; font-family: var(--font-mono); color: var(--text-primary); overflow-wrap: anywhere; }
-.sag-kpi-lb { font-size: 0.76rem; font-weight: 700; color: var(--text-muted); }
-.sag-kpi-sub { font-size: 0.72rem; color: var(--text-muted); }
-
-.sag-bloco {
-  background: var(--bg-card);
-  border: 1.5px solid var(--border-subtle);
-  border-radius: var(--r-sm);
-  padding: 0.95rem 1.1rem;
-  margin-bottom: 1rem;
-}
-.sag-bloco-hdr {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 1rem;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--border-subtle);
-}
-.sag-bloco-tit {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-.sag-bloco-tit h3 { font-size: 1.05rem; font-weight: 700; color: var(--text-primary); }
-.sag-bloco-total {
-  font-size: 0.85rem;
-  font-weight: 700;
-  font-family: var(--font-mono);
-  color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.05);
-  padding: 0.35rem 0.85rem;
-  border-radius: 8px;
-  border: 1px solid var(--border-subtle);
-}
-.sag-tag {
-  display: inline-block;
-  padding: 0.2rem 0.6rem;
-  border-radius: 6px;
-  font-size: 0.68rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.sag-tag-ger { background: rgba(139, 92, 246, 0.18); color: #c084fc; border: 1px solid rgba(139, 92, 246, 0.35); }
-.sag-tag-part { background: rgba(14, 165, 233, 0.18); color: #38bdf8; border: 1px solid rgba(14, 165, 233, 0.35); }
-.sag-tag-carona { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
-html[data-theme="light"] .sag-tag-ger { background: rgba(139, 92, 246, 0.12); color: #6d28d9; border-color: rgba(109, 40, 217, 0.35); }
-html[data-theme="light"] .sag-tag-part { background: rgba(14, 165, 233, 0.12); color: #0369a1; border-color: rgba(3, 105, 161, 0.35); }
-html[data-theme="light"] .sag-tag-carona { background: rgba(245, 158, 11, 0.14); color: #b45309; border-color: rgba(217, 119, 6, 0.4); }
+td.desc { min-width: 200px; max-width: 320px; color: var(--bcms-texto); }
+td.forn { min-width: 140px; max-width: 210px; color: var(--bcms-texto-2); }
+td.cat { min-width: 110px; color: var(--bcms-texto-2); }
+td.nd { white-space: nowrap; font-family: var(--bcms-mono); color: var(--bcms-texto-2); }
+.pl-obj { min-width: 180px; max-width: 320px; color: var(--bcms-texto); }
 
 #tb tbody tr[data-key],
 #tbPlan tbody tr[data-key],
 #tbSagGer tbody tr[data-key],
 #tbSagPart tbody tr[data-key],
 #tbSagCarona tbody tr[data-key],
-#tbVenc tr[data-key] {
+#tbVenc tr[data-key],
+#tbRanking tbody tr {
   cursor: pointer;
-}
-#tb tbody tr[data-key]:focus-visible,
-#tbPlan tbody tr[data-key]:focus-visible,
-#tbSagGer tbody tr[data-key]:focus-visible,
-#tbSagPart tbody tr[data-key]:focus-visible,
-#tbSagCarona tbody tr[data-key]:focus-visible,
-#tbVenc tr[data-key]:focus-visible {
-  outline: 2px solid var(--unit-accent);
-  outline-offset: -2px;
-}
-.btn-copiar-linha {
-  background: transparent;
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
-  padding: 0.25rem 0.55rem;
-  cursor: pointer;
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-  transition: all var(--motion-snappy);
-}
-.btn-copiar-linha:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--text-primary);
 }
 
-/* ==========================================================================
-   ABA DE RANQUEAMENTO DAS 6 OMDS
-   ========================================================================== */
-.ranking-leaderboard-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-  gap: 0.9rem;
-  margin-bottom: 1.25rem;
+/* Status badges (cor + símbolo + texto, AA nos dois modos) */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: var(--bcms-raio-pilula);
+  padding: 2px 9px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
 }
-.rank-item-card {
-  position: relative;
-  background: var(--bg-card);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1.5px solid var(--border-subtle);
-  border-radius: var(--r);
-  padding: 0.95rem 1.05rem;
+.tag-vig { background: var(--bcms-ok-bg); color: var(--bcms-ok); }
+.tag-v30 { background: var(--bcms-alerta-bg); color: var(--bcms-alerta); }
+.tag-venc { background: var(--bcms-perigo-bg); color: var(--bcms-perigo); }
+.tag-semata, .tag-semdados { background: var(--bcms-superficie-2); color: var(--bcms-texto-2); }
+.tag-esgotado {
+  background: var(--bcms-perigo-bg);
+  color: var(--bcms-perigo);
+  font-weight: 700;
+  margin-left: 4px;
+}
+.vu-nota { display: block; font-size: 0.72rem; color: var(--bcms-texto-2); font-weight: 600; white-space: nowrap; }
+.vu-nota.vu-alerta { color: var(--bcms-alerta); }
+#tbSagCarona tbody tr.sag-esgotado > td { background: var(--bcms-perigo-bg); }
+#tbSagCarona tbody tr.sag-esgotado > td:first-child { box-shadow: inset 4px 0 0 var(--bcms-perigo), 1px 0 0 var(--bcms-linha); }
+
+.tbl-foot { display: flex; justify-content: center; margin-top: var(--bcms-e-4); }
+
+/* ---------- Planejamento ---------- */
+.pl-bandas {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--bcms-e-3);
+  margin-bottom: var(--bcms-e-4);
+}
+@media (max-width: 768px) { .pl-bandas { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 480px) { .pl-bandas { grid-template-columns: 1fr; } }
+.pl-card {
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  gap: 4px;
+  align-items: flex-start;
+  text-align: left;
+  background: var(--bcms-superficie);
+  border: 1px solid var(--bcms-linha);
+  border-left: 4px solid var(--bc, var(--bcms-pri));
+  border-radius: var(--bcms-raio-sm);
+  padding: var(--bcms-e-3) var(--bcms-e-4);
   cursor: pointer;
-  min-width: 0;
-  overflow: hidden;
-  transition: all var(--motion-base) var(--motion-ease);
+  width: 100%;
+  color: var(--bcms-texto);
 }
-.rank-item-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--border-strong);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+.pl-card:hover { background: var(--bcms-superficie-2); }
+.pl-card[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--bc, var(--bcms-pri)); }
+.pl-card.b-30 { --bc: var(--bcms-perigo); }
+.pl-card.b-90 { --bc: var(--bcms-alerta); }
+.pl-card.b-180 { --bc: var(--bcms-pri); }
+.pl-card.b-max { --bc: var(--bcms-ok); }
+.pl-card-n { font-size: 1.45rem; font-weight: 700; line-height: 1; font-family: var(--bcms-mono); color: var(--bc, var(--bcms-texto)); }
+.pl-card-lb { font-size: var(--bcms-t-xs); color: var(--bcms-texto-2); }
+.pl-card-cap { font-size: var(--bcms-t-sm); font-weight: 700; color: var(--bcms-texto); font-family: var(--bcms-mono); }
+.pl-bandas.tem-sel .pl-card:not([aria-pressed="true"]) { opacity: 0.55; }
+.pl-dias { display: block; font-size: 0.72rem; font-weight: 700; margin-top: 2px; }
+.pl-dias.d-venc { color: var(--bcms-perigo); }
+.pl-dias.d-30 { color: var(--bcms-alerta); }
+.pl-dias.d-ok { color: var(--bcms-texto-2); }
+.pl-om { display: block; font-size: 0.75rem; font-weight: 700; color: var(--bcms-pri); margin-top: 2px; }
+.pl-papel { display: block; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; margin-top: 2px; }
+.pl-papel.p-ger { color: var(--bcms-pri); }
+.pl-papel.p-part { color: var(--bcms-texto-2); }
+.pl-papel.p-carona { color: var(--bcms-alerta); }
+
+/* ---------- SAG ---------- */
+.sag-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--bcms-e-3);
+  margin-bottom: var(--bcms-e-4);
 }
-.rank-item-card.is-current-om {
-  border-color: var(--unit-accent);
-  box-shadow: 0 0 24px -4px var(--unit-glow);
+@media (max-width: 1024px) { .sag-kpis { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .sag-kpis { grid-template-columns: 1fr; } }
+.sag-kpi-card {
+  background: var(--bcms-superficie);
+  border: 1px solid var(--bcms-linha);
+  border-radius: var(--bcms-raio-sm);
+  padding: var(--bcms-e-3) var(--bcms-e-4);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--bcms-texto);
 }
-.rank-card-header {
+.sag-kpi-card.sag-kpi-tot { border-left: 4px solid var(--detalhe); cursor: default; }
+.sag-kpi-card.sag-kpi-ger { border-left: 4px solid var(--roxo); }
+.sag-kpi-card.sag-kpi-part { border-left: 4px solid var(--bcms-pri); }
+.sag-kpi-card.sag-kpi-carona { border-left: 4px solid var(--bcms-alerta); }
+.sag-kpi-card:hover { background: var(--bcms-superficie-2); }
+.sag-kpi-card[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--bcms-pri); }
+.sag-kpi-val { font-size: 1.25rem; font-weight: 700; font-family: var(--bcms-mono); color: var(--bcms-texto); overflow-wrap: anywhere; }
+.sag-kpi-lb { font-size: var(--bcms-t-xs); font-weight: 700; color: var(--bcms-texto-2); }
+.sag-kpi-sub { font-size: 0.75rem; color: var(--bcms-texto-2); }
+
+.sag-bloco {
+  background: var(--bcms-superficie);
+  border: 1px solid var(--bcms-linha);
+  border-radius: var(--bcms-raio);
+  padding: var(--bcms-e-4);
+  margin-bottom: var(--bcms-e-4);
+}
+.sag-bloco-hdr {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
   flex-wrap: wrap;
-  min-width: 0;
+  gap: var(--bcms-e-3);
+  margin-bottom: var(--bcms-e-3);
+  padding-bottom: var(--bcms-e-3);
+  border-bottom: 1px solid var(--bcms-linha);
 }
-.rank-header-left {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-width: 0;
-  flex: 1;
+.sag-bloco-tit { display: flex; align-items: center; gap: var(--bcms-e-2); flex-wrap: wrap; }
+.sag-bloco-tit h3 { font-size: var(--bcms-t-md); font-weight: 700; color: var(--bcms-texto); }
+.sag-bloco-total {
+  font-size: var(--bcms-t-sm);
+  font-weight: 700;
+  font-family: var(--bcms-mono);
+  color: var(--bcms-texto);
+  background: var(--bcms-superficie-2);
+  padding: 5px 12px;
+  border-radius: var(--bcms-raio-sm);
+  border: 1px solid var(--bcms-linha);
 }
-.rank-pos-badge {
-  font-size: 1.15rem;
-  font-weight: 800;
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.06);
-  flex-shrink: 0;
-}
-.rank-om-crest {
-  width: 38px;
-  height: 38px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.rank-om-crest img {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-}
-.rank-om-info {
-  flex: 1;
-  min-width: 0;
-}
-.rank-om-sigla {
-  font-size: 1.05rem;
-  font-weight: 800;
-  color: var(--text-primary);
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.rank-om-uasg {
+.sag-tag {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 6px;
   font-size: 0.72rem;
-  color: var(--text-muted);
-  font-family: var(--font-mono);
+  font-weight: 700;
+  text-transform: uppercase;
 }
-.rank-current-tag {
+.sag-tag-ger { background: var(--roxo-bg); color: var(--roxo); border: 1px solid var(--roxo-borda); }
+.sag-tag-part { background: var(--bcms-pri-suave); color: var(--bcms-pri); }
+.sag-tag-carona { background: var(--bcms-alerta-bg); color: var(--bcms-alerta); }
+.btn-copiar-linha {
+  min-width: 36px;
+  min-height: 36px;
+  background: transparent;
+  border: 1px solid var(--bcms-linha);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: var(--bcms-texto);
+}
+.btn-copiar-linha:hover { background: var(--bcms-superficie-2); border-color: var(--bcms-pri); }
+
+/* ---------- Ranqueamento (Ba Ap Log) ---------- */
+.ranking-leaderboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: var(--bcms-e-3);
+  margin-bottom: var(--bcms-e-4);
+}
+.rank-item-card {
+  background: var(--bcms-superficie);
+  border: 1px solid var(--bcms-linha);
+  border-radius: var(--bcms-raio);
+  padding: var(--bcms-e-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--bcms-e-3);
+  cursor: pointer;
+  min-width: 0;
+  box-shadow: var(--bcms-sombra-1);
+}
+.rank-item-card:hover { border-color: var(--bcms-pri); }
+.rank-item-card.is-current-om { border-color: var(--detalhe); box-shadow: inset 0 0 0 1px var(--detalhe); }
+.rank-card-header { display: flex; align-items: center; justify-content: space-between; gap: var(--bcms-e-2); flex-wrap: wrap; }
+.rank-header-left { display: flex; align-items: center; gap: var(--bcms-e-3); min-width: 0; flex: 1; }
+.rank-pos-badge {
+  font-size: 1rem;
+  font-weight: 700;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--bcms-raio-sm);
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  font-size: 0.62rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding: 0.18rem 0.55rem;
-  border-radius: 999px;
-  background: var(--unit-accent);
-  color: #030712;
-  box-shadow: 0 2px 8px var(--unit-glow);
-  white-space: nowrap;
-  max-width: 100%;
+  justify-content: center;
+  background: var(--bcms-superficie-2);
   flex-shrink: 0;
 }
-html[data-theme="light"] .rank-current-tag {
-  color: #ffffff;
-}
-.rank-pulse-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  display: inline-block;
-  animation: rankPulse 2s ease-in-out infinite;
-}
-@keyframes rankPulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.35; transform: scale(0.75); }
+.rank-om-crest { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.rank-om-crest img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.rank-om-info { min-width: 0; flex: 1; }
+.rank-om-sigla { font-size: var(--bcms-t-md); font-weight: 700; color: var(--bcms-texto); }
+.rank-om-uasg { font-size: var(--bcms-t-xs); color: var(--bcms-texto-2); font-family: var(--bcms-mono); }
+.rank-current-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: var(--bcms-raio-pilula);
+  background: var(--bcms-destaque);
+  color: var(--bcms-destaque-texto);
 }
 .rank-metric-block {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 0.75rem;
-  padding: 0.55rem 0.8rem;
-  background: rgba(255, 255, 255, 0.025);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--r-sm);
-  min-width: 0;
+  gap: var(--bcms-e-2);
+  padding: var(--bcms-e-3);
+  background: var(--bcms-superficie-2);
+  border-radius: var(--bcms-raio-sm);
 }
-.rank-metric-main {
-  min-width: 0;
-}
-.rank-metric-lbl {
-  display: block;
-  font-size: 0.68rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
-  font-weight: 700;
-  margin-bottom: 0.2rem;
-}
-.rank-val-num {
-  font-size: 1.18rem;
-  font-weight: 800;
-  color: var(--text-primary);
-  font-family: var(--font-mono);
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-  display: block;
-}
-.rank-val-pct-badge {
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.06);
-  padding: 0.22rem 0.55rem;
-  border-radius: 6px;
-  white-space: nowrap;
-  font-family: var(--font-mono);
-  flex-shrink: 0;
-}
-.rank-track-wrap {
-  height: 8px;
-  background: rgba(255, 255, 255, 0.06);
-  border-radius: 999px;
-  overflow: hidden;
-}
-.rank-track-bar {
-  height: 100%;
-  border-radius: 999px;
-  transition: width var(--motion-slow) var(--motion-ease);
-}
+.rank-metric-lbl { display: block; font-size: 0.72rem; text-transform: uppercase; color: var(--bcms-texto-2); font-weight: 700; }
+.rank-val-num { font-size: 1.15rem; font-weight: 700; color: var(--bcms-texto); font-family: var(--bcms-mono); }
+.rank-val-pct-badge { font-size: 0.75rem; font-weight: 700; color: var(--bcms-pri); font-family: var(--bcms-mono); white-space: nowrap; }
+.rank-track-wrap { height: 8px; background: var(--bcms-superficie-2); border-radius: var(--bcms-raio-pilula); overflow: hidden; }
+.rank-track-bar { height: 100%; border-radius: var(--bcms-raio-pilula); }
 .rank-card-footer {
   display: flex;
   justify-content: space-between;
-  font-size: 0.74rem;
-  color: var(--text-secondary);
-  border-top: 1px solid var(--border-subtle);
-  padding-top: 0.55rem;
+  flex-wrap: wrap;
+  gap: var(--bcms-e-2);
+  font-size: var(--bcms-t-xs);
+  color: var(--bcms-texto-2);
+  border-top: 1px solid var(--bcms-linha);
+  padding-top: var(--bcms-e-2);
 }
-.rank-card-footer b { color: var(--text-primary); font-family: var(--font-mono); }
-.btn-rank-link {
-  font-size: 0.75rem;
-  padding: 0.3rem 0.65rem;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-primary);
-  border-radius: 6px;
-  text-decoration: none;
-}
-.btn-rank-link:hover {
-  background: var(--unit-accent);
-  color: #030712;
-}
+.rank-card-footer b { color: var(--bcms-texto); font-family: var(--bcms-mono); }
 
-/* ==========================================================================
-   MODAL DE DETALHES & RAIO-X DO FORNECEDOR
-   ========================================================================== */
+/* ---------- Modal ---------- */
 .modal-bg {
   position: fixed;
   inset: 0;
   z-index: 90;
-  background: rgba(4, 7, 15, 0.75);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgb(6 23 24 / 0.72);
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: 4vh 16px;
+  padding: 4vh var(--bcms-e-4);
   overflow-y: auto;
 }
-.modal-bg[hidden] { display: none !important; }
+.modal-bg[hidden] { display: none; }
 .modal {
   position: relative;
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  border: 1.5px solid var(--border-strong);
-  border-radius: 20px;
+  background: var(--bcms-superficie);
+  color: var(--bcms-texto);
+  border: 1px solid var(--bcms-linha);
+  border-radius: var(--bcms-raio);
   max-width: 820px;
   width: 100%;
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
-  padding: 24px 28px;
-  animation: modalIn var(--motion-snappy) var(--motion-ease);
+  box-shadow: var(--bcms-sombra-2);
+  padding: var(--bcms-e-5);
 }
-@keyframes modalIn {
-  from { opacity: 0; transform: scale(0.96) translateY(8px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
-}
+.modal.modal-wide { max-width: 1060px; }
 .modal-x {
   position: absolute;
-  top: 16px;
-  right: 16px;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  border: 1px solid var(--border-subtle);
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--text-secondary);
-  font-size: 16px;
+  top: var(--bcms-e-4);
+  right: var(--bcms-e-4);
+  width: 44px;
+  height: 44px;
+  border-radius: var(--bcms-raio-sm);
+  border: 1px solid var(--bcms-linha);
+  background: var(--bcms-superficie-2);
+  color: var(--bcms-texto);
+  font-size: 1rem;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all var(--motion-snappy);
 }
-.modal-x:hover {
-  background: rgba(255, 255, 255, 0.15);
-  color: var(--text-primary);
-}
-.modal h3 {
-  font-size: 1.25rem;
-  font-weight: 800;
-  margin-right: 40px;
-  color: var(--text-primary);
-}
-.modal .m-sub {
-  color: var(--text-muted);
-  font-size: 0.82rem;
-  margin-bottom: 1.25rem;
-}
-.m-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.85rem 1.5rem;
-  margin-bottom: 0.75rem;
-}
-@media (max-width: 600px) {
-  .m-grid { grid-template-columns: 1fr; }
-}
-.m-f .k {
-  display: block;
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-muted);
-  font-weight: 700;
-  margin-bottom: 0.15rem;
-}
-.m-f .v {
-  display: block;
-  font-size: 0.88rem;
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
-}
+.modal h3 { font-size: var(--bcms-t-xl); font-weight: 700; margin-right: 52px; color: var(--bcms-texto); }
+.modal .m-sub { color: var(--bcms-texto-2); font-size: var(--bcms-t-sm); margin: 4px 0 var(--bcms-e-4); }
+.m-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--bcms-e-3) var(--bcms-e-5); margin-bottom: var(--bcms-e-3); }
+@media (max-width: 600px) { .m-grid { grid-template-columns: 1fr; } }
+.m-f .k { display: block; font-size: 0.72rem; text-transform: uppercase; color: var(--bcms-texto-2); font-weight: 700; margin-bottom: 2px; }
+.m-f .v { display: block; font-size: var(--bcms-t-sm); color: var(--bcms-texto); overflow-wrap: anywhere; }
 .m-f.wide { grid-column: 1 / -1; }
-.m-sec {
-  margin: 1.25rem 0 0.75rem;
-  font-size: 0.74rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-accent);
-  border-top: 1px solid var(--border-subtle);
-  padding-top: 1rem;
-}
-.m-badge {
-  display: inline-block;
-  padding: 0.2rem 0.65rem;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-.m-badge.p-ger { background: var(--unit-bg-tint); color: var(--unit-accent); }
-.m-badge.p-part { background: rgba(14, 165, 233, 0.16); color: #38bdf8; }
-.m-badge.p-carona { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
-html[data-theme="light"] .m-badge.p-part { background: rgba(14, 165, 233, 0.14); color: #0369a1; }
-html[data-theme="light"] .m-badge.p-carona { background: rgba(245, 158, 11, 0.16); color: #b45309; }
-.modal.modal-wide { max-width: 1060px; }
-.m-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-}
-.m-kpis {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.65rem;
-  margin-bottom: 1.1rem;
-}
-@media (max-width: 780px) {
-  .m-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 460px) {
-  .m-kpis { grid-template-columns: 1fr; }
-}
-.m-kpi {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  padding: 0.65rem 0.8rem;
-}
-html[data-theme="light"] .m-kpi { background: #f8fafc; }
-.m-kpi .k {
-  display: block;
-  font-size: 0.66rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-  margin-bottom: 0.2rem;
-}
-.m-kpi .v {
-  display: block;
-  font-size: 1.02rem;
-  font-weight: 800;
-  font-family: var(--font-mono);
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
-}
-.m-kpi .s {
-  display: block;
-  font-size: 0.7rem;
-  color: var(--text-muted);
-  margin-top: 0.15rem;
-}
-.m-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin-top: 0.25rem;
-}
-.m-pill-tag {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.18rem 0.55rem;
-  border-radius: 6px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
-}
-html[data-theme="light"] .m-pill-tag { background: #f1f5f9; }
-.m-forn-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-}
-.m-forn-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  padding: 0.55rem 0.75rem;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border-subtle);
-}
-html[data-theme="light"] .m-forn-item { background: #f8fafc; }
+.m-sec { margin: var(--bcms-e-4) 0 var(--bcms-e-3); font-size: var(--bcms-t-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--bcms-pri); border-top: 1px solid var(--bcms-linha); padding-top: var(--bcms-e-3); }
+.m-badge { display: inline-block; padding: 2px 10px; border-radius: var(--bcms-raio-pilula); font-size: 0.75rem; font-weight: 700; }
+.m-badge.p-ger { background: var(--roxo-bg); color: var(--roxo); }
+.m-badge.p-part { background: var(--bcms-pri-suave); color: var(--bcms-pri); }
+.m-badge.p-carona { background: var(--bcms-alerta-bg); color: var(--bcms-alerta); }
+.m-actions { display: flex; flex-wrap: wrap; gap: var(--bcms-e-2); margin-bottom: var(--bcms-e-4); }
+.m-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--bcms-e-2); margin-bottom: var(--bcms-e-4); }
+@media (max-width: 780px) { .m-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 460px) { .m-kpis { grid-template-columns: 1fr; } }
+.m-kpi { background: var(--bcms-superficie-2); border: 1px solid var(--bcms-linha); border-radius: var(--bcms-raio-sm); padding: var(--bcms-e-3); }
+.m-kpi .k { display: block; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: var(--bcms-texto-2); }
+.m-kpi .v { display: block; font-size: 1rem; font-weight: 700; font-family: var(--bcms-mono); color: var(--bcms-texto); overflow-wrap: anywhere; }
+.m-kpi .s { display: block; font-size: 0.72rem; color: var(--bcms-texto-2); margin-top: 2px; }
+.m-forn-list { display: flex; flex-direction: column; gap: var(--bcms-e-2); }
+.m-forn-item { display: flex; justify-content: space-between; align-items: center; gap: var(--bcms-e-3); flex-wrap: wrap; padding: var(--bcms-e-3); border-radius: var(--bcms-raio-sm); background: var(--bcms-superficie-2); border: 1px solid var(--bcms-linha); }
 .m-forn-info { min-width: 0; flex: 1; }
-.m-forn-nome { font-size: 0.82rem; font-weight: 700; color: var(--text-primary); overflow-wrap: anywhere; }
-.m-forn-meta { font-size: 0.72rem; color: var(--text-muted); font-family: var(--font-mono); }
-.m-items-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.55rem;
-  align-items: center;
-  margin-bottom: 0.65rem;
-}
-.m-items-busca {
-  flex: 1;
-  min-width: 190px;
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text-primary);
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  padding: 0.42rem 0.7rem;
-  font-size: 0.8rem;
-}
-html[data-theme="light"] .m-items-busca { background: #f8fafc; }
+.m-forn-nome { font-size: var(--bcms-t-sm); font-weight: 700; color: var(--bcms-texto); overflow-wrap: anywhere; }
+.m-forn-meta { font-size: var(--bcms-t-xs); color: var(--bcms-texto-2); font-family: var(--bcms-mono); }
+.m-items-toolbar { display: flex; flex-wrap: wrap; gap: var(--bcms-e-2); align-items: center; margin-bottom: var(--bcms-e-3); }
+.m-items-busca { flex: 1; min-width: 190px; }
 .m-modal-tb tbody tr { cursor: pointer; }
-.m-modal-tb tbody tr:hover { background: rgba(56, 189, 248, 0.08); }
-.m-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  margin-top: 0.5rem;
-  font-weight: 700;
-  color: var(--unit-accent);
-  text-decoration: none;
-}
-.m-link:hover { text-decoration: underline; }
+.m-link { display: inline-flex; align-items: center; gap: 6px; margin-top: var(--bcms-e-3); font-weight: 700; color: var(--bcms-pri); }
 
 /* Tooltip */
 .tip {
@@ -1906,24 +1104,24 @@ html[data-theme="light"] .m-items-busca { background: #f8fafc; }
   z-index: 80;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.12s;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-strong);
-  color: var(--text-primary);
-  border-radius: var(--r-sm);
-  padding: 0.55rem 0.85rem;
-  font-size: 0.8rem;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+  background: var(--bcms-texto);
+  color: var(--bcms-bg);
+  border-radius: var(--bcms-raio-sm);
+  padding: 8px 12px;
+  font-size: var(--bcms-t-xs);
+  box-shadow: var(--bcms-sombra-2);
   max-width: 300px;
 }
 .tip.on { opacity: 1; }
-.tip .tv { font-weight: 800; font-family: var(--font-mono); color: var(--unit-accent); display: block; }
-.tip .tl { color: var(--text-secondary); display: block; margin-top: 2px; }
+.tip .tv { font-weight: 700; font-family: var(--bcms-mono); display: block; }
+.tip .tl { opacity: 0.88; display: block; margin-top: 2px; }
 
 footer {
-  margin-top: 3rem;
-  font-size: 0.78rem;
-  color: var(--text-muted);
+  margin-top: var(--bcms-e-7);
+  padding-top: var(--bcms-e-4);
+  border-top: 1px solid var(--bcms-linha);
+  font-size: var(--bcms-t-xs);
+  color: var(--bcms-texto-2);
   text-align: center;
   line-height: 1.7;
 }
@@ -1932,21 +1130,34 @@ footer {
   width: 1px;
   height: 1px;
   overflow: hidden;
-  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
   white-space: nowrap;
 }
+
+@media (max-width: 520px) {
+  .app-container { padding: var(--bcms-e-3) var(--bcms-e-3) var(--bcms-e-7); }
+  .executive-header { padding: var(--bcms-e-3) var(--bcms-e-4); }
+  .card, .filtros, .bento-card, .unit-overview-banner { padding: var(--bcms-e-3) var(--bcms-e-4); }
+  .brow { grid-template-columns: minmax(90px, 120px) 1fr 76px; gap: var(--bcms-e-2); }
+}
+
+@media print {
+  .executive-header, .omds-showcase-section, .sicof-tabs-nav, .filtros, .tbl-foot, .btn, .seg, .tip { display: none; }
+  .tblwrap { overflow: visible; border: 0; }
+}
 </style>
-<link rel="stylesheet" href="ui/ponte/apelidos-onex.css">
 <script src="ui/v1/bcms-tema.js" defer></script>
 </head>
 <body>
-<div class="reading-bar" aria-hidden="true"></div>
+<a class="bcms-pular" href="#conteudo">Pular para o conteúdo principal</a>
 
 <div class="app-container">
   <!-- HEADER EXECUTIVO -->
   <header class="executive-header">
     <div class="header-branding">
-      <div class="brand-badge">3.0</div>
+      <div class="brand-badge">
+        <img src="assets/logos/BCMS.png" alt="" width="36" height="36" aria-hidden="true">
+      </div>
       <div class="brand-title">
         <h1>Capacidade de Empenho · Ba Ap Log</h1>
         <p><span id="uNome">Batalhão Central de Manutenção e Suprimento</span> · <span id="uUasg">UASG 160329</span></p>
@@ -1956,11 +1167,20 @@ footer {
       
       <span class="chip-pos">Posição <b>07/12/2026</b></span>
       <a href="pregoes.html" class="btn btn-secondary" title="Abrir Painel de Pregões no PNCP">🏛️ Portal PNCP</a>
-      <button type="button" class="btn btn-theme-toggle" id="btTheme" data-bcms-tema title="Alternar tema claro/escuro">☀️ Tema Branco</button>
+      <button class="bcms-tema-botao" type="button" id="btTheme" data-bcms-tema>
+        <span class="so-claro">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          <span class="bcms-vh">Usar tema escuro</span>
+        </span>
+        <span class="so-escuro">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+          <span class="bcms-vh">Usar tema claro</span>
+        </span>
+      </button>
     </div>
   </header>
 
-  <main>
+  <main id="conteudo">
   <!-- VITRINE HERÁLDICA DE OMDS / RESUMO DA UNIDADE ATIVA -->
   <section class="omds-showcase-section" aria-label="Resumo da Unidade">
     <div class="showcase-header"><div><h2>Organizações Militares Diretamente Subordinadas (OMDS) · Base de Apoio Logístico</h2><p>Visão consolidada das 6 UASGs ou selecione uma OMDS para detalhar sua capacidade de empenho</p></div></div>
@@ -2368,12 +1588,12 @@ footer {
             <tbody>
 <tr data-key="160329 · 90007/2026" data-pregao="90007/2026" data-papel="ger" data-ano="2026" data-valor="25203500.00" data-ger="160329" data-search="90007/2026  160329 2026 aquisição de peças genuínas específicas da marca/fabricante idv brasil p... idv brasil ltda." tabindex="0" aria-label="Abrir detalhes do pregão gerenciado 90007/2026"><td><b>90007/2026</b></td><td class="pl-obj" title="Aquisição de peças genuínas específicas da marca/fabricante IDV BRASIL para manutenção da Viatura Blindada de Transporte Pessoal Média Sobre Rodas (VBTP MSR) 6x6 Guarani, utilizando o critério de julgamento de MAIOR DESCONTO sobre a tabela…">Aquisição de peças genuínas específicas da marca/fabricante…</td><td class="num" data-v="1">1</td><td class="num" data-v="25203500.00"><strong>R$ 25.203.500,00</strong></td><td style="white-space:nowrap">07/07/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90007/2026	Gerenciador	160329	Aquisição de peças genuínas específicas da marca/fabricante IDV BRASIL p...	1	25203500.00	07/07/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
 <tr data-key="160329 · 90010/2026" data-pregao="90010/2026" data-papel="ger" data-ano="2026" data-valor="1720000.00" data-ger="160329" data-search="90010/2026  160329 2026 aquisição de peças genuínas e insumos da marca/fabricante agrale para ma... universal importacao exportacao e comercio limitada" tabindex="0" aria-label="Abrir detalhes do pregão gerenciado 90010/2026"><td><b>90010/2026</b></td><td class="pl-obj" title="Aquisição de peças genuínas e insumos da marca/fabricante AGRALE para manutenção da Viatura Agrale Marruá, utilizando o critério de julgamento de MAIOR DESCONTO sobre a tabela do FABRICANTE">Aquisição de peças genuínas e insumos da marca/fabricante A…</td><td class="num" data-v="1">1</td><td class="num" data-v="1720000.00"><strong>R$ 1.720.000,00</strong></td><td style="white-space:nowrap">14/07/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90010/2026	Gerenciador	160329	Aquisição de peças genuínas e insumos da marca/fabricante AGRALE para ma...	1	1720000.00	14/07/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160329 · 90004/2026" data-pregao="90004/2026" data-papel="ger" data-ano="2026" data-valor="128605.61" data-ger="160329" data-search="90004/2026  160329 2026 aquisição de insumos para as oficinas de carpintaria e serralheria do bcms reobot comercio e servicos ltda; agra comercio de ferramentas ltda; raridade comercio e servico ltda; atrium industria e comercio de ferragens ltda; max-fer tools comercial ltda; daniel comercio ataca…" tabindex="0" aria-label="Abrir detalhes do pregão gerenciado 90004/2026"><td><b>90004/2026</b></td><td class="pl-obj" title="Aquisição de insumos para as oficinas de carpintaria e serralheria do BCMS">Aquisição de insumos para as oficinas de carpintaria e serr…</td><td class="num" data-v="82">82</td><td class="num" data-v="128605.61"><strong>R$ 128.605,61</strong></td><td style="white-space:nowrap">09/10/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90004/2026	Gerenciador	160329	Aquisição de insumos para as oficinas de carpintaria e serralheria do BCMS	82	128605.61	09/10/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160329 · 90001/2026" data-pregao="90001/2026" data-papel="ger" data-ano="2026" data-valor="92761.67" data-ger="160329" data-search="90001/2026  160329 2026 a presente licitação tem por objeto a aquisição de insumos e materiais d... goldem distribuidora e representacao ltda; raridade comercio e servico ltda; tt material de construcao ltda; madewest industria e comercio de madeiras ltda; marcelo sousa goncalves" tabindex="0" aria-label="Abrir detalhes do pregão gerenciado 90001/2026"><td><b>90001/2026</b></td><td class="pl-obj" title="A presente licitação tem por objeto a aquisição de insumos e materiais diversos destinados à fabricação de armários de 2 (duas) e 4 (quatro) portas, destinados à estruturação e melhoria dos alojamentos">A presente licitação tem por objeto a aquisição de insumos …</td><td class="num" data-v="24">24</td><td class="num" data-v="92761.67"><strong>R$ 92.761,67</strong></td><td style="white-space:nowrap">23/04/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90001/2026	Gerenciador	160329	A presente licitação tem por objeto a aquisição de insumos e materiais d...	24	92761.67	23/04/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160329 · 90004/2025" data-pregao="90004/2025" data-papel="ger" data-ano="2025" data-valor="4418924.35" data-ger="160329" data-search="90004/2025  160329 2025 manutenção e substituição de bicos injetores em viaturas reobot comercio e servicos ltda; centro automotivo gibianitas ltda; c. s. p autopecas ltda; odara servicos e comercio de produtos industriais, automotivos e de informatica; ms comercio e servicos de produtos industriai…" tabindex="0" aria-label="Abrir detalhes do pregão gerenciado 90004/2025"><td><b>90004/2025</b></td><td class="pl-obj" title="Serviço de substituição dos bicos injetores do veículo:VTNE PICAPE CABINE DUPL A S10 2.8 COLINA 05PSG 4X4 - 2011/2012, com aplicação: desmontagem, montagem, inspecionar todas as peças, manutenção/recuperação de 04 (quatro) bicos injeto res…">Manutenção e Substituição de Bicos Injetores em Viaturas</td><td class="num" data-v="100">100</td><td class="num" data-v="4418924.35"><strong>R$ 4.418.924,35</strong></td><td style="white-space:nowrap">15/10/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90004/2025	Gerenciador	160329	Manutenção e Substituição de Bicos Injetores em Viaturas	100	4418924.35	15/10/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160329 · 90009/2025" data-pregao="90009/2025" data-papel="ger" data-ano="2025" data-valor="3045078.60" data-ger="160329" data-search="90009/2025  160329 2025 a presente licitação tem por objeto a contratação de serviços especializ... r l p comercio e servicos ltda; carioca solution ltda; gelar da vila refrigeracao e servicos ltda; leandro neves ferreira; mecanica nova wgd ltda; tiju maquinas servicos ltda" tabindex="0" aria-label="Abrir detalhes do pregão gerenciado 90009/2025"><td><b>90009/2025</b></td><td class="pl-obj" title="A presente licitação tem por objeto a contratação de Serviços Especializados em Manutenção de Equipamentos de Cozinha Industrial e Câmaras Frigoríficas para o Batalhão Central de Manutenção e Suprimento (BCMS) e Unidades Participantes do G…">A presente licitação tem por objeto a contratação de Serviç…</td><td class="num" data-v="42">42</td><td class="num" data-v="3045078.60"><strong>R$ 3.045.078,60</strong></td><td style="white-space:nowrap">30/05/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90009/2025	Gerenciador	160329	A presente licitação tem por objeto a contratação de Serviços Especializ...	42	3045078.60	30/05/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160329 · 90008/2025" data-pregao="90008/2025" data-papel="ger" data-ano="2025" data-valor="1468037.73" data-ger="160329" data-search="90008/2025  160329 2025 aquisição de ferramental, utensílios e insumos de uso geral, destinados ... angra luz comercio e distribuidora de materiais eletricos ltda; braxpark maquinas e equipamentos ltda; forthe agropecuaria ltda; licitmais e intermediacao de negocios ltda; new parts comercial ltda; …" tabindex="0" aria-label="Abrir detalhes do pregão gerenciado 90008/2025"><td><b>90008/2025</b></td><td class="pl-obj" title="Aquisição de ferramental, utensílios e insumos de uso geral, destinados à manutenção, conservação, reparos e atividades rotineiras indispensáveis ao regular funcionamento das instalações das organizações militares subordinadas à Base de Ap…">Aquisição de ferramental, utensílios e insumos de uso geral…</td><td class="num" data-v="112">112</td><td class="num" data-v="1468037.73"><strong>R$ 1.468.037,73</strong></td><td style="white-space:nowrap">01/07/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90008/2025	Gerenciador	160329	Aquisição de ferramental, utensílios e insumos de uso geral, destinados ...	112	1468037.73	01/07/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160329 · 90003/2025" data-pregao="90003/2025" data-papel="ger" data-ano="2025" data-valor="371550.00" data-ger="160329" data-search="90003/2025  160329 2025 o objetivo da presente aquisição de material para manutenção de bens imó... jta assessoria e materiais ltda; luthor comercio ltda; gentileza comercio de materiais e servicos ltda; opportunity comercio e servicos ltda" tabindex="0" aria-label="Abrir detalhes do pregão gerenciado 90003/2025"><td><b>90003/2025</b></td><td class="pl-obj" title="O objetivo da presente aquisição de material para manutenção de bens imóveis (SINAPI), sob responsabilidade desta Organização Militar.">O objetivo da presente aquisição de material para manutençã…</td><td class="num" data-v="13">13</td><td class="num" data-v="371550.00"><strong>R$ 371.550,00</strong></td><td style="white-space:nowrap">18/08/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90003/2025	Gerenciador	160329	O objetivo da presente aquisição de material para manutenção de bens imó...	13	371550.00	18/08/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160329 · 90004/2026" data-pregao="90004/2026" data-papel="ger" data-ano="2026" data-valor="128605.61" data-ger="160329" data-search="90004/2026  160329 2026 aquisição de insumos para as oficinas de carpintaria e serralheria do bcms distribuidora ramalho de produtos em geral ltda; max-fer tools comercial ltda; daniel comercio atacadista de madeiras e material de construcao limitada; atrium industria e comercio de ferragens ltda; …" tabindex="0" aria-label="Abrir detalhes do pregão gerenciado 90004/2026"><td><b>90004/2026</b></td><td class="pl-obj" title="Aquisição de insumos para as oficinas de carpintaria e serralheria do BCMS">Aquisição de insumos para as oficinas de carpintaria e serr…</td><td class="num" data-v="82">82</td><td class="num" data-v="128605.61"><strong>R$ 128.605,61</strong></td><td style="white-space:nowrap">09/10/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90004/2026	Gerenciador	160329	Aquisição de insumos para as oficinas de carpintaria e serralheria do BCMS	82	128605.61	09/10/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160329 · 90001/2026" data-pregao="90001/2026" data-papel="ger" data-ano="2026" data-valor="92761.67" data-ger="160329" data-search="90001/2026  160329 2026 a presente licitação tem por objeto a aquisição de insumos e materiais d... goldem distribuidora e representacao ltda; tt material de construcao ltda; marcelo sousa goncalves; raridade comercio e servico ltda; madewest industria e comercio de madeiras ltda" tabindex="0" aria-label="Abrir detalhes do pregão gerenciado 90001/2026"><td><b>90001/2026</b></td><td class="pl-obj" title="A presente licitação tem por objeto a aquisição de insumos e materiais diversos destinados à fabricação de armários de 2 (duas) e 4 (quatro) portas, destinados à estruturação e melhoria dos alojamentos">A presente licitação tem por objeto a aquisição de insumos …</td><td class="num" data-v="24">24</td><td class="num" data-v="92761.67"><strong>R$ 92.761,67</strong></td><td style="white-space:nowrap">23/04/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90001/2026	Gerenciador	160329	A presente licitação tem por objeto a aquisição de insumos e materiais d...	24	92761.67	23/04/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160329 · 90004/2025" data-pregao="90004/2025" data-papel="ger" data-ano="2025" data-valor="4418924.35" data-ger="160329" data-search="90004/2025  160329 2025 manutenção e substituição de bicos injetores em viaturas am21 auto pecas e motores ltda; odara servicos e comercio de produtos industriais, automotivos e de informatica; c. s. p autopecas ltda; centro automotivo gibianitas ltda; j s r servicos comerciais ltda; reobot comerci…" tabindex="0" aria-label="Abrir detalhes do pregão gerenciado 90004/2025"><td><b>90004/2025</b></td><td class="pl-obj" title="Serviço de substituição dos bicos injetores do veículo:VTNE PICAPE CABINE DUPL A S10 2.8 COLINA 05PSG 4X4 - 2011/2012, com aplicação: desmontagem, montagem, inspecionar todas as peças, manutenção/recuperação de 04 (quatro) bicos injeto res…">Manutenção e Substituição de Bicos Injetores em Viaturas</td><td class="num" data-v="100">100</td><td class="num" data-v="4418924.35"><strong>R$ 4.418.924,35</strong></td><td style="white-space:nowrap">15/10/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90004/2025	Gerenciador	160329	Manutenção e Substituição de Bicos Injetores em Viaturas	100	4418924.35	15/10/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160329 · 90009/2025" data-pregao="90009/2025" data-papel="ger" data-ano="2025" data-valor="3045078.60" data-ger="160329" data-search="90009/2025  160329 2025 a presente licitação tem por objeto a contratação de serviços especializ... tiju maquinas servicos ltda; carioca solution ltda; leandro neves ferreira; r l p comercio e servicos ltda; gelar da vila refrigeracao e servicos ltda; mecanica nova wgd ltda" tabindex="0" aria-label="Abrir detalhes do pregão gerenciado 90009/2025"><td><b>90009/2025</b></td><td class="pl-obj" title="A presente licitação tem por objeto a contratação de Serviços Especializados em Manutenção de Equipamentos de Cozinha Industrial e Câmaras Frigoríficas para o Batalhão Central de Manutenção e Suprimento (BCMS) e Unidades Participantes do G…">A presente licitação tem por objeto a contratação de Serviç…</td><td class="num" data-v="42">42</td><td class="num" data-v="3045078.60"><strong>R$ 3.045.078,60</strong></td><td style="white-space:nowrap">30/05/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90009/2025	Gerenciador	160329	A presente licitação tem por objeto a contratação de Serviços Especializ...	42	3045078.60	30/05/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160329 · 90008/2025" data-pregao="90008/2025" data-papel="ger" data-ano="2025" data-valor="1468037.73" data-ger="160329" data-search="90008/2025  160329 2025 aquisição de ferramental, utensílios e insumos de uso geral, destinados ... luthor comercio ltda; 50.599.969 suelen maria oliveira; genesis global ltda; triunfal maquinas e ferramentas ltda; vitoria maquinas e ferramentas ltda; fergavi comercial ltda; safe - supply &amp; it supr…" tabindex="0" aria-label="Abrir detalhes do pregão gerenciado 90008/2025"><td><b>90008/2025</b></td><td class="pl-obj" title="Aquisição de ferramental, utensílios e insumos de uso geral, destinados à manutenção, conservação, reparos e atividades rotineiras indispensáveis ao regular funcionamento das instalações das organizações militares subordinadas à Base de Ap…">Aquisição de ferramental, utensílios e insumos de uso geral…</td><td class="num" data-v="112">112</td><td class="num" data-v="1468037.73"><strong>R$ 1.468.037,73</strong></td><td style="white-space:nowrap">01/07/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90008/2025	Gerenciador	160329	Aquisição de ferramental, utensílios e insumos de uso geral, destinados ...	112	1468037.73	01/07/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160329 · 90003/2025" data-pregao="90003/2025" data-papel="ger" data-ano="2025" data-valor="371550.00" data-ger="160329" data-search="90003/2025  160329 2025 o objetivo da presente aquisição de material para manutenção de bens imó... luthor comercio ltda; gentileza comercio de materiais e servicos ltda; opportunity comercio e servicos ltda; jta assessoria e materiais ltda" tabindex="0" aria-label="Abrir detalhes do pregão gerenciado 90003/2025"><td><b>90003/2025</b></td><td class="pl-obj" title="O objetivo da presente aquisição de material para manutenção de bens imóveis (SINAPI), sob responsabilidade desta Organização Militar.">O objetivo da presente aquisição de material para manutençã…</td><td class="num" data-v="13">13</td><td class="num" data-v="371550.00"><strong>R$ 371.550,00</strong></td><td style="white-space:nowrap">18/08/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90003/2025	Gerenciador	160329	O objetivo da presente aquisição de material para manutenção de bens imó...	13	371550.00	18/08/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
             </tbody>
           </table>
         </div>
@@ -2406,33 +1626,33 @@ footer {
 <tr data-key="160301 · 90002/2026" data-pregao="90002/2026" data-papel="part" data-ano="2026" data-valor="3871894.00" data-ger="160301" data-om="CRO/1" data-search="90002/2026  160301 cro/1 cro/1 2026 registro de preços para a contratação de serviços comuns de manutenção, ... triangulo construtora e servicos ltda" tabindex="0" aria-label="Abrir detalhes do pregão participante 90002/2026"><td><b>90002/2026</b></td><td class="pl-ger" title="CRO/1"><b>160301</b><span class="pl-om" title="CRO/1">CRO/1</span></td><td class="pl-obj" title="Registro de preços para a Contratação de serviços comuns de manutenção, preservação e recuperação de bens imóveis, com fornecimento integral dos insumos, equipamentos e mão de obra necessários à execução.">Registro de preços para a Contratação de serviços com…</td><td class="num" data-v="1">1</td><td class="num" data-v="3871894.00"><strong>R$ 3.871.894,00</strong></td><td style="white-space:nowrap">15/10/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90002/2026	Participante	160301 CRO/1	Registro de preços para a Contratação de serviços comuns de manutenção, ...	1	3871894.00	15/10/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
 <tr data-key="160200 · 32/2026" data-pregao="32/2026" data-papel="part" data-ano="2026" data-valor="2150000.00" data-ger="160200" data-om="PQ R MNT/7" data-search="32/2026  160200 pq r mnt/7 pq r mnt/7 2026 ferramentas e equipamentos para oficina de manutenção universal importacao exportacao e comercio limitada" tabindex="0" aria-label="Abrir detalhes do pregão participante 32/2026"><td><b>32/2026</b></td><td class="pl-ger" title="PQ R MNT/7"><b>160200</b><span class="pl-om" title="PQ R MNT/7">PQ R MNT/7</span></td><td class="pl-obj" title="Acessórios / Equipamentos Oficina Manutenção - tipo: carro esteira, material: aço">Ferramentas e Equipamentos para Oficina de Manutenção</td><td class="num" data-v="1">1</td><td class="num" data-v="2150000.00"><strong>R$ 2.150.000,00</strong></td><td style="white-space:nowrap">10/09/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="32/2026	Participante	160200 PQ R MNT/7	Ferramentas e Equipamentos para Oficina de Manutenção	1	2150000.00	10/09/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
 <tr data-key="160304 · 90003/2026" data-pregao="90003/2026" data-papel="part" data-ano="2026" data-valor="1648339.00" data-ger="160304" data-om="BMSA" data-search="90003/2026  160304 bmsa batalhão de manutenção e suprimento de armamento 2026 contratação de serviços comuns de engenharia, consistentes em manutenção predial preventiva e corretiva, com fornecimento de materiais, mão de obra, ferramentas e insumos, executados sob demanda, com base na tabela sinapi…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90003/2026"><td><b>90003/2026</b></td><td class="pl-ger" title="Batalhão de Manutenção e Suprimento de Armamento"><b>160304</b><span class="pl-om" title="Batalhão de Manutenção e Suprimento de Armamento">BMSA</span></td><td class="pl-obj" title="Contratação de serviços comuns de engenharia, consistentes em manutenção predial preventiva e corretiva, com fornecimento de materiais, mão de obra, ferramentas e insumos, executados sob demanda, com base na Tabela SINAPI vigente à época d…">Contratação de serviços comuns de engenharia, consist…</td><td class="num" data-v="9">9</td><td class="num" data-v="1648339.00"><strong>R$ 1.648.339,00</strong></td><td style="white-space:nowrap">30/10/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90003/2026	Participante	160304 BMSA	Contratação de serviços comuns de engenharia, consistentes em manutenção predial preventiva e corretiva, com fornecimento de materiais, mão de obra, ferramentas e insumos, executados sob demanda, com base na Tabela SINAPI vigente à época da solicitação das OMDS da Ba Ap Log.	9	1648339.00	30/10/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160274 · 90001/2026" data-pregao="90001/2026" data-papel="part" data-ano="2026" data-valor="1178385.73" data-ger="160274" data-om="25 B LOG (ES)" data-search="90001/2026  160274 25 b log (es) 25 b log (es) 2026 aquisição de óleos lubrificantes gabigold distribuidora ltda; raridade comercio e servico ltda; patricia cristina de abreu; somark distribuidora de pecas e servicos de manutencao ltda; aman distribuidora ltda; rpf comercial ltda; 62.528.261 wallac…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90001/2026"><td><b>90001/2026</b></td><td class="pl-ger" title="25 B LOG (ES)"><b>160274</b><span class="pl-om" title="25 B LOG (ES)">25 B LOG (ES)</span></td><td class="pl-obj" title="Aquisição de óleos Lubrificantes">Aquisição de óleos Lubrificantes</td><td class="num" data-v="15">15</td><td class="num" data-v="1178385.73"><strong>R$ 1.178.385,73</strong></td><td style="white-space:nowrap">01/08/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90001/2026	Participante	160274 25 B LOG (ES)	Aquisição de óleos Lubrificantes	15	1178385.73	01/08/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160318 · 16/2026" data-pregao="16/2026" data-papel="part" data-ano="2026" data-valor="913588.53" data-ger="160318" data-om="ESSLOG" data-search="16/2026  160318 esslog esslog 2026 eventual aquisição de equipamentos (materiais permanentes) para o progra... n c f comercio e servicos; artinox cozinhas industriais ltda; 64.043.587 patrick shalon silva de carvalho; begel servicos ltda; b10 licita ltda; m b costa acessorios ltda; 62.015.316 leona…" tabindex="0" aria-label="Abrir detalhes do pregão participante 16/2026"><td><b>16/2026</b></td><td class="pl-ger" title="ESSLOG"><b>160318</b><span class="pl-om" title="ESSLOG">ESSLOG</span></td><td class="pl-obj" title="Eventual aquisição de equipamentos (materiais permanentes) para o Programa de Auditoria em Segurança Alimentar - PASA para atender as necessidades da EsSLog/CMVM, CEADEx, CCOPAB e Unidades integrantes do GCALC 1ª DE">Eventual aquisição de equipamentos (materiais permane…</td><td class="num" data-v="52">52</td><td class="num" data-v="913588.53"><strong>R$ 913.588,53</strong></td><td style="white-space:nowrap">06/10/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="16/2026	Participante	160318 ESSLOG	Eventual aquisição de equipamentos (materiais permanentes) para o Progra...	52	913588.53	06/10/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160274 · 90001/2026" data-pregao="90001/2026" data-papel="part" data-ano="2026" data-valor="1178385.73" data-ger="160274" data-om="25 B LOG (ES)" data-search="90001/2026  160274 25 b log (es) 25 b log (es) 2026 aquisição de óleos lubrificantes 62.528.261 wallace danilo pereira francisco; aman distribuidora ltda; gabigold distribuidora ltda; rpf comercial ltda; raridade comercio e servico ltda; somark distribuidora de pecas e servicos de manutencao ltda; …" tabindex="0" aria-label="Abrir detalhes do pregão participante 90001/2026"><td><b>90001/2026</b></td><td class="pl-ger" title="25 B LOG (ES)"><b>160274</b><span class="pl-om" title="25 B LOG (ES)">25 B LOG (ES)</span></td><td class="pl-obj" title="Aquisição de óleos Lubrificantes">Aquisição de óleos Lubrificantes</td><td class="num" data-v="15">15</td><td class="num" data-v="1178385.73"><strong>R$ 1.178.385,73</strong></td><td style="white-space:nowrap">01/08/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90001/2026	Participante	160274 25 B LOG (ES)	Aquisição de óleos Lubrificantes	15	1178385.73	01/08/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160318 · 16/2026" data-pregao="16/2026" data-papel="part" data-ano="2026" data-valor="913588.53" data-ger="160318" data-om="ESSLOG" data-search="16/2026  160318 esslog esslog 2026 eventual aquisição de equipamentos (materiais permanentes) para o progra... lovrim comercio ltda; camargo &amp; medeiros comercio ltda; inova tech informatica ltda; zeniz planejamentos comerciais ltda; go vendas eletronicas ltda; begel servicos ltda; mundo inox comerc…" tabindex="0" aria-label="Abrir detalhes do pregão participante 16/2026"><td><b>16/2026</b></td><td class="pl-ger" title="ESSLOG"><b>160318</b><span class="pl-om" title="ESSLOG">ESSLOG</span></td><td class="pl-obj" title="Eventual aquisição de equipamentos (materiais permanentes) para o Programa de Auditoria em Segurança Alimentar - PASA para atender as necessidades da EsSLog/CMVM, CEADEx, CCOPAB e Unidades integrantes do GCALC 1ª DE">Eventual aquisição de equipamentos (materiais permane…</td><td class="num" data-v="52">52</td><td class="num" data-v="913588.53"><strong>R$ 913.588,53</strong></td><td style="white-space:nowrap">06/10/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="16/2026	Participante	160318 ESSLOG	Eventual aquisição de equipamentos (materiais permanentes) para o Progra...	52	913588.53	06/10/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
 <tr data-key="160238 · 223/2026" data-pregao="223/2026" data-papel="part" data-ano="2026" data-valor="726892.98" data-ger="160238" data-om="Ba Ap Log" data-search="223/2026  160238 ba ap log base de apoio logístico 2026 contratação de serviços comuns de de instalação, desinstalação, r l p comercio e servicos ltda; w i n s marques distribuidora de produtos e servicos" tabindex="0" aria-label="Abrir detalhes do pregão participante 223/2026"><td><b>223/2026</b></td><td class="pl-ger" title="Base de Apoio Logístico"><b>160238</b><span class="pl-om" title="Base de Apoio Logístico">Ba Ap Log</span></td><td class="pl-obj" title="contratação de serviços comuns de de instalação, desinstalação,
 manutenção preventiva e corretiva de condicionadores de ar, incluindo o fornecimento de material e peças de
 reposição pela Contratada, quando necessários, a fim de atender as …">contratação de serviços comuns de de instalação, desi…</td><td class="num" data-v="65">65</td><td class="num" data-v="726892.98"><strong>R$ 726.892,98</strong></td><td style="white-space:nowrap">01/10/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="223/2026	Participante	160238 Ba Ap Log	contratação de serviços comuns de de instalação, desinstalação,	65	726892.98	01/10/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160238 · 90012/2026" data-pregao="90012/2026" data-papel="part" data-ano="2026" data-valor="363481.28" data-ger="160238" data-om="Ba Ap Log" data-search="90012/2026  160238 ba ap log base de apoio logístico 2026 aquisição de microcomputadores, notebooks, monitores e infraestrutura de... 51.053.109 maykon vieira da costa boechat da silva; 41.378.295 muller da silva leandro; oliveira &amp; almeida informatica ltda; npr comercio e servicos ltda; technoimpo…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90012/2026"><td><b>90012/2026</b></td><td class="pl-ger" title="Base de Apoio Logístico"><b>160238</b><span class="pl-om" title="Base de Apoio Logístico">Ba Ap Log</span></td><td class="pl-obj" title="Aquisição de Microcomputadores, Notebooks, Monitores e infraestrutura de datacenter">Aquisição de Microcomputadores, Notebooks, Monitores …</td><td class="num" data-v="63">63</td><td class="num" data-v="363481.28"><strong>R$ 363.481,28</strong></td><td style="white-space:nowrap">29/09/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90012/2026	Participante	160238 Ba Ap Log	Aquisição de Microcomputadores, Notebooks, Monitores e infraestrutura de...	63	363481.28	29/09/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160238 · 90315/2026" data-pregao="90315/2026" data-papel="part" data-ano="2026" data-valor="344276.55" data-ger="160238" data-om="Ba Ap Log" data-search="90315/2026  160238 ba ap log base de apoio logístico 2026 aquisição de materiais gráficos para o grupo de coordenação e acompanham... lc los costas artigos militares ltda; grafica e editora alianca ltda; perfil solucoes empresariais ltda; projecao impacto visual ltda; 60.827.030 jeronides lopes da …" tabindex="0" aria-label="Abrir detalhes do pregão participante 90315/2026"><td><b>90315/2026</b></td><td class="pl-ger" title="Base de Apoio Logístico"><b>160238</b><span class="pl-om" title="Base de Apoio Logístico">Ba Ap Log</span></td><td class="pl-obj" title="Aquisição de materiais gráficos para o Grupo de Coordenação e Acompanhamento de Licitações e Contratos da Base de Apoio Logístico.">Aquisição de materiais gráficos para o Grupo de Coord…</td><td class="num" data-v="78">78</td><td class="num" data-v="344276.55"><strong>R$ 344.276,55</strong></td><td style="white-space:nowrap">25/06/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90315/2026	Participante	160238 Ba Ap Log	Aquisição de materiais gráficos para o Grupo de Coordenação e Acompanham...	78	344276.55	25/06/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160238 · 90012/2026" data-pregao="90012/2026" data-papel="part" data-ano="2026" data-valor="363481.28" data-ger="160238" data-om="Ba Ap Log" data-search="90012/2026  160238 ba ap log base de apoio logístico 2026 aquisição de microcomputadores, notebooks, monitores e infraestrutura de... luthor comercio ltda; tritek seguranca eletronica e informatica ltda; kiai comercial - sociedade unipessoal ltda; 33.622.151 isabel alves de souza; movinseg tecnolog…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90012/2026"><td><b>90012/2026</b></td><td class="pl-ger" title="Base de Apoio Logístico"><b>160238</b><span class="pl-om" title="Base de Apoio Logístico">Ba Ap Log</span></td><td class="pl-obj" title="Aquisição de Microcomputadores, Notebooks, Monitores e infraestrutura de datacenter">Aquisição de Microcomputadores, Notebooks, Monitores …</td><td class="num" data-v="63">63</td><td class="num" data-v="363481.28"><strong>R$ 363.481,28</strong></td><td style="white-space:nowrap">29/09/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90012/2026	Participante	160238 Ba Ap Log	Aquisição de Microcomputadores, Notebooks, Monitores e infraestrutura de...	63	363481.28	29/09/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160238 · 90315/2026" data-pregao="90315/2026" data-papel="part" data-ano="2026" data-valor="344276.55" data-ger="160238" data-om="Ba Ap Log" data-search="90315/2026  160238 ba ap log base de apoio logístico 2026 aquisição de materiais gráficos para o grupo de coordenação e acompanham... lc los costas artigos militares ltda; agencia impero ltda; perfil solucoes empresariais ltda; grafica e editora alianca ltda; ingrafoto reproducoes em fotolito ltda;…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90315/2026"><td><b>90315/2026</b></td><td class="pl-ger" title="Base de Apoio Logístico"><b>160238</b><span class="pl-om" title="Base de Apoio Logístico">Ba Ap Log</span></td><td class="pl-obj" title="Aquisição de materiais gráficos para o Grupo de Coordenação e Acompanhamento de Licitações e Contratos da Base de Apoio Logístico.">Aquisição de materiais gráficos para o Grupo de Coord…</td><td class="num" data-v="78">78</td><td class="num" data-v="344276.55"><strong>R$ 344.276,55</strong></td><td style="white-space:nowrap">25/06/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90315/2026	Participante	160238 Ba Ap Log	Aquisição de materiais gráficos para o Grupo de Coordenação e Acompanham...	78	344276.55	25/06/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
 <tr data-key="160298 · 90005/2026" data-pregao="90005/2026" data-papel="part" data-ano="2026" data-valor="145945.00" data-ger="160298" data-om="CMDO 1A RM" data-search="90005/2026  160298 cmdo 1a rm cmdo 1a rm 2026 aquisição de gás liquefeito de petróleo ( glp ) p.s.t. gaz comercio e transportes ltda" tabindex="0" aria-label="Abrir detalhes do pregão participante 90005/2026"><td><b>90005/2026</b></td><td class="pl-ger" title="CMDO 1A RM"><b>160298</b><span class="pl-om" title="CMDO 1A RM">CMDO 1A RM</span></td><td class="pl-obj" title="Aquisição de Gás Liquefeito de Petróleo ( GLP )">Aquisição de Gás Liquefeito de Petróleo ( GLP )</td><td class="num" data-v="2">2</td><td class="num" data-v="145945.00"><strong>R$ 145.945,00</strong></td><td style="white-space:nowrap">17/07/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90005/2026	Participante	160298 CMDO 1A RM	Aquisição de Gás Liquefeito de Petróleo ( GLP )	2	145945.00	17/07/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160279 · 42/2026" data-pregao="42/2026" data-papel="part" data-ano="2026" data-valor="52402.85" data-ger="160279" data-om="57 B I MTZ(ES)" data-search="42/2026  160279 57 b i mtz(es) 57 b i mtz(es) 2026 aquisição de bandeira e insígnias para as organizações militares integrantes do gcalc da 1ªde e organizaçoes da vila militar penha alves rodrigues industria e comercio de bolsas; eagle comercio de artigos militares ltda; 43.324.338 emilly louriane …" tabindex="0" aria-label="Abrir detalhes do pregão participante 42/2026"><td><b>42/2026</b></td><td class="pl-ger" title="57 B I MTZ(ES)"><b>160279</b><span class="pl-om" title="57 B I MTZ(ES)">57 B I MTZ(ES)</span></td><td class="pl-obj" title="Aquisição de Bandeira e Insígnias para as organizações militares integrantes do GCALC da 1ªDE e organizaçoes da Vila Militar">Aquisição de Bandeira e Insígnias para as organizaçõe…</td><td class="num" data-v="33">33</td><td class="num" data-v="52402.85"><strong>R$ 52.402,85</strong></td><td style="white-space:nowrap">17/11/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="42/2026	Participante	160279 57 B I MTZ(ES)	Aquisição de Bandeira e Insígnias para as organizações militares integrantes do GCALC da 1ªDE e organizaçoes da Vila Militar	33	52402.85	17/11/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160270 · 31/2026" data-pregao="31/2026" data-papel="part" data-ano="2026" data-valor="40009.62" data-ger="160270" data-om="(2º RCG)" data-search="31/2026  160270 (2º rcg) (2º rcg) 2026 aquisição de material de manobra e patrulhamento no contexto do gcalc da... l c l comercio de alvos ltda.; area militar comercial e servicos ltda; plano ferramentas e epi ltda; dna tech comercio atacadista de equipamentos ltda; epinet comercio de equipamentos …" tabindex="0" aria-label="Abrir detalhes do pregão participante 31/2026"><td><b>31/2026</b></td><td class="pl-ger" title="(2º RCG)"><b>160270</b><span class="pl-om" title="(2º RCG)">(2º RCG)</span></td><td class="pl-obj" title="Aquisição de material de manobra e patrulhamento no contexto do GCALC da 1ª Divisão de Exército.">Aquisição de material de manobra e patrulhamento no c…</td><td class="num" data-v="23">23</td><td class="num" data-v="40009.62"><strong>R$ 40.009,62</strong></td><td style="white-space:nowrap">28/10/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="31/2026	Participante	160270 (2º RCG)	Aquisição de material de manobra e patrulhamento no contexto do GCALC da...	23	40009.62	28/10/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160307 · 90001/2026" data-pregao="90001/2026" data-papel="part" data-ano="2026" data-valor="35005.40" data-ger="160307" data-om="1º D Sup" data-search="90001/2026  160307 1º d sup 1º depósito de suprimento 2026 aquisição de medicamentos, insumos hospitalares e materiais odontológico... farmodonto produtos hospitalares ltda; rio meier comercio de materiais odonto-hospitalares ltda.; especifarma com de medicamentos e pro hospitalares ltda; nova line…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90001/2026"><td><b>90001/2026</b></td><td class="pl-ger" title="1º Depósito de Suprimento"><b>160307</b><span class="pl-om" title="1º Depósito de Suprimento">1º D Sup</span></td><td class="pl-obj" title="Aquisição de medicamentos, insumos hospitalares e materiais odontológicos para o Classe VIII ( Seção de saúde) do 1º Depósito de Suprimento.">Aquisição de medicamentos, insumos hospitalares e mat…</td><td class="num" data-v="34">34</td><td class="num" data-v="35005.40"><strong>R$ 35.005,40</strong></td><td style="white-space:nowrap">30/04/2028</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90001/2026	Participante	160307 1º D Sup	Aquisição de medicamentos, insumos hospitalares e materiais odontológico...	34	35005.40	30/04/2028	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160279 · 42/2026" data-pregao="42/2026" data-papel="part" data-ano="2026" data-valor="52402.85" data-ger="160279" data-om="57 B I MTZ(ES)" data-search="42/2026  160279 57 b i mtz(es) 57 b i mtz(es) 2026 aquisição de bandeira e insígnias para as organizações militares integrantes do gcalc da 1ªde e organizaçoes da vila militar 43.324.338 emilly louriane valheiro; penha alves rodrigues industria e comercio de bolsas; eagle comercio de artigos milita…" tabindex="0" aria-label="Abrir detalhes do pregão participante 42/2026"><td><b>42/2026</b></td><td class="pl-ger" title="57 B I MTZ(ES)"><b>160279</b><span class="pl-om" title="57 B I MTZ(ES)">57 B I MTZ(ES)</span></td><td class="pl-obj" title="Aquisição de Bandeira e Insígnias para as organizações militares integrantes do GCALC da 1ªDE e organizaçoes da Vila Militar">Aquisição de Bandeira e Insígnias para as organizaçõe…</td><td class="num" data-v="33">33</td><td class="num" data-v="52402.85"><strong>R$ 52.402,85</strong></td><td style="white-space:nowrap">17/11/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="42/2026	Participante	160279 57 B I MTZ(ES)	Aquisição de Bandeira e Insígnias para as organizações militares integrantes do GCALC da 1ªDE e organizaçoes da Vila Militar	33	52402.85	17/11/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160270 · 31/2026" data-pregao="31/2026" data-papel="part" data-ano="2026" data-valor="40009.62" data-ger="160270" data-om="(2º RCG)" data-search="31/2026  160270 (2º rcg) (2º rcg) 2026 aquisição de material de manobra e patrulhamento no contexto do gcalc da... global comercio online ltda; dna tech comercio atacadista de equipamentos ltda; area militar comercial e servicos ltda; epinet comercio de equipamentos de protecao ltda; v - seg comerc…" tabindex="0" aria-label="Abrir detalhes do pregão participante 31/2026"><td><b>31/2026</b></td><td class="pl-ger" title="(2º RCG)"><b>160270</b><span class="pl-om" title="(2º RCG)">(2º RCG)</span></td><td class="pl-obj" title="Aquisição de material de manobra e patrulhamento no contexto do GCALC da 1ª Divisão de Exército.">Aquisição de material de manobra e patrulhamento no c…</td><td class="num" data-v="23">23</td><td class="num" data-v="40009.62"><strong>R$ 40.009,62</strong></td><td style="white-space:nowrap">28/10/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="31/2026	Participante	160270 (2º RCG)	Aquisição de material de manobra e patrulhamento no contexto do GCALC da...	23	40009.62	28/10/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160307 · 90001/2026" data-pregao="90001/2026" data-papel="part" data-ano="2026" data-valor="35005.40" data-ger="160307" data-om="1º D Sup" data-search="90001/2026  160307 1º d sup 1º depósito de suprimento 2026 aquisição de medicamentos, insumos hospitalares e materiais odontológico... comercial cirurgica rioclarense ltda; l ferreira da costa distribuidora de medicamentos; rio meier comercio de materiais odonto-hospitalares ltda.; dbv comercio imp…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90001/2026"><td><b>90001/2026</b></td><td class="pl-ger" title="1º Depósito de Suprimento"><b>160307</b><span class="pl-om" title="1º Depósito de Suprimento">1º D Sup</span></td><td class="pl-obj" title="Aquisição de medicamentos, insumos hospitalares e materiais odontológicos para o Classe VIII ( Seção de saúde) do 1º Depósito de Suprimento.">Aquisição de medicamentos, insumos hospitalares e mat…</td><td class="num" data-v="34">34</td><td class="num" data-v="35005.40"><strong>R$ 35.005,40</strong></td><td style="white-space:nowrap">30/04/2028</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90001/2026	Participante	160307 1º D Sup	Aquisição de medicamentos, insumos hospitalares e materiais odontológico...	34	35005.40	30/04/2028	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
 <tr data-key="160200 · 90005/2025" data-pregao="90005/2025" data-papel="part" data-ano="2025" data-valor="1999390.00" data-ger="160200" data-om="PQ R MNT/7" data-search="90005/2025  160200 pq r mnt/7 pq r mnt/7 2025 tintas, esmaltes e insumos de pintura r.a.j. gestao de negocios ltda" tabindex="0" aria-label="Abrir detalhes do pregão participante 90005/2025"><td><b>90005/2025</b></td><td class="pl-ger" title="PQ R MNT/7"><b>160200</b><span class="pl-om" title="PQ R MNT/7">PQ R MNT/7</span></td><td class="pl-obj" title="PIGMENTO DE COLORIR TINTA, APRESENTAÇÃO LÍQUIDO, FORMULAÇÃO A BASE D&#x27;ÁGUA, COR VARIADA, USO TINTA E PASTA SERIGRÁFICA · PIGMENTO DE COLORIR TINTA, APRESENTAÇÃO LÍQUIDO, FORMULAÇÃO A BASE D&#x27;ÁGUA, COR VARIADA, USO TINTA E PASTA SERIGRÁFICA ·…">Tintas, Esmaltes e Insumos de Pintura</td><td class="num" data-v="12">12</td><td class="num" data-v="1999390.00"><strong>R$ 1.999.390,00</strong></td><td style="white-space:nowrap">07/07/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90005/2025	Participante	160200 PQ R MNT/7	Tintas, Esmaltes e Insumos de Pintura	12	1999390.00	07/07/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
 <tr data-key="160297 · 90002/2025" data-pregao="90002/2025" data-papel="part" data-ano="2025" data-valor="918632.00" data-ger="160297" data-om="CMDO 1ª DE" data-search="90002/2025  160297 cmdo 1ª de cmdo 1ª de 2025 eventual contratação de serviços de confecção de móveis, tipo planejado ... marcenaria sular ltda" tabindex="0" aria-label="Abrir detalhes do pregão participante 90002/2025"><td><b>90002/2025</b></td><td class="pl-ger" title="CMDO 1ª DE"><b>160297</b><span class="pl-om" title="CMDO 1ª DE">CMDO 1ª DE</span></td><td class="pl-obj" title="Eventual contratação de serviços de confecção de móveis, tipo planejado com elaboração de projeto, fornecimento, instalação e montagem.">Eventual contratação de serviços de confecção de móve…</td><td class="num" data-v="1">1</td><td class="num" data-v="918632.00"><strong>R$ 918.632,00</strong></td><td style="white-space:nowrap">04/02/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90002/2025	Participante	160297 CMDO 1ª DE	Eventual contratação de serviços de confecção de móveis, tipo planejado ...	1	918632.00	04/02/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160298 · 90004/2025" data-pregao="90004/2025" data-papel="part" data-ano="2025" data-valor="484725.70" data-ger="160298" data-om="CMDO 1A RM" data-search="90004/2025  160298 cmdo 1a rm cmdo 1a rm 2025 aquisição de generos alimenticios quantittativo de rancho (qr) comalta comercio de alimentos ltda; visionaria comercio e servicos em geral ltda; rl alimentos e laticinios comercio ltda; virtus comercio e servicos de maquinas e equipamentos ltda; alk com…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90004/2025"><td><b>90004/2025</b></td><td class="pl-ger" title="CMDO 1A RM"><b>160298</b><span class="pl-om" title="CMDO 1A RM">CMDO 1A RM</span></td><td class="pl-obj" title="Aquisição de Generos Alimenticios Quantittativo de Rancho (QR)">Aquisição de Generos Alimenticios Quantittativo de Ra…</td><td class="num" data-v="118">118</td><td class="num" data-v="484725.70"><strong>R$ 484.725,70</strong></td><td style="white-space:nowrap">15/10/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90004/2025	Participante	160298 CMDO 1A RM	Aquisição de Generos Alimenticios Quantittativo de Rancho (QR)	118	484725.70	15/10/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160298 · 90019/2025" data-pregao="90019/2025" data-papel="part" data-ano="2025" data-valor="348740.25" data-ger="160298" data-om="CMDO 1A RM" data-search="90019/2025  160298 cmdo 1a rm cmdo 1a rm 2025 aquisição de gêneros alimenticios quantitativo de rancho (qr) btm distribuidora de produtos alimenticios ltda; alk comercio e servicos de alimentacao ltda; visionaria comercio e servicos em geral ltda; virtus comercio e servicos de maquinas e equipament…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90019/2025"><td><b>90019/2025</b></td><td class="pl-ger" title="CMDO 1A RM"><b>160298</b><span class="pl-om" title="CMDO 1A RM">CMDO 1A RM</span></td><td class="pl-obj" title="Aquisição de Gêneros Alimenticios Quantitativo de Rancho (QR)">Aquisição de Gêneros Alimenticios Quantitativo de Ran…</td><td class="num" data-v="117">117</td><td class="num" data-v="348740.25"><strong>R$ 348.740,25</strong></td><td style="white-space:nowrap">08/05/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90019/2025	Participante	160298 CMDO 1A RM	Aquisição de Gêneros Alimenticios Quantitativo de Rancho (QR)	117	348740.25	08/05/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160246 · 90023/2025" data-pregao="90023/2025" data-papel="part" data-ano="2025" data-valor="327207.35" data-ger="160246" data-om="D C Mun" data-search="90023/2025  160246 d c mun depósito central de munição 2025 aquisição de materiais de expediente e limpeza, destinados a atender às ... goldem distribuidora e representacao ltda; kfc comercio de produtos e servicos ltda; pablo luis martins; msi comercio e servicos ltda; comercial ejm medservice ltd…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90023/2025"><td><b>90023/2025</b></td><td class="pl-ger" title="Depósito Central de Munição"><b>160246</b><span class="pl-om" title="Depósito Central de Munição">D C Mun</span></td><td class="pl-obj" title="Aquisição de materiais de expediente e limpeza, destinados a atender às necessidades do Depósito Central de Munição e Unidades da GCALC/B Ap Log Ex">Aquisição de materiais de expediente e limpeza, desti…</td><td class="num" data-v="187">187</td><td class="num" data-v="327207.35"><strong>R$ 327.207,35</strong></td><td style="white-space:nowrap">08/06/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90023/2025	Participante	160246 D C Mun	Aquisição de materiais de expediente e limpeza, destinados a atender às ...	187	327207.35	08/06/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160296 · 90034/2025" data-pregao="90034/2025" data-papel="part" data-ano="2025" data-valor="277439.05" data-ger="160296" data-om="BA ADM BDA INF PQDT" data-search="90034/2025  160296 ba adm bda inf pqdt ba adm bda inf pqdt 2025 aquisição de materiais de limpeza para atender às necessidades da brigad... stp comercial ltda; rcb solucoes.com comercio e servicos ltda me; supry office distribuidora de materiais e servicos ltda; goldem distribuidora e representacao…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90034/2025"><td><b>90034/2025</b></td><td class="pl-ger" title="BA ADM BDA INF PQDT"><b>160296</b><span class="pl-om" title="BA ADM BDA INF PQDT">BA ADM BDA INF PQDT</span></td><td class="pl-obj" title="Aquisição de Materiais de Limpeza para atender às necessidades da Brigada de Infantaria Pára-quedista e Organizações Militares do GCALC / 1ª DE - RJ.">Aquisição de Materiais de Limpeza para atender às nec…</td><td class="num" data-v="116">116</td><td class="num" data-v="277439.05"><strong>R$ 277.439,05</strong></td><td style="white-space:nowrap">20/03/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90034/2025	Participante	160296 BA ADM BDA INF PQDT	Aquisição de Materiais de Limpeza para atender às necessidades da Brigad...	116	277439.05	20/03/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160279 · 90002/2025" data-pregao="90002/2025" data-papel="part" data-ano="2025" data-valor="168242.27" data-ger="160279" data-om="57 B I MTZ(ES)" data-search="90002/2025  160279 57 b i mtz(es) 57 b i mtz(es) 2025 eventual aquisição de material permanente para organizações militares pa... jhp ar condicionado ltda; rj comercio e servicos gerais ltda; r2 licitacoes e contratos ltda; licitta produtos ltda; resolution business ltda; ecosolys da amazonia indus…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90002/2025"><td><b>90002/2025</b></td><td class="pl-ger" title="57 B I MTZ(ES)"><b>160279</b><span class="pl-om" title="57 B I MTZ(ES)">57 B I MTZ(ES)</span></td><td class="pl-obj" title="Eventual aquisição de material permanente para Organizações Militares participantes do grupo de Coordenação e Acompanhamento das Licitações e Contratos (GCALC), da 1ª Divisão de Exército - 1ª DE, através do sistema de registro de preços - …">Eventual aquisição de material permanente para Organi…</td><td class="num" data-v="26">26</td><td class="num" data-v="168242.27"><strong>R$ 168.242,27</strong></td><td style="white-space:nowrap">25/05/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90002/2025	Participante	160279 57 B I MTZ(ES)	Eventual aquisição de material permanente para Organizações Militares pa...	26	168242.27	25/05/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160311 · 90002/2025" data-pregao="90002/2025" data-papel="part" data-ano="2025" data-valor="73987.00" data-ger="160311" data-om="ESAO" data-search="90002/2025  160311 esao esao 2025 aquisição de mobiliários em geral para o gcalc da 1º divisão de exército s4 comercio e distribuicao de moveis ltda; tecno2000 industria e comercio ltda; office max industria e comercio de moveis ltda; 35.631.227 andre jesus campos de souza" tabindex="0" aria-label="Abrir detalhes do pregão participante 90002/2025"><td><b>90002/2025</b></td><td class="pl-ger" title="ESAO"><b>160311</b><span class="pl-om" title="ESAO">ESAO</span></td><td class="pl-obj" title="Aquisição de mobiliários em Geral para o GCALC da 1º Divisão de Exército">Aquisição de mobiliários em Geral para o GCALC da 1º …</td><td class="num" data-v="32">32</td><td class="num" data-v="73987.00"><strong>R$ 73.987,00</strong></td><td style="white-space:nowrap">24/12/2026</td><td><span class="tag tag-v30"><span aria-hidden="true">▲</span>≤30 dias</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90002/2025	Participante	160311 ESAO	Aquisição de mobiliários em Geral para o GCALC da 1º Divisão de Exército	32	73987.00	24/12/2026	≤30 dias" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160486 · 90003/2025" data-pregao="90003/2025" data-papel="part" data-ano="2025" data-valor="60699.53" data-ger="160486" data-om="3 CTA" data-search="90003/2025  160486 3 cta 3 cta 2025 projetores multimídia e equipamentos audiovisuais jovic comercial e servicos ltda; 40.142.976 ricardo rodrigues flores junior; a frente solucoes integradas ltda; kiai comercial - sociedade unipessoal ltda; compuset informatica ltda; priscilla aparecida dos santos…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90003/2025"><td><b>90003/2025</b></td><td class="pl-ger" title="3 CTA"><b>160486</b><span class="pl-om" title="3 CTA">3 CTA</span></td><td class="pl-obj" title="PROJETOR MULTIMÍDIA, VOLTAGEM 100/240 V, FREQÜÊNCIA 50 A 60 HZ, QUANTIDADE ENTRADA RGB 1 S-VÍDEO/1RCA UN, QUANTIDADE ENTRADAS VÍDEO 01: SVIDEO E 04 PINOS RCA UN, TIPO ZOOM MANUAL/DIGITAL, TIPO PORTÁTIL, CAPACIDADE PROJEÇÃO COR 1.07 BILHõES…">Projetores Multimídia e Equipamentos Audiovisuais</td><td class="num" data-v="18">18</td><td class="num" data-v="60699.53"><strong>R$ 60.699,53</strong></td><td style="white-space:nowrap">20/02/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90003/2025	Participante	160486 3 CTA	Projetores Multimídia e Equipamentos Audiovisuais	18	60699.53	20/02/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160304 · 90005/2025" data-pregao="90005/2025" data-papel="part" data-ano="2025" data-valor="31694.85" data-ger="160304" data-om="BMSA" data-search="90005/2025  160304 bmsa batalhão de manutenção e suprimento de armamento 2025 aquisição de materiais gráficos para o grupo de coordenação e acompanham... carboni artes graficas ltda; avohai eventos ltda; perfil solucoes empresariais ltda; norte industria grafica ltda; bandeiras on line artefatos te…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90005/2025"><td><b>90005/2025</b></td><td class="pl-ger" title="Batalhão de Manutenção e Suprimento de Armamento"><b>160304</b><span class="pl-om" title="Batalhão de Manutenção e Suprimento de Armamento">BMSA</span></td><td class="pl-obj" title="Aquisição de materiais gráficos para o Grupo de Coordenação e Acompanhamento de Licitações e Contratos (GCALC).">Aquisição de materiais gráficos para o Grupo de Coord…</td><td class="num" data-v="31">31</td><td class="num" data-v="31694.85"><strong>R$ 31.694,85</strong></td><td style="white-space:nowrap">03/03/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90005/2025	Participante	160304 BMSA	Aquisição de materiais gráficos para o Grupo de Coordenação e Acompanham...	31	31694.85	03/03/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160298 · 90004/2025" data-pregao="90004/2025" data-papel="part" data-ano="2025" data-valor="484725.70" data-ger="160298" data-om="CMDO 1A RM" data-search="90004/2025  160298 cmdo 1a rm cmdo 1a rm 2025 aquisição de generos alimenticios quantittativo de rancho (qr) galeria hort comercio de produtos alimenticios ltda; visionaria comercio e servicos em geral ltda; comalta comercio de alimentos ltda; alk comercio e servicos de alimentacao ltda; j d distri…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90004/2025"><td><b>90004/2025</b></td><td class="pl-ger" title="CMDO 1A RM"><b>160298</b><span class="pl-om" title="CMDO 1A RM">CMDO 1A RM</span></td><td class="pl-obj" title="Aquisição de Generos Alimenticios Quantittativo de Rancho (QR)">Aquisição de Generos Alimenticios Quantittativo de Ra…</td><td class="num" data-v="118">118</td><td class="num" data-v="484725.70"><strong>R$ 484.725,70</strong></td><td style="white-space:nowrap">15/10/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90004/2025	Participante	160298 CMDO 1A RM	Aquisição de Generos Alimenticios Quantittativo de Rancho (QR)	118	484725.70	15/10/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160298 · 90019/2025" data-pregao="90019/2025" data-papel="part" data-ano="2025" data-valor="348740.25" data-ger="160298" data-om="CMDO 1A RM" data-search="90019/2025  160298 cmdo 1a rm cmdo 1a rm 2025 aquisição de gêneros alimenticios quantitativo de rancho (qr) f m deodoro de cereais ltda; galeria hort comercio de produtos alimenticios ltda; btm distribuidora de produtos alimenticios ltda; visionaria comercio e servicos em geral ltda; n s fatima dis…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90019/2025"><td><b>90019/2025</b></td><td class="pl-ger" title="CMDO 1A RM"><b>160298</b><span class="pl-om" title="CMDO 1A RM">CMDO 1A RM</span></td><td class="pl-obj" title="Aquisição de Gêneros Alimenticios Quantitativo de Rancho (QR)">Aquisição de Gêneros Alimenticios Quantitativo de Ran…</td><td class="num" data-v="117">117</td><td class="num" data-v="348740.25"><strong>R$ 348.740,25</strong></td><td style="white-space:nowrap">08/05/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90019/2025	Participante	160298 CMDO 1A RM	Aquisição de Gêneros Alimenticios Quantitativo de Rancho (QR)	117	348740.25	08/05/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160246 · 90023/2025" data-pregao="90023/2025" data-papel="part" data-ano="2025" data-valor="327207.35" data-ger="160246" data-om="D C Mun" data-search="90023/2025  160246 d c mun depósito central de munição 2025 aquisição de materiais de expediente e limpeza, destinados a atender às ... r t costa feliciano; dm comercial importadora e exportadora de artigos de iluminacao ltda; blue tech suprimentos ltda; a h da s moraes; rccs licitacoes; ps platafo…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90023/2025"><td><b>90023/2025</b></td><td class="pl-ger" title="Depósito Central de Munição"><b>160246</b><span class="pl-om" title="Depósito Central de Munição">D C Mun</span></td><td class="pl-obj" title="Aquisição de materiais de expediente e limpeza, destinados a atender às necessidades do Depósito Central de Munição e Unidades da GCALC/B Ap Log Ex">Aquisição de materiais de expediente e limpeza, desti…</td><td class="num" data-v="187">187</td><td class="num" data-v="327207.35"><strong>R$ 327.207,35</strong></td><td style="white-space:nowrap">08/06/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90023/2025	Participante	160246 D C Mun	Aquisição de materiais de expediente e limpeza, destinados a atender às ...	187	327207.35	08/06/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160296 · 90034/2025" data-pregao="90034/2025" data-papel="part" data-ano="2025" data-valor="277439.05" data-ger="160296" data-om="BA ADM BDA INF PQDT" data-search="90034/2025  160296 ba adm bda inf pqdt ba adm bda inf pqdt 2025 aquisição de materiais de limpeza para atender às necessidades da brigad... prado distribuicoes e solucoes ltda; goldem distribuidora e representacao ltda; rcb solucoes.com comercio e servicos ltda me; pallet rio industria e comercio l…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90034/2025"><td><b>90034/2025</b></td><td class="pl-ger" title="BA ADM BDA INF PQDT"><b>160296</b><span class="pl-om" title="BA ADM BDA INF PQDT">BA ADM BDA INF PQDT</span></td><td class="pl-obj" title="Aquisição de Materiais de Limpeza para atender às necessidades da Brigada de Infantaria Pára-quedista e Organizações Militares do GCALC / 1ª DE - RJ.">Aquisição de Materiais de Limpeza para atender às nec…</td><td class="num" data-v="116">116</td><td class="num" data-v="277439.05"><strong>R$ 277.439,05</strong></td><td style="white-space:nowrap">20/03/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90034/2025	Participante	160296 BA ADM BDA INF PQDT	Aquisição de Materiais de Limpeza para atender às necessidades da Brigad...	116	277439.05	20/03/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160279 · 90002/2025" data-pregao="90002/2025" data-papel="part" data-ano="2025" data-valor="168242.27" data-ger="160279" data-om="57 B I MTZ(ES)" data-search="90002/2025  160279 57 b i mtz(es) 57 b i mtz(es) 2025 eventual aquisição de material permanente para organizações militares pa... hlx empreendimentos e solucoes ltda; lucas ricardo manieri de almeida ltda; rj comercio e servicos gerais ltda; jhp ar condicionado ltda; litimax servico e comercio ltda…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90002/2025"><td><b>90002/2025</b></td><td class="pl-ger" title="57 B I MTZ(ES)"><b>160279</b><span class="pl-om" title="57 B I MTZ(ES)">57 B I MTZ(ES)</span></td><td class="pl-obj" title="Eventual aquisição de material permanente para Organizações Militares participantes do grupo de Coordenação e Acompanhamento das Licitações e Contratos (GCALC), da 1ª Divisão de Exército - 1ª DE, através do sistema de registro de preços - …">Eventual aquisição de material permanente para Organi…</td><td class="num" data-v="26">26</td><td class="num" data-v="168242.27"><strong>R$ 168.242,27</strong></td><td style="white-space:nowrap">25/05/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90002/2025	Participante	160279 57 B I MTZ(ES)	Eventual aquisição de material permanente para Organizações Militares pa...	26	168242.27	25/05/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160311 · 90002/2025" data-pregao="90002/2025" data-papel="part" data-ano="2025" data-valor="73987.00" data-ger="160311" data-om="ESAO" data-search="90002/2025  160311 esao esao 2025 aquisição de mobiliários em geral para o gcalc da 1º divisão de exército office max industria e comercio de moveis ltda; s4 comercio e distribuicao de moveis ltda; 35.631.227 andre jesus campos de souza; tecno2000 industria e comercio ltda" tabindex="0" aria-label="Abrir detalhes do pregão participante 90002/2025"><td><b>90002/2025</b></td><td class="pl-ger" title="ESAO"><b>160311</b><span class="pl-om" title="ESAO">ESAO</span></td><td class="pl-obj" title="Aquisição de mobiliários em Geral para o GCALC da 1º Divisão de Exército">Aquisição de mobiliários em Geral para o GCALC da 1º …</td><td class="num" data-v="32">32</td><td class="num" data-v="73987.00"><strong>R$ 73.987,00</strong></td><td style="white-space:nowrap">24/12/2026</td><td><span class="tag tag-v30"><span aria-hidden="true">▲</span>≤30 dias</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90002/2025	Participante	160311 ESAO	Aquisição de mobiliários em Geral para o GCALC da 1º Divisão de Exército	32	73987.00	24/12/2026	≤30 dias" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160486 · 90003/2025" data-pregao="90003/2025" data-papel="part" data-ano="2025" data-valor="60699.53" data-ger="160486" data-om="3 CTA" data-search="90003/2025  160486 3 cta 3 cta 2025 projetores multimídia e equipamentos audiovisuais jovic comercial e servicos ltda; inovabras produtos inteligentes ltda; 40.142.976 ricardo rodrigues flores junior; vgvirtual comercio eletronico ltda; a frente solucoes integradas ltda; kiai comercial - sociedade …" tabindex="0" aria-label="Abrir detalhes do pregão participante 90003/2025"><td><b>90003/2025</b></td><td class="pl-ger" title="3 CTA"><b>160486</b><span class="pl-om" title="3 CTA">3 CTA</span></td><td class="pl-obj" title="PROJETOR MULTIMÍDIA, VOLTAGEM 100/240 V, FREQÜÊNCIA 50 A 60 HZ, QUANTIDADE ENTRADA RGB 1 S-VÍDEO/1RCA UN, QUANTIDADE ENTRADAS VÍDEO 01: SVIDEO E 04 PINOS RCA UN, TIPO ZOOM MANUAL/DIGITAL, TIPO PORTÁTIL, CAPACIDADE PROJEÇÃO COR 1.07 BILHõES…">Projetores Multimídia e Equipamentos Audiovisuais</td><td class="num" data-v="18">18</td><td class="num" data-v="60699.53"><strong>R$ 60.699,53</strong></td><td style="white-space:nowrap">20/02/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90003/2025	Participante	160486 3 CTA	Projetores Multimídia e Equipamentos Audiovisuais	18	60699.53	20/02/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160304 · 90005/2025" data-pregao="90005/2025" data-papel="part" data-ano="2025" data-valor="31694.85" data-ger="160304" data-om="BMSA" data-search="90005/2025  160304 bmsa batalhão de manutenção e suprimento de armamento 2025 aquisição de materiais gráficos para o grupo de coordenação e acompanham... kopu brindes ltda; norte industria grafica ltda; n. f. grande &amp; cia ltda; bandeiras on line artefatos texteis ltda; avohai eventos ltda; perfil s…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90005/2025"><td><b>90005/2025</b></td><td class="pl-ger" title="Batalhão de Manutenção e Suprimento de Armamento"><b>160304</b><span class="pl-om" title="Batalhão de Manutenção e Suprimento de Armamento">BMSA</span></td><td class="pl-obj" title="Aquisição de materiais gráficos para o Grupo de Coordenação e Acompanhamento de Licitações e Contratos (GCALC).">Aquisição de materiais gráficos para o Grupo de Coord…</td><td class="num" data-v="31">31</td><td class="num" data-v="31694.85"><strong>R$ 31.694,85</strong></td><td style="white-space:nowrap">03/03/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90005/2025	Participante	160304 BMSA	Aquisição de materiais gráficos para o Grupo de Coordenação e Acompanham...	31	31694.85	03/03/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
 <tr data-key="160307 · 90013/2025" data-pregao="90013/2025" data-papel="part" data-ano="2025" data-valor="17400.00" data-ger="160307" data-om="1º D Sup" data-search="90013/2025  160307 1º d sup 1º depósito de suprimento 2025 contratação de serviços comuns de controle de vetores e pragas urbanas, ... dedefone servicos e controle de pragas ltda" tabindex="0" aria-label="Abrir detalhes do pregão participante 90013/2025"><td><b>90013/2025</b></td><td class="pl-ger" title="1º Depósito de Suprimento"><b>160307</b><span class="pl-om" title="1º Depósito de Suprimento">1º D Sup</span></td><td class="pl-obj" title="Contratação de serviços comuns de controle de vetores e pragas urbanas, incluindo desinsetização, desratização, descupinização, controle de mosquitos, controle de moscas e limpeza/higienização de reservatórios de água, com fornecimento de …">Contratação de serviços comuns de controle de vetores…</td><td class="num" data-v="6">6</td><td class="num" data-v="17400.00"><strong>R$ 17.400,00</strong></td><td style="white-space:nowrap">11/08/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90013/2025	Participante	160307 1º D Sup	Contratação de serviços comuns de controle de vetores e pragas urbanas, ...	6	17400.00	11/08/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
 <tr data-key="160040 · 90014/2024" data-pregao="90014/2024" data-papel="part" data-ano="2024" data-valor="3976807.55" data-ger="160040" data-om="PQ R MNT/6" data-search="90014/2024  160040 pq r mnt/6 pq r mnt/6 2024 aquisição / fornecimento de filtro combustível alphaset pecas e servicos ltda" tabindex="0" aria-label="Abrir detalhes do pregão participante 90014/2024"><td><b>90014/2024</b></td><td class="pl-ger" title="PQ R MNT/6"><b>160040</b><span class="pl-om" title="PQ R MNT/6">PQ R MNT/6</span></td><td class="pl-obj" title="FILTRO COMBUSTÍVEL, TIPO COMBUSTÍVEL DIESEL, TIPO BLINDADO, ALTURA 124 MM, TIPO CONEXÃO ROSQUEADA, DIÂMETRO EXTERNO 80 MM, TIPO ROSCA ENTRADA 16 X 1,50 · FILTRO COMBUSTÍVEL, TIPO COMBUSTÍVEL DIESEL, TIPO BLINDADO, ALTURA 124 MM, TIPO CONEX…">Aquisição / Fornecimento de Filtro Combustível</td><td class="num" data-v="45">45</td><td class="num" data-v="3976807.55"><strong>R$ 3.976.807,55</strong></td><td style="white-space:nowrap">28/03/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90014/2024	Participante	160040 PQ R MNT/6	Aquisição / Fornecimento de Filtro Combustível	45	3976807.55	28/03/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
 <tr data-key="160297 · 90003/2024" data-pregao="90003/2024" data-papel="part" data-ano="2024" data-valor="1759350.00" data-ger="160297" data-om="CMDO 1ª DE" data-search="90003/2024  160297 cmdo 1ª de cmdo 1ª de 2024 eventual aquisição de de gabinetes em aço móveis, do tipo “arquivo desli... arqmax equipamentos para escritorio ltda." tabindex="0" aria-label="Abrir detalhes do pregão participante 90003/2024"><td><b>90003/2024</b></td><td class="pl-ger" title="CMDO 1ª DE"><b>160297</b><span class="pl-om" title="CMDO 1ª DE">CMDO 1ª DE</span></td><td class="pl-obj" title="Eventual aquisição de de gabinetes em Aço móveis, do tipo “arquivo deslizante”, para guarda de documentos e acondicionamento de material de emprego militar.">Eventual aquisição de de gabinetes em Aço móveis, do …</td><td class="num" data-v="12">12</td><td class="num" data-v="1759350.00"><strong>R$ 1.759.350,00</strong></td><td style="white-space:nowrap">23/04/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90003/2024	Participante	160297 CMDO 1ª DE	Eventual aquisição de de gabinetes em Aço móveis, do tipo “arquivo desli...	12	1759350.00	23/04/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160264 · 90001/2024" data-pregao="90001/2024" data-papel="part" data-ano="2024" data-valor="639022.73" data-ger="160264" data-om="111A CIA AP MB" data-search="90001/2024  160264 111a cia ap mb 111a cia ap mb 2024 aquisição / fornecimento de peça mecânica scott servicos, comercio e distribuicao ltda; alianca carvalho comercio e servicos de produtos industriais e automotivos ltda; ms comercio e servicos de produtos industriais e automotivos ltda" tabindex="0" aria-label="Abrir detalhes do pregão participante 90001/2024"><td><b>90001/2024</b></td><td class="pl-ger" title="111A CIA AP MB"><b>160264</b><span class="pl-om" title="111A CIA AP MB">111A CIA AP MB</span></td><td class="pl-obj" title="PEÇA MECÂNICA/ELÉTRICA - VEÍCULO AUTOMOTIVO, TIPO FILTRO COMBUSTÍVEL, USO MOTOR DIESEL, TIPO 4 FILTRO DE COMBUSTÍVEL, REFERÊNCIA 13 REFERENCIA:580091077 · PEÇA MECÂNICA/ELÉTRICA - VEÍCULO AUTOMOTIVO, TIPO FILTRO COMBUSTÍVEL, USO MOTOR DIES…">Aquisição / Fornecimento de Peça Mecânica</td><td class="num" data-v="23">23</td><td class="num" data-v="639022.73"><strong>R$ 639.022,73</strong></td><td style="white-space:nowrap">06/01/2027</td><td><span class="tag tag-v30"><span aria-hidden="true">▲</span>≤30 dias</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90001/2024	Participante	160264 111A CIA AP MB	Aquisição / Fornecimento de Peça Mecânica	23	639022.73	06/01/2027	≤30 dias" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160264 · 90001/2024" data-pregao="90001/2024" data-papel="part" data-ano="2024" data-valor="639022.73" data-ger="160264" data-om="111A CIA AP MB" data-search="90001/2024  160264 111a cia ap mb 111a cia ap mb 2024 aquisição / fornecimento de peça mecânica alianca carvalho comercio e servicos de produtos industriais e automotivos ltda; scott servicos, comercio e distribuicao ltda; ms comercio e servicos de produtos industriais e automotivos ltda" tabindex="0" aria-label="Abrir detalhes do pregão participante 90001/2024"><td><b>90001/2024</b></td><td class="pl-ger" title="111A CIA AP MB"><b>160264</b><span class="pl-om" title="111A CIA AP MB">111A CIA AP MB</span></td><td class="pl-obj" title="PEÇA MECÂNICA/ELÉTRICA - VEÍCULO AUTOMOTIVO, TIPO FILTRO COMBUSTÍVEL, USO MOTOR DIESEL, TIPO 4 FILTRO DE COMBUSTÍVEL, REFERÊNCIA 13 REFERENCIA:580091077 · PEÇA MECÂNICA/ELÉTRICA - VEÍCULO AUTOMOTIVO, TIPO FILTRO COMBUSTÍVEL, USO MOTOR DIES…">Aquisição / Fornecimento de Peça Mecânica</td><td class="num" data-v="23">23</td><td class="num" data-v="639022.73"><strong>R$ 639.022,73</strong></td><td style="white-space:nowrap">06/01/2027</td><td><span class="tag tag-v30"><span aria-hidden="true">▲</span>≤30 dias</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90001/2024	Participante	160264 111A CIA AP MB	Aquisição / Fornecimento de Peça Mecânica	23	639022.73	06/01/2027	≤30 dias" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
 <tr data-key="160263 · 90010/2024" data-pregao="90010/2024" data-papel="part" data-ano="2024" data-valor="95459.00" data-ger="160263" data-om="11 G A C" data-search="90010/2024  160263 11 g a c 11 g a c 2024 contratação de serviços de locação de ônibus, van e micro-ônibus doce sonho turismo e lazer ltda; eco polo brasil transportes ltda; br500 - transportes ltda" tabindex="0" aria-label="Abrir detalhes do pregão participante 90010/2024"><td><b>90010/2024</b></td><td class="pl-ger" title="11 G A C"><b>160263</b><span class="pl-om" title="11 G A C">11 G A C</span></td><td class="pl-obj" title="Contratação de serviços de locação de ônibus, van e micro-ônibus">Contratação de serviços de locação de ônibus, van e m…</td><td class="num" data-v="7">7</td><td class="num" data-v="95459.00"><strong>R$ 95.459,00</strong></td><td style="white-space:nowrap">01/08/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90010/2024	Participante	160263 11 G A C	Contratação de serviços de locação de ônibus, van e micro-ônibus	7	95459.00	01/08/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160315 · 90007/2024" data-pregao="90007/2024" data-papel="part" data-ano="2024" data-valor="42192.63" data-ger="160315" data-om="CCFEX/SSJ" data-search="90007/2024  160315 ccfex/ssj ccfex/ssj 2024 aquisição de materiais esportivos para atender as necessidades do ccfex,... gambine e calixto vestuario ltda; magazine tufick ltda; ingrafoto reproducoes em fotolito ltda; fonthora distribuidora ltda; fsg comercio e consultoria licitatoria ltda; quiterien…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90007/2024"><td><b>90007/2024</b></td><td class="pl-ger" title="CCFEX/SSJ"><b>160315</b><span class="pl-om" title="CCFEX/SSJ">CCFEX/SSJ</span></td><td class="pl-obj" title="Aquisição de materiais esportivos para atender as necessidades do CCFEx, de suas OMDS e das OM participantes do GCALC 1ª RM.">Aquisição de materiais esportivos para atender as nec…</td><td class="num" data-v="38">38</td><td class="num" data-v="42192.63"><strong>R$ 42.192,63</strong></td><td style="white-space:nowrap">08/04/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90007/2024	Participante	160315 CCFEX/SSJ	Aquisição de materiais esportivos para atender as necessidades do CCFEx,...	38	42192.63	08/04/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160315 · 90007/2024" data-pregao="90007/2024" data-papel="part" data-ano="2024" data-valor="42192.63" data-ger="160315" data-om="CCFEX/SSJ" data-search="90007/2024  160315 ccfex/ssj ccfex/ssj 2024 aquisição de materiais esportivos para atender as necessidades do ccfex,... blu telhas ltda; ingrafoto reproducoes em fotolito ltda; magazine tufick ltda; casa varejao artigos desportivos ltda; dsp brindes personalizados ltda; quiteriense servicos grafico…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90007/2024"><td><b>90007/2024</b></td><td class="pl-ger" title="CCFEX/SSJ"><b>160315</b><span class="pl-om" title="CCFEX/SSJ">CCFEX/SSJ</span></td><td class="pl-obj" title="Aquisição de materiais esportivos para atender as necessidades do CCFEx, de suas OMDS e das OM participantes do GCALC 1ª RM.">Aquisição de materiais esportivos para atender as nec…</td><td class="num" data-v="38">38</td><td class="num" data-v="42192.63"><strong>R$ 42.192,63</strong></td><td style="white-space:nowrap">08/04/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90007/2024	Participante	160315 CCFEX/SSJ	Aquisição de materiais esportivos para atender as necessidades do CCFEx,...	38	42192.63	08/04/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
             </tbody>
           </table>
         </div>
@@ -2555,7 +1775,7 @@ reposição pela Contratada, quando necessários, a fim de atender as …">contr
   <!-- FOOTER GOVTECH -->
   <footer>
     Dados extraídos do Compras.gov.br pelo Robô Extrator de Pregões.<br>
-    Gerado em 15/12/2026 21:54 · Capacidade = Qtd. Saldo × Valor Unitário das atas homologadas.<br>
+    Gerado em 16/12/2026 07:42 · Capacidade = Qtd. Saldo × Valor Unitário das atas homologadas.<br>
     A Natureza de Despesa é <b>sugerida automaticamente</b> pela descrição do CATMAT — confira antes de emitir a nota de empenho.<br>
     Desenvolvido por 3º Sgt De Campos, Aux SALC
   </footer>
@@ -2579,18 +1799,7 @@ reposição pela Contratada, quando necessários, a fim de atender as …">contr
 (function(){
   "use strict";
 
-  // ------------------------------------------------------------- 1. TEMA & PREFERÊNCIAS (ui/v1 + ponte)
-  var root = document.documentElement;
-  var btTheme = document.getElementById('btTheme');
-  function atualizaBtnTema(){
-    if(!btTheme) return;
-    var ehEscuro = root.dataset.theme === 'dark';
-    btTheme.textContent = ehEscuro ? '☀️ Tema Branco' : '🌙 Modo Escuro';
-  }
-  atualizaBtnTema();
-  document.addEventListener('bcms:tema', function(){
-    atualizaBtnTema();
-  });
+  // ------------------------------------------------------------- 1. TEMA & LINKS (ui/v1 nativo)
   document.addEventListener('click', function(e){
     var a = e.target instanceof Element ? e.target.closest('a[data-leva-tema]') : null;
     if(a && window.BCMS_TEMA && window.BCMS_TEMA.comTema) a.href = window.BCMS_TEMA.comTema(a.getAttribute('href'));
