@@ -1,9 +1,11 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-theme="dark" style="--unit-accent:%%ACCENT%%;--unit-accent-rgb:%%UNIT_RGB%%">
+<html lang="pt-BR" style="--unit-accent:%%ACCENT%%;--unit-accent-rgb:%%UNIT_RGB%%">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
+<script>try{var t=new URLSearchParams(location.search).get("tema")||localStorage.getItem("bcms.tema");if(t==="light"||t==="dark")document.querySelector('meta[name="color-scheme"]').content=t}catch(e){}</script>
+<script src="%%UI_BASE%%ponte/bcms-ponte-legado.js"></script>
 <title>Capacidade de Empenho — Atas %%UNIDADE_CURTA%% · SICOF 3.0</title>
 <meta name="description" content="Painel de Capacidade de Empenho, Planejamento de Atas e Prestação de Contas SAG — %%UNIDADE%% (UASG %%UASG%%) · Base de Apoio Logístico.">
 <link rel="icon" type="image/png" href="assets/logos/BCMS.png">
@@ -1938,6 +1940,7 @@ footer {
   white-space: nowrap;
 }
 </style>
+<script src="%%UI_BASE%%v1/bcms-tema.js" defer></script>
 </head>
 <body>
 <div class="reading-bar" aria-hidden="true"></div>
@@ -1957,7 +1960,7 @@ footer {
       <span class="chip-pos">Posição <b>%%POSICAO%%</b></span>
       <a href="pregoes.html" class="btn btn-secondary" title="Abrir Portal Geral de Pregões e Licitações PNCP">🏛️ Portal PNCP</a>
       <button type="button" class="btn btn-secondary" id="btn-toggle-shader" title="Alternar animação WebGL 60fps de fundo">✨ Shader 60fps</button>
-      <button type="button" class="btn btn-theme-toggle" id="btTheme" title="Alternar tema claro/escuro">☀️ Tema Branco</button>
+      <button type="button" class="btn btn-theme-toggle" id="btTheme" data-bcms-tema title="Alternar tema claro/escuro">☀️ Tema Branco</button>
     </div>
   </header>
 
@@ -2463,15 +2466,8 @@ footer {
 (function(){
   "use strict";
 
-  // ------------------------------------------------------------- 1. TEMA & PREFERÊNCIAS
-  var root = document.documentElement, KEY_THEME = 'bcms-pregoes-theme', KEY_SHADER = 'sicof-shader-enabled';
-  try {
-    var savedTheme = localStorage.getItem(KEY_THEME);
-    if(savedTheme) root.dataset.theme = savedTheme;
-    else if(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) root.dataset.theme = 'dark';
-    else root.dataset.theme = 'light';
-  } catch(e){}
-
+  // ------------------------------------------------------------- 1. TEMA & PREFERÊNCIAS (ui/v1 + ponte)
+  var root = document.documentElement, KEY_SHADER = 'sicof-shader-enabled';
   var btTheme = document.getElementById('btTheme');
   function atualizaBtnTema(){
     if(!btTheme) return;
@@ -2479,15 +2475,10 @@ footer {
     btTheme.textContent = ehEscuro ? '☀️ Tema Branco' : '🌙 Modo Escuro';
   }
   atualizaBtnTema();
-
-  if(btTheme){
-    btTheme.onclick = function(){
-      root.dataset.theme = (root.dataset.theme === 'dark') ? 'light' : 'dark';
-      try{ localStorage.setItem(KEY_THEME, root.dataset.theme); }catch(e){}
-      atualizaBtnTema();
-      if(window.motionEngine) window.motionEngine.atualizarTema();
-    };
-  }
+  document.addEventListener('bcms:tema', function(){
+    atualizaBtnTema();
+    if(window.motionEngine) window.motionEngine.atualizarTema();
+  });
 
   // ------------------------------------------------------------- 2. WEBGL MOTION BACKGROUND 60FPS
   class MotionBackground {

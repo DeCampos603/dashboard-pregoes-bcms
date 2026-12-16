@@ -1584,6 +1584,7 @@ def render(m: dict, hist: list[dict], com_dados) -> str:
     rank_cards, rank_table, tot_rede = _ranking_omds(com_dados, ativa["uasg"])
     subs = {
         "%%POSICAO%%": m["posicao"],
+        "%%UI_BASE%%": "ui/",
         "%%GERADO%%": m["hoje"].strftime("%d/%m/%Y %H:%M"),
         "%%UASG%%": ativa["uasg"],
         "%%UNIDADE%%": ativa["nome"],
@@ -1653,11 +1654,13 @@ def render(m: dict, hist: list[dict], com_dados) -> str:
 
 
 _TEMPLATE = r"""<!DOCTYPE html>
-<html lang="pt-BR" data-theme="light" style="--accent:%%ACCENT%%">
+<html lang="pt-BR" style="--accent:%%ACCENT%%">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
+<script>try{var t=new URLSearchParams(location.search).get("tema")||localStorage.getItem("bcms.tema");if(t==="light"||t==="dark")document.querySelector('meta[name="color-scheme"]').content=t}catch(e){}</script>
+<script src="%%UI_BASE%%ponte/bcms-ponte-legado.js"></script>
 <title>Capacidade de Empenho — Atas %%UNIDADE_CURTA%%</title>
 <meta name="description" content="Painel de Capacidade de Empenho, Planejamento de Atas e Prestação de Contas SAG — %%UNIDADE%% (UASG %%UASG%%) · Base de Apoio Logístico.">
 <style>
@@ -2090,6 +2093,7 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
 
 </style>
   <link rel="stylesheet" href="design-tokens.css">
+  <script src="%%UI_BASE%%v1/bcms-tema.js" defer></script>
 </head>
 <body>
 <div class="bcms-bar" aria-hidden="true"></div>
@@ -2106,7 +2110,7 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
     </div>
     <div class="hdr-r">
       <span class="chip-pos">Posição <b>%%POSICAO%%</b></span>
-      <button class="btn" id="btTheme" aria-label="Alternar tema claro/escuro">◐ Tema</button>
+      <button class="btn" id="btTheme" type="button" data-bcms-tema aria-label="Alternar tema claro/escuro">◐ Tema</button>
     </div>
   </div>
 </header>
@@ -2489,14 +2493,7 @@ button[aria-busy="true"], .btn[aria-busy="true"] {
 <script>
 (function(){
   "use strict";
-  var root=document.documentElement, KEY='bcms-pregoes-theme';
-  try{var t=localStorage.getItem(KEY);
-      if(t) root.dataset.theme=t;
-      else if(matchMedia('(prefers-color-scheme: dark)').matches) root.dataset.theme='dark';}catch(e){}
-  document.getElementById('btTheme').onclick=function(){
-    root.dataset.theme = root.dataset.theme==='dark'?'light':'dark';
-    try{localStorage.setItem(KEY, root.dataset.theme);}catch(e){}
-  };
+  // Tema gerenciado por ui/v1/bcms-tema.js + ui/ponte/bcms-ponte-legado.js
 
   // Troca de OMDS: cada unidade é uma PÁGINA (index.html / <slug>.html), já
   // pronta no servidor (tema, brasão, dados). Os brasões são links <a> — a

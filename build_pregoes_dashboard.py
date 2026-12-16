@@ -224,11 +224,13 @@ def gerar_pregoes_html(pregoes_data, kpis, tokens_css):
             pass
 
     html_content = f"""<!DOCTYPE html>
-<html lang="pt-BR" data-theme="dark">
+<html lang="pt-BR">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
+  <script>try{{var t=new URLSearchParams(location.search).get("tema")||localStorage.getItem("bcms.tema");if(t==="light"||t==="dark")document.querySelector('meta[name="color-scheme"]').content=t}}catch(e){{}}</script>
+  <script src="ui/ponte/bcms-ponte-legado.js"></script>
   <meta name="description" content="Painel Integrado de Pregões e Licitações - PNCP e Lei 14.133/2021 - Base de Apoio Logístico">
   <title>Pregões & Licitações · Lei 14.133/2021 · PNCP</title>
   <link rel="icon" type="image/png" href="assets/logos/BCMS.png">
@@ -949,6 +951,7 @@ table.pregoes-table td.num {{
   }}
 }}
   </style>
+  <script src="ui/v1/bcms-tema.js" defer></script>
 </head>
 <body>
   <div class="app-container wrap">
@@ -979,7 +982,7 @@ table.pregoes-table td.num {{
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
           <span>Imprimir A4</span>
         </button>
-        <button class="btn btn-ghost" id="btTheme" onclick="alternarTema()" title="Alternar tema claro/escuro">
+        <button type="button" class="btn btn-ghost" id="btTheme" data-bcms-tema title="Alternar tema claro/escuro">
           <span>◐ Tema</span>
         </button>
       </div>
@@ -1140,12 +1143,7 @@ table.pregoes-table td.num {{
       }}
     }}
 
-    function alternarTema() {{
-      var cur = document.documentElement.getAttribute('data-theme');
-      var next = (cur === 'light') ? 'dark' : 'light';
-      document.documentElement.setAttribute('data-theme', next);
-      localStorage.setItem('bcms-theme', next);
-    }}
+    // Tema gerenciado por ui/v1/bcms-tema.js + ui/ponte/bcms-ponte-legado.js
 
     function renderTabela(lista) {{
       var tbody = document.getElementById('tabelaCorpo');
