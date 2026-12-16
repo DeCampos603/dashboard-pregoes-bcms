@@ -546,6 +546,17 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
         # Valor unitário digitado/extraído no consolidado como 10520 em vez de 10.52 (sem separador decimal)
         if vu is not None and vu == 10520 and ("90010" in str(r.get("Pregão") or "") or "ônibus" in str(r.get("Descrição detalhada") or "").lower()):
             vu = 10.52
+        # Ata por MAIOR DESCONTO registra o item a R$ 1,00; o preço real é o líquido
+        # do PNCP (Val_Unitario_Liquido, robo/pncp_desconto.py). Capacidade e total
+        # usam o líquido; o valor da ata fica em "vuata" para exibição.
+        vuata = vu
+        pdesc = num(r.get("Percentual_Desconto"))
+        crit = str(r.get("Criterio_Julgamento") or "").strip()
+        if crit == "nan":
+            crit = ""
+        liq = num(r.get("Val_Unitario_Liquido"))
+        if liq is not None and liq > 0 and crit == "Maior desconto":
+            vu = liq
         cap = round(saldo * vu, 2) if (saldo is not None and vu is not None) else None
         # Qtd Homologada corrigida (÷10000 se a coluna estiver corrompida) e
         # Valor Total recalculado dela × valor unitário (a coluna do arquivo tem
@@ -577,6 +588,7 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
             "fim": data_br(r.get("Fim Vig Ata")),
             "st": classificar_status(r, hoje),
             "saldo": saldo, "vu": vu, "cap": cap,
+            "vuata": vuata, "pdesc": pdesc, "crit": crit,
             "link": str(r.get("Link_Item") or ""),
             # campos extras usados só no detalhamento (modal ao clicar)
             "nrata": str(r.get("Nr Ata") or "").strip(),
@@ -1128,6 +1140,8 @@ def _tabela(itens: list[dict]) -> str:
             f' data-cod="{esc(i["cod"])}" data-sub="{esc(i["sub"], 120)}"'
             f' data-conf="{esc(i["conf"])}" data-ini="{ini}" data-fim="{fim}"'
             f' data-vu="{i["vu"] or 0}" data-vtot="{i["vtot"] or 0}"'
+            f' data-vuata="{i.get("vuata") or 0}" data-pdesc="{"" if i.get("pdesc") is None else i["pdesc"]}"'
+            f' data-crit="{esc(i.get("crit", ""))}"'
             f' data-qhom="{i["qhom"] or 0}" data-qaut="{i["qaut"] or 0}"'
             f' data-nrata="{esc(i["nrata"])}" data-stlabel="{esc(i["stlabel"])}"'
             f' data-link="{esc(i["link"])}" tabindex="0"'
@@ -1142,10 +1156,35 @@ def _tabela(itens: list[dict]) -> str:
             f'<td><span class="tag tag-{i["st"]}">'
             f'<span aria-hidden="true">{_ST_ICONE[i["st"]]}</span>{_ST_LABEL[i["st"]]}</span></td>'
             f'<td class="num" data-v="{i["saldo"] or 0}">{fmt_int(i["saldo"] or 0)}</td>'
-            f'<td class="num" data-v="{i["vu"] or 0}">{fmt_brl(i["vu"])}</td>'
+            f'<td class="num" data-v="{i["vu"] or 0}">{_fmt_vu(i)}{_nota_desconto(i)}</td>'
             f'<td class="num" data-v="{i["cap"] or 0}"><strong>{fmt_brl(i["cap"])}</strong></td>'
             f'<td>{link}</td></tr>')
     return "\n".join(linhas)
+
+
+def _fmt_vu(i: dict) -> str:
+    """Valor unitário; em maior desconto até 4 casas (0,9512), como no empenho."""
+    v = i.get("vu")
+    if v is None or i.get("crit") != "Maior desconto" or round(v, 2) == round(v, 4):
+        return fmt_brl(v)
+    s = f"{v:,.4f}".rstrip("0").replace(",", "§").replace(".", ",").replace("§", ".")
+    return f"R$ {s}"
+
+
+def _nota_desconto(i: dict) -> str:
+    """Linha pequena sob o valor: '−30% s/ R$ 1,00' (ata por maior desconto).
+
+    Sem percentual no PNCP, avisa que o valor exibido é o da ata (R$ 1,00), não o
+    preço de empenho.
+    """
+    if i.get("crit") != "Maior desconto":
+        return ""
+    if i.get("pdesc") is None:
+        return ('<small class="vu-nota vu-alerta" title="Ata por maior desconto sem percentual '
+                'no PNCP: confira a proposta">desconto não informado</small>')
+    pct = f'{i["pdesc"]:.2f}'.rstrip("0").rstrip(".").replace(".", ",")
+    return (f'<small class="vu-nota" title="Ata por maior desconto: valor registrado '
+            f'{fmt_brl(i.get("vuata"))}, desconto de {pct}%">−{pct}% s/ {fmt_brl(i.get("vuata"))}</small>')
 
 
 def _carregar_titulos_pregoes() -> dict[str, dict]:

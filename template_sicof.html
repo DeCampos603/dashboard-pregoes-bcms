@@ -1275,6 +1275,10 @@ td.nd {
 html[data-theme="light"] .tag-vig { background: rgba(16, 185, 129, 0.12); color: #047857; border-color: rgba(5, 150, 105, 0.35); }
 html[data-theme="light"] .tag-v30 { background: rgba(245, 158, 11, 0.14); color: #92400e; border-color: rgba(217, 119, 6, 0.4); }
 html[data-theme="light"] .tag-venc { background: rgba(239, 68, 68, 0.12); color: #be123c; border-color: rgba(225, 29, 72, 0.35); }
+/* Nota sob o valor unitário em ata por maior desconto (−30% s/ R$ 1,00) */
+.vu-nota { display: block; font-size: 0.72rem; line-height: 1.2; color: var(--text-muted, #94a3b8); font-weight: 600; white-space: nowrap; }
+.vu-nota.vu-alerta { color: #fbbf24; }
+html[data-theme="light"] .vu-nota.vu-alerta { color: #b45309; }
 /* Adesão: pregão sem saldo para nova adesão (limite de 50% já pedido) */
 .tag-esgotado { background: rgba(239, 68, 68, 0.22); color: #fecaca; border: 1px solid rgba(239, 68, 68, 0.55); font-weight: 700; margin-left: 0.25rem; white-space: nowrap; }
 html[data-theme="light"] .tag-esgotado { background: rgba(220, 38, 38, 0.12); color: #991b1b; border-color: rgba(185, 28, 28, 0.45); }
@@ -3032,17 +3036,18 @@ footer {
     var cab=['Pregao','UASG_Gerenciadora','Item','Descricao','CATMAT_Nome','CATMAT_Codigo',
              'Categoria','ND_Sugerida','Subitem','Confianca_ND','Fornecedor','Nr_Ata',
              'Inicio_Vigencia','Fim_Vigencia','Situacao','Qtd_Homologada','Qtd_Autorizada',
-             'Saldo','Valor_Unitario','Valor_Total_Homologado','Capacidade_saldoxunit','Link'];
+             'Saldo','Valor_Unitario_Liquido','Criterio_Julgamento','Percentual_Desconto',
+             'Valor_Unitario_Ata','Valor_Total_Homologado','Capacidade_saldoxunit','Link'];
     var linhas=filtrados.map(function(d){
       var tr=d.tr, x=tr.dataset;
       return [tr.cells[0].textContent.trim(), tr.cells[1].textContent.trim(),
               tr.cells[2].textContent.trim(), x.desc||'', x.catmat||'', x.cod||'',
               x.cat||'', x.nd||'', x.sub||'', x.conf||'', x.forn||'', x.nrata||'',
               x.ini||'', x.fim||'', x.stlabel||'', x.qhom||'', x.qaut||'', x.saldo||'',
-              x.vu||'', x.vtot||'', x.cap||'', x.link||''];
+              x.vu||'', x.crit||'', x.pdesc||'', x.vuata||'', x.vtot||'', x.cap||'', x.link||''];
     });
     var hoje=new Date().toISOString().slice(0,10);
-    baixarExcel('capacidade_itens_%%UNIDADE_CURTA%%_'+hoje, cab, linhas, [15,16,17,18,19,20]);
+    baixarExcel('capacidade_itens_%%UNIDADE_CURTA%%_'+hoje, cab, linhas, [15,16,17,18,20,21,22,23]);
   }
   var btCsvItens = document.getElementById('btCsvItens');
   if(btCsvItens) btCsvItens.onclick = exportarItensExcel;
@@ -3407,6 +3412,7 @@ footer {
   function mk(tag,cls,txt){ var e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; }
   function campo(k,v,wide){ var f=mk('div','m-f'+(wide?' wide':'')); f.appendChild(mk('span','k',k)); f.appendChild(mk('span','v',(v==null||v==='')?'—':v)); return f; }
   function money(x){ var n=parseFloat(x); return isFinite(n)?brl(n):'—'; }
+  function money4(x){ var n=parseFloat(x); return isFinite(n)?n.toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:2,maximumFractionDigits:4}):'—'; }
   function qtd(x){ var n=parseFloat(x); return isFinite(n)?n.toLocaleString('pt-BR'):'—'; }
   function abrirModal(){ ultimoFoco=document.activeElement; modal.hidden=false; document.body.style.overflow='hidden'; document.getElementById('modalX').focus(); }
   function fecharModal(){ modal.hidden=true; document.body.style.overflow=''; if(modalBox) modalBox.classList.remove('modal-wide'); if(ultimoFoco&&ultimoFoco.focus) ultimoFoco.focus(); }
@@ -3477,7 +3483,15 @@ footer {
     g3.appendChild(campo('Qtd. homologada', qtd(d.qhom)));
     g3.appendChild(campo('Qtd. autorizada', qtd(d.qaut)));
     g3.appendChild(campo('Saldo', qtd(d.saldo)));
-    g3.appendChild(campo('Valor unitário', money(d.vu)));
+    if(d.crit === 'Maior desconto'){
+      // Ata por maior desconto: o item é registrado a R$ 1,00; o preço de empenho é o líquido.
+      var temDesc = d.pdesc !== '' && isFinite(parseFloat(d.pdesc));
+      g3.appendChild(campo('Valor unitário líquido (empenho)', temDesc ? money4(d.vu) : 'desconto não informado no PNCP'));
+      g3.appendChild(campo('Valor registrado em ata', money(d.vuata)));
+      g3.appendChild(campo('Critério / desconto', 'Maior desconto' + (temDesc ? (' · ' + parseFloat(d.pdesc).toLocaleString('pt-BR') + '%') : '')));
+    } else {
+      g3.appendChild(campo('Valor unitário', money(d.vu)));
+    }
     g3.appendChild(campo('Valor total homologado', money(d.vtot)));
     g3.appendChild(campo('Capacidade (saldo × unit.)', money(d.cap)));
     modalBody.appendChild(g3);
@@ -3546,14 +3560,14 @@ footer {
       var btExp = mk('button', 'btn btn-secondary', '⬇ Exportar itens (.xlsx)');
       btExp.type = 'button';
       btExp.onclick = function(){
-        var cab = ['Pregao','UASG_Gerenciadora','Papel','Item','Descricao','CATMAT_Nome','CATMAT_Codigo','Categoria','ND_Sugerida','Subitem','Fornecedor','Nr_Ata','Inicio_Vigencia','Fim_Vigencia','Situacao','Qtd_Homologada','Qtd_Autorizada','Saldo','Valor_Unitario','Valor_Total_Homologado','Capacidade_saldoxunit','Link'];
+        var cab = ['Pregao','UASG_Gerenciadora','Papel','Item','Descricao','CATMAT_Nome','CATMAT_Codigo','Categoria','ND_Sugerida','Subitem','Fornecedor','Nr_Ata','Inicio_Vigencia','Fim_Vigencia','Situacao','Qtd_Homologada','Qtd_Autorizada','Saldo','Valor_Unitario_Liquido','Criterio_Julgamento','Percentual_Desconto','Valor_Unitario_Ata','Valor_Total_Homologado','Capacidade_saldoxunit','Link'];
         var rows = itensPg.map(function(r){
           var x = r.dataset;
           return [r.cells[0].textContent.trim(), r.cells[1].textContent.trim(), papelLabel, r.cells[2].textContent.trim(),
                   x.desc||'', x.catmat||'', x.cod||'', x.cat||'', x.nd||'', x.sub||'', x.forn||'', x.nrata||'',
-                  x.ini||'', x.fim||'', x.stlabel||'', x.qhom||'', x.qaut||'', x.saldo||'', x.vu||'', x.vtot||'', x.cap||'', x.link||''];
+                  x.ini||'', x.fim||'', x.stlabel||'', x.qhom||'', x.qaut||'', x.saldo||'', x.vu||'', x.crit||'', x.pdesc||'', x.vuata||'', x.vtot||'', x.cap||'', x.link||''];
         });
-        baixarExcel('pregao_' + pg.replace('/','_') + '_' + gerCod, cab, rows, [15,16,17,18,19,20]);
+        baixarExcel('pregao_' + pg.replace('/','_') + '_' + gerCod, cab, rows, [15,16,17,18,20,21,22,23]);
       };
       acts.appendChild(btExp);
     }

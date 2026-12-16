@@ -153,7 +153,9 @@ def carregar_dados_consolidados():
         for it in itens:
             desc = it.get("descricao") or it.get("catmat_nome") or "Item de fornecimento"
             qtd = safe_int(it.get("qtd_homologada") or it.get("quantidade") or 1)
-            vu = safe_float(it.get("valor_unitario"))
+            # Maior desconto: valor_unitario é o da ata (R$ 1,00); o preço real é o líquido do PNCP.
+            vu = safe_float(it.get("valor_liquido") if it.get("criterio") == "Maior desconto"
+                            and it.get("valor_liquido") else it.get("valor_unitario"))
             # Auto-correção de anomalia de extração (Item 1 de 90010/2024 - Locação de ônibus)
             if vu == 10520 and ("90010" in str(full_num) or "ônibus" in str(desc).lower()):
                 vu = 10.52
