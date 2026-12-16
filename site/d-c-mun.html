@@ -6,13 +6,16 @@
 <meta name="color-scheme" content="light dark">
 <script>try{var t=new URLSearchParams(location.search).get("tema")||localStorage.getItem("bcms.tema");if(t==="light"||t==="dark")document.querySelector('meta[name="color-scheme"]').content=t}catch(e){}</script>
 <script src="ui/ponte/bcms-ponte-legado.js"></script>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f3d3e" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#081415" media="(prefers-color-scheme: dark)">
 <title>Capacidade de Empenho · D C Mun · Ba Ap Log</title>
 <meta name="description" content="Painel de Capacidade de Empenho, Planejamento de Atas e Prestação de Contas SAG — Depósito Central de Munição (UASG 160246) · Base de Apoio Logístico.">
 <link rel="icon" type="image/png" href="assets/logos/BCMS.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+<link rel="preload" href="ui/v1/fontes/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="ui/v1/fontes/Inter-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="ui/v1/bcms-tokens.css">
+<link rel="stylesheet" href="ui/v1/bcms-base.css">
 <style>
 /* ==========================================================================
    SICOF 3.0 DESIGN SYSTEM & TOKENS (WCAG 2.2 AAA + 60FPS GPU ACCELERATION)
@@ -133,22 +136,15 @@ body {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
-  #motion-canvas { display: none !important; }
 }
 
-/* Fundo Animado WebGL Canvas 60fps */
-#motion-canvas {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 1;
-  transition: opacity var(--motion-slow) var(--motion-ease);
-}
-html[data-theme="light"] #motion-canvas {
-  display: none !important;
+/* Modo BCMS exclusivo: paleta pura ui/v1 Petróleo e Mostarda */
+html[data-modo="bcms"] {
+  --unit-accent: var(--bcms-pri);
+  --unit-accent-rgb: 15, 61, 62;
+  --unit-glow: transparent;
+  --unit-border: var(--bcms-pri);
+  --unit-bg-tint: var(--bcms-pri-suave);
 }
 
 /* Barra de Leitura Superior com Scroll Progress */
@@ -1940,11 +1936,11 @@ footer {
   white-space: nowrap;
 }
 </style>
+<link rel="stylesheet" href="ui/ponte/apelidos-onex.css">
 <script src="ui/v1/bcms-tema.js" defer></script>
 </head>
 <body>
 <div class="reading-bar" aria-hidden="true"></div>
-<canvas id="motion-canvas"></canvas>
 
 <div class="app-container">
   <!-- HEADER EXECUTIVO -->
@@ -1960,7 +1956,6 @@ footer {
       
       <span class="chip-pos">Posição <b>07/12/2026</b></span>
       <a href="pregoes.html" class="btn btn-secondary" title="Abrir Painel de Pregões no PNCP">🏛️ Portal PNCP</a>
-      <button type="button" class="btn btn-secondary" id="btn-toggle-shader" title="Alternar animação WebGL 60fps de fundo">✨ Shader 60fps</button>
       <button type="button" class="btn btn-theme-toggle" id="btTheme" data-bcms-tema title="Alternar tema claro/escuro">☀️ Tema Branco</button>
     </div>
   </header>
@@ -2330,7 +2325,7 @@ footer {
               </tr>
             </thead>
             <tbody>
-<tr data-key="160246 · 90023/2025" data-pregao="90023/2025" data-papel="ger" data-ano="2025" data-valor="2037188.10" data-ger="160246" data-search="90023/2025  160246 2025 aquisição de materiais de expediente e limpeza, destinados a atender às ... jf comercio de material e medicamentos hospitalares ltda; hero comercio e distribuicao ltda; l c l comercio de alvos ltda.; conexao papelaria e informatica ltda; dm comercial importadora e exportador…" tabindex="0" aria-label="Abrir detalhes do pregão gerenciado 90023/2025"><td><b>90023/2025</b></td><td class="pl-obj" title="Aquisição de materiais de expediente e limpeza, destinados a atender às necessidades do Depósito Central de Munição e Unidades da GCALC/B Ap Log Ex">Aquisição de materiais de expediente e limpeza, destinados …</td><td class="num" data-v="187">187</td><td class="num" data-v="2037188.10"><strong>R$ 2.037.188,10</strong></td><td style="white-space:nowrap">08/06/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90023/2025	Gerenciador	160246	Aquisição de materiais de expediente e limpeza, destinados a atender às ...	187	2037188.10	08/06/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160246 · 90023/2025" data-pregao="90023/2025" data-papel="ger" data-ano="2025" data-valor="2037188.10" data-ger="160246" data-search="90023/2025  160246 2025 aquisição de materiais de expediente e limpeza, destinados a atender às ... goldem distribuidora e representacao ltda; kfc comercio de produtos e servicos ltda; pablo luis martins; msi comercio e servicos ltda; comercial ejm medservice ltda; ps plataforma digital ltda; rccs …" tabindex="0" aria-label="Abrir detalhes do pregão gerenciado 90023/2025"><td><b>90023/2025</b></td><td class="pl-obj" title="Aquisição de materiais de expediente e limpeza, destinados a atender às necessidades do Depósito Central de Munição e Unidades da GCALC/B Ap Log Ex">Aquisição de materiais de expediente e limpeza, destinados …</td><td class="num" data-v="187">187</td><td class="num" data-v="2037188.10"><strong>R$ 2.037.188,10</strong></td><td style="white-space:nowrap">08/06/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90023/2025	Gerenciador	160246	Aquisição de materiais de expediente e limpeza, destinados a atender às ...	187	2037188.10	08/06/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
             </tbody>
           </table>
         </div>
@@ -2361,17 +2356,17 @@ footer {
             </thead>
             <tbody>
 <tr data-key="160304 · 90003/2026" data-pregao="90003/2026" data-papel="part" data-ano="2026" data-valor="1094187.00" data-ger="160304" data-om="BMSA" data-search="90003/2026  160304 bmsa batalhão de manutenção e suprimento de armamento 2026 contratação de serviços comuns de engenharia, consistentes em manutenção predial preventiva e corretiva, com fornecimento de materiais, mão de obra, ferramentas e insumos, executados sob demanda, com base na tabela sinapi…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90003/2026"><td><b>90003/2026</b></td><td class="pl-ger" title="Batalhão de Manutenção e Suprimento de Armamento"><b>160304</b><span class="pl-om" title="Batalhão de Manutenção e Suprimento de Armamento">BMSA</span></td><td class="pl-obj" title="Contratação de serviços comuns de engenharia, consistentes em manutenção predial preventiva e corretiva, com fornecimento de materiais, mão de obra, ferramentas e insumos, executados sob demanda, com base na Tabela SINAPI vigente à época d…">Contratação de serviços comuns de engenharia, consist…</td><td class="num" data-v="9">9</td><td class="num" data-v="1094187.00"><strong>R$ 1.094.187,00</strong></td><td style="white-space:nowrap">03/11/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90003/2026	Participante	160304 BMSA	Contratação de serviços comuns de engenharia, consistentes em manutenção predial preventiva e corretiva, com fornecimento de materiais, mão de obra, ferramentas e insumos, executados sob demanda, com base na Tabela SINAPI vigente à época da solicitação das OMDS da Ba Ap Log.	9	1094187.00	03/11/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160238 · 90012/2026" data-pregao="90012/2026" data-papel="part" data-ano="2026" data-valor="522454.51" data-ger="160238" data-om="Ba Ap Log" data-search="90012/2026  160238 ba ap log base de apoio logístico 2026 aquisição de microcomputadores, notebooks, monitores e infraestrutura de... oliveira &amp; almeida informatica ltda; polo distribuidora e prestadora de servicos ltda; npr comercio e servicos ltda; movinseg tecnologia comercio e servicos ltda; bb…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90012/2026"><td><b>90012/2026</b></td><td class="pl-ger" title="Base de Apoio Logístico"><b>160238</b><span class="pl-om" title="Base de Apoio Logístico">Ba Ap Log</span></td><td class="pl-obj" title="Aquisição de Microcomputadores, Notebooks, Monitores e infraestrutura de datacenter">Aquisição de Microcomputadores, Notebooks, Monitores …</td><td class="num" data-v="52">52</td><td class="num" data-v="522454.51"><strong>R$ 522.454,51</strong></td><td style="white-space:nowrap">29/09/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90012/2026	Participante	160238 Ba Ap Log	Aquisição de Microcomputadores, Notebooks, Monitores e infraestrutura de...	52	522454.51	29/09/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160238 · 90012/2026" data-pregao="90012/2026" data-papel="part" data-ano="2026" data-valor="522454.51" data-ger="160238" data-om="Ba Ap Log" data-search="90012/2026  160238 ba ap log base de apoio logístico 2026 aquisição de microcomputadores, notebooks, monitores e infraestrutura de... 51.053.109 maykon vieira da costa boechat da silva; 41.378.295 muller da silva leandro; npr comercio e servicos ltda; technoimport comercio de equipamentos industria…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90012/2026"><td><b>90012/2026</b></td><td class="pl-ger" title="Base de Apoio Logístico"><b>160238</b><span class="pl-om" title="Base de Apoio Logístico">Ba Ap Log</span></td><td class="pl-obj" title="Aquisição de Microcomputadores, Notebooks, Monitores e infraestrutura de datacenter">Aquisição de Microcomputadores, Notebooks, Monitores …</td><td class="num" data-v="52">52</td><td class="num" data-v="522454.51"><strong>R$ 522.454,51</strong></td><td style="white-space:nowrap">29/09/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90012/2026	Participante	160238 Ba Ap Log	Aquisição de Microcomputadores, Notebooks, Monitores e infraestrutura de...	52	522454.51	29/09/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
 <tr data-key="160238 · 223/2026" data-pregao="223/2026" data-papel="part" data-ano="2026" data-valor="160146.40" data-ger="160238" data-om="Ba Ap Log" data-search="223/2026  160238 ba ap log base de apoio logístico 2026 contratação de serviços comuns de de instalação, desinstalação, r l p comercio e servicos ltda; w i n s marques distribuidora de produtos e servicos" tabindex="0" aria-label="Abrir detalhes do pregão participante 223/2026"><td><b>223/2026</b></td><td class="pl-ger" title="Base de Apoio Logístico"><b>160238</b><span class="pl-om" title="Base de Apoio Logístico">Ba Ap Log</span></td><td class="pl-obj" title="contratação de serviços comuns de de instalação, desinstalação,
 manutenção preventiva e corretiva de condicionadores de ar, incluindo o fornecimento de material e peças de
 reposição pela Contratada, quando necessários, a fim de atender as …">contratação de serviços comuns de de instalação, desi…</td><td class="num" data-v="65">65</td><td class="num" data-v="160146.40"><strong>R$ 160.146,40</strong></td><td style="white-space:nowrap">01/10/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="223/2026	Participante	160238 Ba Ap Log	contratação de serviços comuns de de instalação, desinstalação,	65	160146.40	01/10/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160238 · 90315/2026" data-pregao="90315/2026" data-papel="part" data-ano="2026" data-valor="97142.35" data-ger="160238" data-om="Ba Ap Log" data-search="90315/2026  160238 ba ap log base de apoio logístico 2026 aquisição de materiais gráficos para o grupo de coordenação e acompanham... grafica e editora alianca ltda; perfil solucoes empresariais ltda; gomes silva comunicacao visual e grafica ltda; roger andre braun; projecao impacto visual ltda; tv…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90315/2026"><td><b>90315/2026</b></td><td class="pl-ger" title="Base de Apoio Logístico"><b>160238</b><span class="pl-om" title="Base de Apoio Logístico">Ba Ap Log</span></td><td class="pl-obj" title="Aquisição de materiais gráficos para o Grupo de Coordenação e Acompanhamento de Licitações e Contratos da Base de Apoio Logístico.">Aquisição de materiais gráficos para o Grupo de Coord…</td><td class="num" data-v="70">70</td><td class="num" data-v="97142.35"><strong>R$ 97.142,35</strong></td><td style="white-space:nowrap">25/06/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90315/2026	Participante	160238 Ba Ap Log	Aquisição de materiais gráficos para o Grupo de Coordenação e Acompanham...	70	97142.35	25/06/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160274 · 90001/2026" data-pregao="90001/2026" data-papel="part" data-ano="2026" data-valor="71530.96" data-ger="160274" data-om="25 B LOG (ES)" data-search="90001/2026  160274 25 b log (es) 25 b log (es) 2026 aquisição de óleos lubrificantes patricia cristina de abreu; raridade comercio e servico ltda; aman distribuidora ltda; 62.528.261 wallace danilo pereira francisco; rpf comercial ltda; 1001 distribuidora de pecas ltda; somark distribuidora de peca…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90001/2026"><td><b>90001/2026</b></td><td class="pl-ger" title="25 B LOG (ES)"><b>160274</b><span class="pl-om" title="25 B LOG (ES)">25 B LOG (ES)</span></td><td class="pl-obj" title="Aquisição de óleos Lubrificantes">Aquisição de óleos Lubrificantes</td><td class="num" data-v="30">30</td><td class="num" data-v="71530.96"><strong>R$ 71.530,96</strong></td><td style="white-space:nowrap">02/08/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90001/2026	Participante	160274 25 B LOG (ES)	Aquisição de óleos Lubrificantes	30	71530.96	02/08/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160270 · 31/2026" data-pregao="31/2026" data-papel="part" data-ano="2026" data-valor="54691.80" data-ger="160270" data-om="(2º RCG)" data-search="31/2026  160270 (2º rcg) (2º rcg) 2026 aquisição de material de manobra e patrulhamento no contexto do gcalc da... epinet comercio de equipamentos de protecao ltda; area militar comercial e servicos ltda; comercial ejm medservice ltda; licitmais e intermediacao de negocios ltda; 66.128.365 erika va…" tabindex="0" aria-label="Abrir detalhes do pregão participante 31/2026"><td><b>31/2026</b></td><td class="pl-ger" title="(2º RCG)"><b>160270</b><span class="pl-om" title="(2º RCG)">(2º RCG)</span></td><td class="pl-obj" title="Aquisição de material de manobra e patrulhamento no contexto do GCALC da 1ª Divisão de Exército.">Aquisição de material de manobra e patrulhamento no c…</td><td class="num" data-v="20">20</td><td class="num" data-v="54691.80"><strong>R$ 54.691,80</strong></td><td style="white-space:nowrap">28/10/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="31/2026	Participante	160270 (2º RCG)	Aquisição de material de manobra e patrulhamento no contexto do GCALC da...	20	54691.80	28/10/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160329 · 90008/2025" data-pregao="90008/2025" data-papel="part" data-ano="2025" data-valor="302486.69" data-ger="160329" data-om="BCMS" data-search="90008/2025  160329 bcms batalhão central de manutenção e suprimento 2025 aquisição de ferramental, utensílios e insumos de uso geral, destinados ... bunzl equipamentos para protecao individual ltda; licitare produtos, materiais e servicos ltda; c. s. p autopecas ltda; c a s construtora e acabamento…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90008/2025"><td><b>90008/2025</b></td><td class="pl-ger" title="Batalhão Central de Manutenção e Suprimento"><b>160329</b><span class="pl-om" title="Batalhão Central de Manutenção e Suprimento">BCMS</span></td><td class="pl-obj" title="Aquisição de ferramental, utensílios e insumos de uso geral, destinados à manutenção, conservação, reparos e atividades rotineiras indispensáveis ao regular funcionamento das instalações das organizações militares subordinadas à Base de Ap…">Aquisição de ferramental, utensílios e insumos de uso…</td><td class="num" data-v="96">96</td><td class="num" data-v="302486.69"><strong>R$ 302.486,69</strong></td><td style="white-space:nowrap">01/07/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90008/2025	Participante	160329 BCMS	Aquisição de ferramental, utensílios e insumos de uso geral, destinados ...	96	302486.69	01/07/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160329 · 90004/2025" data-pregao="90004/2025" data-papel="part" data-ano="2025" data-valor="95688.00" data-ger="160329" data-om="BCMS" data-search="90004/2025  160329 bcms batalhão central de manutenção e suprimento 2025 manutenção e substituição de bicos injetores em viaturas mecanica nova wgd ltda; c. s. p autopecas ltda; j s r servicos comerciais ltda; am21 auto pecas e motores ltda; ms comercio e servicos de produtos industriais e automoti…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90004/2025"><td><b>90004/2025</b></td><td class="pl-ger" title="Batalhão Central de Manutenção e Suprimento"><b>160329</b><span class="pl-om" title="Batalhão Central de Manutenção e Suprimento">BCMS</span></td><td class="pl-obj" title="Serviço de substituição dos bicos injetores do veículo:VTNE PICAPE CABINE DUPL A S10 2.8 COLINA 05PSG 4X4 - 2011/2012, com aplicação: desmontagem, montagem, inspecionar todas as peças, manutenção/recuperação de 04 (quatro) bicos injeto res…">Manutenção e Substituição de Bicos Injetores em Viatu…</td><td class="num" data-v="21">21</td><td class="num" data-v="95688.00"><strong>R$ 95.688,00</strong></td><td style="white-space:nowrap">08/10/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90004/2025	Participante	160329 BCMS	Manutenção e Substituição de Bicos Injetores em Viaturas	21	95688.00	08/10/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160296 · 90034/2025" data-pregao="90034/2025" data-papel="part" data-ano="2025" data-valor="50044.66" data-ger="160296" data-om="BA ADM BDA INF PQDT" data-search="90034/2025  160296 ba adm bda inf pqdt ba adm bda inf pqdt 2025 aquisição de materiais de limpeza para atender às necessidades da brigad... rcb solucoes.com comercio e servicos ltda me; hero comercio e distribuicao ltda; limp desc comercio de materiais de limpeza e descartaveis em geral ltda; supry…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90034/2025"><td><b>90034/2025</b></td><td class="pl-ger" title="BA ADM BDA INF PQDT"><b>160296</b><span class="pl-om" title="BA ADM BDA INF PQDT">BA ADM BDA INF PQDT</span></td><td class="pl-obj" title="Aquisição de Materiais de Limpeza para atender às necessidades da Brigada de Infantaria Pára-quedista e Organizações Militares do GCALC / 1ª DE - RJ.">Aquisição de Materiais de Limpeza para atender às nec…</td><td class="num" data-v="49">49</td><td class="num" data-v="50044.66"><strong>R$ 50.044,66</strong></td><td style="white-space:nowrap">20/03/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90034/2025	Participante	160296 BA ADM BDA INF PQDT	Aquisição de Materiais de Limpeza para atender às necessidades da Brigad...	49	50044.66	20/03/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
-<tr data-key="160329 · 90009/2025" data-pregao="90009/2025" data-papel="part" data-ano="2025" data-valor="44321.60" data-ger="160329" data-om="BCMS" data-search="90009/2025  160329 bcms batalhão central de manutenção e suprimento 2025 a presente licitação tem por objeto a contratação de serviços especializ... mecanica nova wgd ltda; leandro neves ferreira; gelar da vila refrigeracao e servicos ltda; carioca solution ltda; r l p comercio e servicos ltda; tij…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90009/2025"><td><b>90009/2025</b></td><td class="pl-ger" title="Batalhão Central de Manutenção e Suprimento"><b>160329</b><span class="pl-om" title="Batalhão Central de Manutenção e Suprimento">BCMS</span></td><td class="pl-obj" title="A presente licitação tem por objeto a contratação de Serviços Especializados em Manutenção de Equipamentos de Cozinha Industrial e Câmaras Frigoríficas para o Batalhão Central de Manutenção e Suprimento (BCMS) e Unidades Participantes do G…">A presente licitação tem por objeto a contratação de …</td><td class="num" data-v="36">36</td><td class="num" data-v="44321.60"><strong>R$ 44.321,60</strong></td><td style="white-space:nowrap">30/05/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90009/2025	Participante	160329 BCMS	A presente licitação tem por objeto a contratação de Serviços Especializ...	36	44321.60	30/05/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160238 · 90315/2026" data-pregao="90315/2026" data-papel="part" data-ano="2026" data-valor="97142.35" data-ger="160238" data-om="Ba Ap Log" data-search="90315/2026  160238 ba ap log base de apoio logístico 2026 aquisição de materiais gráficos para o grupo de coordenação e acompanham... lc los costas artigos militares ltda; grafica e editora alianca ltda; perfil solucoes empresariais ltda; projecao impacto visual ltda; 60.827.030 jeronides lopes da …" tabindex="0" aria-label="Abrir detalhes do pregão participante 90315/2026"><td><b>90315/2026</b></td><td class="pl-ger" title="Base de Apoio Logístico"><b>160238</b><span class="pl-om" title="Base de Apoio Logístico">Ba Ap Log</span></td><td class="pl-obj" title="Aquisição de materiais gráficos para o Grupo de Coordenação e Acompanhamento de Licitações e Contratos da Base de Apoio Logístico.">Aquisição de materiais gráficos para o Grupo de Coord…</td><td class="num" data-v="70">70</td><td class="num" data-v="97142.35"><strong>R$ 97.142,35</strong></td><td style="white-space:nowrap">25/06/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90315/2026	Participante	160238 Ba Ap Log	Aquisição de materiais gráficos para o Grupo de Coordenação e Acompanham...	70	97142.35	25/06/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160274 · 90001/2026" data-pregao="90001/2026" data-papel="part" data-ano="2026" data-valor="71530.96" data-ger="160274" data-om="25 B LOG (ES)" data-search="90001/2026  160274 25 b log (es) 25 b log (es) 2026 aquisição de óleos lubrificantes gabigold distribuidora ltda; raridade comercio e servico ltda; patricia cristina de abreu; somark distribuidora de pecas e servicos de manutencao ltda; aman distribuidora ltda; rpf comercial ltda; gbs solucoes come…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90001/2026"><td><b>90001/2026</b></td><td class="pl-ger" title="25 B LOG (ES)"><b>160274</b><span class="pl-om" title="25 B LOG (ES)">25 B LOG (ES)</span></td><td class="pl-obj" title="Aquisição de óleos Lubrificantes">Aquisição de óleos Lubrificantes</td><td class="num" data-v="30">30</td><td class="num" data-v="71530.96"><strong>R$ 71.530,96</strong></td><td style="white-space:nowrap">02/08/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90001/2026	Participante	160274 25 B LOG (ES)	Aquisição de óleos Lubrificantes	30	71530.96	02/08/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160270 · 31/2026" data-pregao="31/2026" data-papel="part" data-ano="2026" data-valor="54691.80" data-ger="160270" data-om="(2º RCG)" data-search="31/2026  160270 (2º rcg) (2º rcg) 2026 aquisição de material de manobra e patrulhamento no contexto do gcalc da... l c l comercio de alvos ltda.; area militar comercial e servicos ltda; plano ferramentas e epi ltda; dna tech comercio atacadista de equipamentos ltda; epinet comercio de equipamentos …" tabindex="0" aria-label="Abrir detalhes do pregão participante 31/2026"><td><b>31/2026</b></td><td class="pl-ger" title="(2º RCG)"><b>160270</b><span class="pl-om" title="(2º RCG)">(2º RCG)</span></td><td class="pl-obj" title="Aquisição de material de manobra e patrulhamento no contexto do GCALC da 1ª Divisão de Exército.">Aquisição de material de manobra e patrulhamento no c…</td><td class="num" data-v="20">20</td><td class="num" data-v="54691.80"><strong>R$ 54.691,80</strong></td><td style="white-space:nowrap">28/10/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="31/2026	Participante	160270 (2º RCG)	Aquisição de material de manobra e patrulhamento no contexto do GCALC da...	20	54691.80	28/10/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160329 · 90008/2025" data-pregao="90008/2025" data-papel="part" data-ano="2025" data-valor="302486.69" data-ger="160329" data-om="BCMS" data-search="90008/2025  160329 bcms batalhão central de manutenção e suprimento 2025 aquisição de ferramental, utensílios e insumos de uso geral, destinados ... angra luz comercio e distribuidora de materiais eletricos ltda; braxpark maquinas e equipamentos ltda; forthe agropecuaria ltda; licitmais e intermedi…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90008/2025"><td><b>90008/2025</b></td><td class="pl-ger" title="Batalhão Central de Manutenção e Suprimento"><b>160329</b><span class="pl-om" title="Batalhão Central de Manutenção e Suprimento">BCMS</span></td><td class="pl-obj" title="Aquisição de ferramental, utensílios e insumos de uso geral, destinados à manutenção, conservação, reparos e atividades rotineiras indispensáveis ao regular funcionamento das instalações das organizações militares subordinadas à Base de Ap…">Aquisição de ferramental, utensílios e insumos de uso…</td><td class="num" data-v="96">96</td><td class="num" data-v="302486.69"><strong>R$ 302.486,69</strong></td><td style="white-space:nowrap">01/07/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90008/2025	Participante	160329 BCMS	Aquisição de ferramental, utensílios e insumos de uso geral, destinados ...	96	302486.69	01/07/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160329 · 90004/2025" data-pregao="90004/2025" data-papel="part" data-ano="2025" data-valor="95688.00" data-ger="160329" data-om="BCMS" data-search="90004/2025  160329 bcms batalhão central de manutenção e suprimento 2025 manutenção e substituição de bicos injetores em viaturas c. s. p autopecas ltda; ms comercio e servicos de produtos industriais e automotivos ltda; j s r servicos comerciais ltda; mecanica nova wgd ltda; am21 auto pecas e moto…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90004/2025"><td><b>90004/2025</b></td><td class="pl-ger" title="Batalhão Central de Manutenção e Suprimento"><b>160329</b><span class="pl-om" title="Batalhão Central de Manutenção e Suprimento">BCMS</span></td><td class="pl-obj" title="Serviço de substituição dos bicos injetores do veículo:VTNE PICAPE CABINE DUPL A S10 2.8 COLINA 05PSG 4X4 - 2011/2012, com aplicação: desmontagem, montagem, inspecionar todas as peças, manutenção/recuperação de 04 (quatro) bicos injeto res…">Manutenção e Substituição de Bicos Injetores em Viatu…</td><td class="num" data-v="21">21</td><td class="num" data-v="95688.00"><strong>R$ 95.688,00</strong></td><td style="white-space:nowrap">08/10/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90004/2025	Participante	160329 BCMS	Manutenção e Substituição de Bicos Injetores em Viaturas	21	95688.00	08/10/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160296 · 90034/2025" data-pregao="90034/2025" data-papel="part" data-ano="2025" data-valor="50044.66" data-ger="160296" data-om="BA ADM BDA INF PQDT" data-search="90034/2025  160296 ba adm bda inf pqdt ba adm bda inf pqdt 2025 aquisição de materiais de limpeza para atender às necessidades da brigad... rcb solucoes.com comercio e servicos ltda me; supry office distribuidora de materiais e servicos ltda; rbx xavier comercio e servicos de informatica ltda; limp…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90034/2025"><td><b>90034/2025</b></td><td class="pl-ger" title="BA ADM BDA INF PQDT"><b>160296</b><span class="pl-om" title="BA ADM BDA INF PQDT">BA ADM BDA INF PQDT</span></td><td class="pl-obj" title="Aquisição de Materiais de Limpeza para atender às necessidades da Brigada de Infantaria Pára-quedista e Organizações Militares do GCALC / 1ª DE - RJ.">Aquisição de Materiais de Limpeza para atender às nec…</td><td class="num" data-v="49">49</td><td class="num" data-v="50044.66"><strong>R$ 50.044,66</strong></td><td style="white-space:nowrap">20/03/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90034/2025	Participante	160296 BA ADM BDA INF PQDT	Aquisição de Materiais de Limpeza para atender às necessidades da Brigad...	49	50044.66	20/03/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
+<tr data-key="160329 · 90009/2025" data-pregao="90009/2025" data-papel="part" data-ano="2025" data-valor="44321.60" data-ger="160329" data-om="BCMS" data-search="90009/2025  160329 bcms batalhão central de manutenção e suprimento 2025 a presente licitação tem por objeto a contratação de serviços especializ... r l p comercio e servicos ltda; carioca solution ltda; gelar da vila refrigeracao e servicos ltda; leandro neves ferreira; mecanica nova wgd ltda; tij…" tabindex="0" aria-label="Abrir detalhes do pregão participante 90009/2025"><td><b>90009/2025</b></td><td class="pl-ger" title="Batalhão Central de Manutenção e Suprimento"><b>160329</b><span class="pl-om" title="Batalhão Central de Manutenção e Suprimento">BCMS</span></td><td class="pl-obj" title="A presente licitação tem por objeto a contratação de Serviços Especializados em Manutenção de Equipamentos de Cozinha Industrial e Câmaras Frigoríficas para o Batalhão Central de Manutenção e Suprimento (BCMS) e Unidades Participantes do G…">A presente licitação tem por objeto a contratação de …</td><td class="num" data-v="36">36</td><td class="num" data-v="44321.60"><strong>R$ 44.321,60</strong></td><td style="white-space:nowrap">30/05/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90009/2025	Participante	160329 BCMS	A presente licitação tem por objeto a contratação de Serviços Especializ...	36	44321.60	30/05/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
 <tr data-key="160307 · 90013/2025" data-pregao="90013/2025" data-papel="part" data-ano="2025" data-valor="16521.80" data-ger="160307" data-om="1º D Sup" data-search="90013/2025  160307 1º d sup 1º depósito de suprimento 2025 contratação de serviços comuns de controle de vetores e pragas urbanas, ... dedefone servicos e controle de pragas ltda" tabindex="0" aria-label="Abrir detalhes do pregão participante 90013/2025"><td><b>90013/2025</b></td><td class="pl-ger" title="1º Depósito de Suprimento"><b>160307</b><span class="pl-om" title="1º Depósito de Suprimento">1º D Sup</span></td><td class="pl-obj" title="Contratação de serviços comuns de controle de vetores e pragas urbanas, incluindo desinsetização, desratização, descupinização, controle de mosquitos, controle de moscas e limpeza/higienização de reservatórios de água, com fornecimento de …">Contratação de serviços comuns de controle de vetores…</td><td class="num" data-v="6">6</td><td class="num" data-v="16521.80"><strong>R$ 16.521,80</strong></td><td style="white-space:nowrap">11/08/2027</td><td><span class="tag tag-vig"><span aria-hidden="true">●</span>Vigente</span></td><td style="text-align:center"><button type="button" class="btn-copiar-linha" data-copia="90013/2025	Participante	160307 1º D Sup	Contratação de serviços comuns de controle de vetores e pragas urbanas, ...	6	16521.80	11/08/2027	Vigente" title="Copiar dados desta linha para o SAG">📋</button></td></tr>
             </tbody>
           </table>
@@ -2478,8 +2473,9 @@ reposição pela Contratada, quando necessários, a fim de atender as …">contr
   <!-- FOOTER GOVTECH -->
   <footer>
     Dados extraídos do Compras.gov.br pelo Robô Extrator de Pregões.<br>
-    Gerado em 15/12/2026 21:50 · SICOF 3.0 Design System · Capacidade = Qtd. Saldo × Valor Unitário das atas homologadas.<br>
-    A Natureza de Despesa é <b>sugerida automaticamente</b> pela descrição do CATMAT — confira antes de emitir a nota de empenho.
+    Gerado em 15/12/2026 21:54 · Capacidade = Qtd. Saldo × Valor Unitário das atas homologadas.<br>
+    A Natureza de Despesa é <b>sugerida automaticamente</b> pela descrição do CATMAT — confira antes de emitir a nota de empenho.<br>
+    Desenvolvido por 3º Sgt De Campos, Aux SALC
   </footer>
 </div><!-- /app-container -->
 
@@ -2502,7 +2498,7 @@ reposição pela Contratada, quando necessários, a fim de atender as …">contr
   "use strict";
 
   // ------------------------------------------------------------- 1. TEMA & PREFERÊNCIAS (ui/v1 + ponte)
-  var root = document.documentElement, KEY_SHADER = 'sicof-shader-enabled';
+  var root = document.documentElement;
   var btTheme = document.getElementById('btTheme');
   function atualizaBtnTema(){
     if(!btTheme) return;
@@ -2512,187 +2508,11 @@ reposição pela Contratada, quando necessários, a fim de atender as …">contr
   atualizaBtnTema();
   document.addEventListener('bcms:tema', function(){
     atualizaBtnTema();
-    if(window.motionEngine) window.motionEngine.atualizarTema();
   });
   document.addEventListener('click', function(e){
     var a = e.target instanceof Element ? e.target.closest('a[data-leva-tema]') : null;
     if(a && window.BCMS_TEMA && window.BCMS_TEMA.comTema) a.href = window.BCMS_TEMA.comTema(a.getAttribute('href'));
   });
-
-  // ------------------------------------------------------------- 2. WEBGL MOTION BACKGROUND 60FPS
-  class MotionBackground {
-    constructor(canvasId) {
-      this.canvas = document.getElementById(canvasId);
-      if(!this.canvas) return;
-      this.gl = this.canvas.getContext("webgl") || this.canvas.getContext("experimental-webgl");
-      this.isReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      this.enabled = true;
-      try {
-        var shSave = localStorage.getItem(KEY_SHADER);
-        if(shSave === 'false') this.enabled = false;
-      }catch(e){}
-
-      this.mouse = { x: 0.5, y: 0.5 };
-      this.startTime = performance.now();
-      this.frameId = null;
-
-      // Cor RGB derivada da unidade ativa
-      var rgbArr = [14, 165, 233];
-      this.accentR = rgbArr[0] / 255;
-      this.accentG = rgbArr[1] / 255;
-      this.accentB = rgbArr[2] / 255;
-
-      if(this.gl && !this.isReducedMotion && this.enabled && root.dataset.theme === 'dark') {
-        this.init();
-      }
-    }
-
-    init() {
-      var gl = this.gl;
-      var vs = `attribute vec2 a_p; void main(){ gl_Position = vec4(a_p, 0.0, 1.0); }`;
-      var fs = `precision mediump float;
-        uniform float u_time;
-        uniform vec2 u_res;
-        uniform vec2 u_mouse;
-        uniform vec3 u_col;
-
-        vec3 mod289(vec3 x){ return x - floor(x*(1.0/289.0))*289.0; }
-        vec2 mod289(vec2 x){ return x - floor(x*(1.0/289.0))*289.0; }
-        vec3 permute(vec3 x){ return mod289(((x*34.0)+1.0)*x); }
-
-        float snoise(vec2 v){
-          const vec4 C = vec4(0.2113248654, 0.3660254037, -0.5773502691, 0.0243902439);
-          vec2 i = floor(v + dot(v, C.yy));
-          vec2 x0 = v - i + dot(i, C.xx);
-          vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
-          vec4 x12 = x0.xyxy + C.xxzz;
-          x12.xy -= i1;
-          i = mod289(i);
-          vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0)) + i.x + vec3(0.0, i1.x, 1.0));
-          vec3 m = max(0.5 - vec3(dot(x0,x0), dot(x12.xy,x12.xy), dot(x12.zw,x12.zw)), 0.0);
-          m = m*m; m = m*m;
-          vec3 x = 2.0*fract(p*C.www)-1.0;
-          vec3 h = abs(x)-0.5;
-          vec3 ox = floor(x+0.5);
-          vec3 a0 = x - ox;
-          m *= 1.792842914 - 0.85373472*(a0*a0 + h*h);
-          vec3 g;
-          g.x = a0.x*x0.x + h.x*x0.y;
-          g.yz = a0.yz*x12.xz + h.yz*x12.yw;
-          return 130.0*dot(m, g);
-        }
-
-        void main(){
-          vec2 st = gl_FragCoord.xy / u_res.xy;
-          float t = u_time * 0.06;
-          vec2 mo = (u_mouse - 0.5) * 0.12;
-          float n1 = snoise(st*1.6 + vec2(t*0.4, t*0.2) + mo);
-          float n2 = snoise(st*2.4 - vec2(t*0.3, -t*0.15) + n1*0.25);
-
-          vec3 cBase = vec3(0.027, 0.035, 0.075);
-          vec3 cNavy = vec3(0.055, 0.094, 0.188);
-          vec3 color = mix(cBase, cNavy, smoothstep(-0.6, 0.7, n1));
-          color += u_col * (smoothstep(0.68, 0.98, n1 + n2*0.5) * 0.22);
-          float vig = 1.0 - length((st - 0.5)*1.25);
-          color *= clamp(vig, 0.45, 1.0);
-          gl_FragColor = vec4(color, 1.0);
-        }
-      `;
-
-      function compile(type, src){
-        var s = gl.createShader(type);
-        gl.shaderSource(s, src);
-        gl.compileShader(s);
-        return s;
-      }
-      var p = gl.createProgram();
-      gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
-      gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
-      gl.linkProgram(p);
-      this.prog = p;
-
-      var buf = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
-
-      var pos = gl.getAttribLocation(p, "a_p");
-      gl.enableVertexAttribArray(pos);
-      gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
-
-      this.uTime = gl.getUniformLocation(p, "u_time");
-      this.uRes = gl.getUniformLocation(p, "u_res");
-      this.uMouse = gl.getUniformLocation(p, "u_mouse");
-      this.uCol = gl.getUniformLocation(p, "u_col");
-
-      this.resize = this.resize.bind(this);
-      window.addEventListener("resize", this.resize);
-      this.resize();
-
-      window.addEventListener("pointermove", (e) => {
-        this.mouse.x = e.clientX / window.innerWidth;
-        this.mouse.y = 1.0 - (e.clientY / window.innerHeight);
-      });
-
-      this.render = this.render.bind(this);
-      this.render();
-    }
-
-    resize() {
-      if(!this.canvas) return;
-      var w = window.innerWidth, h = window.innerHeight;
-      this.canvas.width = Math.floor(w / 1.5);
-      this.canvas.height = Math.floor(h / 1.5);
-      if(this.gl) this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-    }
-
-    render() {
-      if(!this.gl || !this.prog || !this.enabled || root.dataset.theme === 'light') return;
-      var gl = this.gl;
-      gl.useProgram(this.prog);
-      gl.uniform1f(this.uTime, (performance.now() - this.startTime) * 0.001);
-      gl.uniform2f(this.uRes, this.canvas.width, this.canvas.height);
-      gl.uniform2f(this.uMouse, this.mouse.x, this.mouse.y);
-      gl.uniform3f(this.uCol, this.accentR, this.accentG, this.accentB);
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
-      this.frameId = requestAnimationFrame(this.render);
-    }
-
-    atualizarTema() {
-      if(root.dataset.theme === 'light') {
-        if(this.frameId) cancelAnimationFrame(this.frameId);
-        if(this.canvas) this.canvas.style.display = 'none';
-      } else if(this.enabled) {
-        if(this.canvas) this.canvas.style.display = 'block';
-        if(!this.prog) this.init();
-        else this.render();
-      }
-    }
-
-    toggle() {
-      this.enabled = !this.enabled;
-      try{ localStorage.setItem(KEY_SHADER, String(this.enabled)); }catch(e){}
-      if(this.enabled) {
-        this.atualizarTema();
-      } else {
-        if(this.frameId) cancelAnimationFrame(this.frameId);
-        if(this.canvas) this.canvas.style.display = 'none';
-      }
-    }
-  }
-
-  var initMotion = function(){
-    if(!window.motionEngine) window.motionEngine = new MotionBackground("motion-canvas");
-  };
-  if('requestIdleCallback' in window){ requestIdleCallback(initMotion, {timeout: 1200}); }
-  else { setTimeout(initMotion, 450); }
-  var btnToggleShader = document.getElementById("btn-toggle-shader");
-  if(btnToggleShader){
-    btnToggleShader.onclick = function(){
-      initMotion();
-      window.motionEngine.toggle();
-      btnToggleShader.style.opacity = window.motionEngine.enabled ? '1' : '0.5';
-    };
-  }
 
   // ------------------------------------------------------------- 3. NAVEGAÇÃO DE ABAS
   var tabCap = document.getElementById('tabCap'),

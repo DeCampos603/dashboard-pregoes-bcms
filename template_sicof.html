@@ -6,13 +6,16 @@
 <meta name="color-scheme" content="light dark">
 <script>try{var t=new URLSearchParams(location.search).get("tema")||localStorage.getItem("bcms.tema");if(t==="light"||t==="dark")document.querySelector('meta[name="color-scheme"]').content=t}catch(e){}</script>
 <script src="%%UI_BASE%%ponte/bcms-ponte-legado.js"></script>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f3d3e" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#081415" media="(prefers-color-scheme: dark)">
 <title>%%PAGE_TITLE%%</title>
 <meta name="description" content="%%META_DESC%%">
 <link rel="icon" type="image/png" href="%%ASSETS_BASE%%logos/BCMS.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+<link rel="preload" href="%%UI_BASE%%v1/fontes/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="%%UI_BASE%%v1/fontes/Inter-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="%%UI_BASE%%v1/bcms-tokens.css">
+<link rel="stylesheet" href="%%UI_BASE%%v1/bcms-base.css">
 <style>
 /* ==========================================================================
    SICOF 3.0 DESIGN SYSTEM & TOKENS (WCAG 2.2 AAA + 60FPS GPU ACCELERATION)
@@ -133,22 +136,15 @@ body {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
-  #motion-canvas { display: none !important; }
 }
 
-/* Fundo Animado WebGL Canvas 60fps */
-#motion-canvas {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 1;
-  transition: opacity var(--motion-slow) var(--motion-ease);
-}
-html[data-theme="light"] #motion-canvas {
-  display: none !important;
+/* Modo BCMS exclusivo: paleta pura ui/v1 Petróleo e Mostarda */
+html[data-modo="bcms"] {
+  --unit-accent: var(--bcms-pri);
+  --unit-accent-rgb: 15, 61, 62;
+  --unit-glow: transparent;
+  --unit-border: var(--bcms-pri);
+  --unit-bg-tint: var(--bcms-pri-suave);
 }
 
 /* Barra de Leitura Superior com Scroll Progress */
@@ -1940,11 +1936,11 @@ footer {
   white-space: nowrap;
 }
 </style>
+<link rel="stylesheet" href="%%UI_BASE%%ponte/apelidos-onex.css">
 <script src="%%UI_BASE%%v1/bcms-tema.js" defer></script>
 </head>
 <body>
 <div class="reading-bar" aria-hidden="true"></div>
-<canvas id="motion-canvas"></canvas>
 
 <div class="app-container">
   <!-- HEADER EXECUTIVO -->
@@ -1960,7 +1956,6 @@ footer {
       %%PORTAL_BACK%%
       <span class="chip-pos">Posição <b>%%POSICAO%%</b></span>
       <a href="pregoes.html" class="btn btn-secondary" title="Abrir Painel de Pregões no PNCP">%%PNCP_LABEL%%</a>
-      <button type="button" class="btn btn-secondary" id="btn-toggle-shader" title="Alternar animação WebGL 60fps de fundo">✨ Shader 60fps</button>
       <button type="button" class="btn btn-theme-toggle" id="btTheme" data-bcms-tema title="Alternar tema claro/escuro">☀️ Tema Branco</button>
     </div>
   </header>
@@ -2393,8 +2388,9 @@ footer {
   <!-- FOOTER GOVTECH -->
   <footer>
     Dados extraídos do Compras.gov.br pelo Robô Extrator de Pregões.<br>
-    Gerado em %%GERADO%% · SICOF 3.0 Design System · Capacidade = Qtd. Saldo × Valor Unitário das atas homologadas.<br>
-    A Natureza de Despesa é <b>sugerida automaticamente</b> pela descrição do CATMAT — confira antes de emitir a nota de empenho.
+    Gerado em %%GERADO%% · Capacidade = Qtd. Saldo × Valor Unitário das atas homologadas.<br>
+    A Natureza de Despesa é <b>sugerida automaticamente</b> pela descrição do CATMAT — confira antes de emitir a nota de empenho.<br>
+    Desenvolvido por 3º Sgt De Campos, Aux SALC
   </footer>
 </div><!-- /app-container -->
 
@@ -2417,7 +2413,7 @@ footer {
   "use strict";
 
   // ------------------------------------------------------------- 1. TEMA & PREFERÊNCIAS (ui/v1 + ponte)
-  var root = document.documentElement, KEY_SHADER = 'sicof-shader-enabled';
+  var root = document.documentElement;
   var btTheme = document.getElementById('btTheme');
   function atualizaBtnTema(){
     if(!btTheme) return;
@@ -2427,187 +2423,11 @@ footer {
   atualizaBtnTema();
   document.addEventListener('bcms:tema', function(){
     atualizaBtnTema();
-    if(window.motionEngine) window.motionEngine.atualizarTema();
   });
   document.addEventListener('click', function(e){
     var a = e.target instanceof Element ? e.target.closest('a[data-leva-tema]') : null;
     if(a && window.BCMS_TEMA && window.BCMS_TEMA.comTema) a.href = window.BCMS_TEMA.comTema(a.getAttribute('href'));
   });
-
-  // ------------------------------------------------------------- 2. WEBGL MOTION BACKGROUND 60FPS
-  class MotionBackground {
-    constructor(canvasId) {
-      this.canvas = document.getElementById(canvasId);
-      if(!this.canvas) return;
-      this.gl = this.canvas.getContext("webgl") || this.canvas.getContext("experimental-webgl");
-      this.isReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      this.enabled = true;
-      try {
-        var shSave = localStorage.getItem(KEY_SHADER);
-        if(shSave === 'false') this.enabled = false;
-      }catch(e){}
-
-      this.mouse = { x: 0.5, y: 0.5 };
-      this.startTime = performance.now();
-      this.frameId = null;
-
-      // Cor RGB derivada da unidade ativa
-      var rgbArr = [%%UNIT_RGB%%];
-      this.accentR = rgbArr[0] / 255;
-      this.accentG = rgbArr[1] / 255;
-      this.accentB = rgbArr[2] / 255;
-
-      if(this.gl && !this.isReducedMotion && this.enabled && root.dataset.theme === 'dark') {
-        this.init();
-      }
-    }
-
-    init() {
-      var gl = this.gl;
-      var vs = `attribute vec2 a_p; void main(){ gl_Position = vec4(a_p, 0.0, 1.0); }`;
-      var fs = `precision mediump float;
-        uniform float u_time;
-        uniform vec2 u_res;
-        uniform vec2 u_mouse;
-        uniform vec3 u_col;
-
-        vec3 mod289(vec3 x){ return x - floor(x*(1.0/289.0))*289.0; }
-        vec2 mod289(vec2 x){ return x - floor(x*(1.0/289.0))*289.0; }
-        vec3 permute(vec3 x){ return mod289(((x*34.0)+1.0)*x); }
-
-        float snoise(vec2 v){
-          const vec4 C = vec4(0.2113248654, 0.3660254037, -0.5773502691, 0.0243902439);
-          vec2 i = floor(v + dot(v, C.yy));
-          vec2 x0 = v - i + dot(i, C.xx);
-          vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
-          vec4 x12 = x0.xyxy + C.xxzz;
-          x12.xy -= i1;
-          i = mod289(i);
-          vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0)) + i.x + vec3(0.0, i1.x, 1.0));
-          vec3 m = max(0.5 - vec3(dot(x0,x0), dot(x12.xy,x12.xy), dot(x12.zw,x12.zw)), 0.0);
-          m = m*m; m = m*m;
-          vec3 x = 2.0*fract(p*C.www)-1.0;
-          vec3 h = abs(x)-0.5;
-          vec3 ox = floor(x+0.5);
-          vec3 a0 = x - ox;
-          m *= 1.792842914 - 0.85373472*(a0*a0 + h*h);
-          vec3 g;
-          g.x = a0.x*x0.x + h.x*x0.y;
-          g.yz = a0.yz*x12.xz + h.yz*x12.yw;
-          return 130.0*dot(m, g);
-        }
-
-        void main(){
-          vec2 st = gl_FragCoord.xy / u_res.xy;
-          float t = u_time * 0.06;
-          vec2 mo = (u_mouse - 0.5) * 0.12;
-          float n1 = snoise(st*1.6 + vec2(t*0.4, t*0.2) + mo);
-          float n2 = snoise(st*2.4 - vec2(t*0.3, -t*0.15) + n1*0.25);
-
-          vec3 cBase = vec3(0.027, 0.035, 0.075);
-          vec3 cNavy = vec3(0.055, 0.094, 0.188);
-          vec3 color = mix(cBase, cNavy, smoothstep(-0.6, 0.7, n1));
-          color += u_col * (smoothstep(0.68, 0.98, n1 + n2*0.5) * 0.22);
-          float vig = 1.0 - length((st - 0.5)*1.25);
-          color *= clamp(vig, 0.45, 1.0);
-          gl_FragColor = vec4(color, 1.0);
-        }
-      `;
-
-      function compile(type, src){
-        var s = gl.createShader(type);
-        gl.shaderSource(s, src);
-        gl.compileShader(s);
-        return s;
-      }
-      var p = gl.createProgram();
-      gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
-      gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
-      gl.linkProgram(p);
-      this.prog = p;
-
-      var buf = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
-
-      var pos = gl.getAttribLocation(p, "a_p");
-      gl.enableVertexAttribArray(pos);
-      gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
-
-      this.uTime = gl.getUniformLocation(p, "u_time");
-      this.uRes = gl.getUniformLocation(p, "u_res");
-      this.uMouse = gl.getUniformLocation(p, "u_mouse");
-      this.uCol = gl.getUniformLocation(p, "u_col");
-
-      this.resize = this.resize.bind(this);
-      window.addEventListener("resize", this.resize);
-      this.resize();
-
-      window.addEventListener("pointermove", (e) => {
-        this.mouse.x = e.clientX / window.innerWidth;
-        this.mouse.y = 1.0 - (e.clientY / window.innerHeight);
-      });
-
-      this.render = this.render.bind(this);
-      this.render();
-    }
-
-    resize() {
-      if(!this.canvas) return;
-      var w = window.innerWidth, h = window.innerHeight;
-      this.canvas.width = Math.floor(w / 1.5);
-      this.canvas.height = Math.floor(h / 1.5);
-      if(this.gl) this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-    }
-
-    render() {
-      if(!this.gl || !this.prog || !this.enabled || root.dataset.theme === 'light') return;
-      var gl = this.gl;
-      gl.useProgram(this.prog);
-      gl.uniform1f(this.uTime, (performance.now() - this.startTime) * 0.001);
-      gl.uniform2f(this.uRes, this.canvas.width, this.canvas.height);
-      gl.uniform2f(this.uMouse, this.mouse.x, this.mouse.y);
-      gl.uniform3f(this.uCol, this.accentR, this.accentG, this.accentB);
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
-      this.frameId = requestAnimationFrame(this.render);
-    }
-
-    atualizarTema() {
-      if(root.dataset.theme === 'light') {
-        if(this.frameId) cancelAnimationFrame(this.frameId);
-        if(this.canvas) this.canvas.style.display = 'none';
-      } else if(this.enabled) {
-        if(this.canvas) this.canvas.style.display = 'block';
-        if(!this.prog) this.init();
-        else this.render();
-      }
-    }
-
-    toggle() {
-      this.enabled = !this.enabled;
-      try{ localStorage.setItem(KEY_SHADER, String(this.enabled)); }catch(e){}
-      if(this.enabled) {
-        this.atualizarTema();
-      } else {
-        if(this.frameId) cancelAnimationFrame(this.frameId);
-        if(this.canvas) this.canvas.style.display = 'none';
-      }
-    }
-  }
-
-  var initMotion = function(){
-    if(!window.motionEngine) window.motionEngine = new MotionBackground("motion-canvas");
-  };
-  if('requestIdleCallback' in window){ requestIdleCallback(initMotion, {timeout: 1200}); }
-  else { setTimeout(initMotion, 450); }
-  var btnToggleShader = document.getElementById("btn-toggle-shader");
-  if(btnToggleShader){
-    btnToggleShader.onclick = function(){
-      initMotion();
-      window.motionEngine.toggle();
-      btnToggleShader.style.opacity = window.motionEngine.enabled ? '1' : '0.5';
-    };
-  }
 
   // ------------------------------------------------------------- 3. NAVEGAÇÃO DE ABAS
   var tabCap = document.getElementById('tabCap'),

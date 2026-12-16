@@ -303,15 +303,18 @@ def gerar_pregoes_html(pregoes_data, kpis, tokens_css, destino_path=None, modo="
   <meta name="color-scheme" content="light dark">
   <script>try{{var t=new URLSearchParams(location.search).get("tema")||localStorage.getItem("bcms.tema");if(t==="light"||t==="dark")document.querySelector('meta[name="color-scheme"]').content=t}}catch(e){{}}</script>
   <script src="{ui_base}ponte/bcms-ponte-legado.js"></script>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0f3d3e" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#081415" media="(prefers-color-scheme: dark)">
   <meta name="description" content="{meta_desc}">
   <title>{page_title}</title>
   <link rel="icon" type="image/png" href="{assets_base}logos/BCMS.png">
+  <link rel="preload" href="{ui_base}v1/fontes/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{ui_base}v1/fontes/Inter-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{ui_base}v1/bcms-tokens.css">
+  <link rel="stylesheet" href="{ui_base}v1/bcms-base.css">
   <link rel="stylesheet" href="{tokens_href}">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-{tokens_css}
 
 /* ==========================================================================
    ESTILOS MASTER GOVTECH - WCAG 2.2 AAA + 60FPS GPU + MOBILE-FIRST
@@ -891,8 +894,7 @@ table.pregoes-table td.num {{
   position: fixed !important;
   inset: 0 !important;
   z-index: 100 !important;
-  background: rgba(0, 0, 0, 0.75) !important;
-  backdrop-filter: blur(4px) !important;
+  background: rgba(0, 0, 0, 0.72) !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -1023,6 +1025,7 @@ table.pregoes-table td.num {{
   }}
 }}
   </style>
+  <link rel="stylesheet" href="{ui_base}ponte/apelidos-onex.css">
   <script src="{ui_base}v1/bcms-tema.js" defer></script>
 </head>
 <body>
@@ -1061,6 +1064,7 @@ table.pregoes-table td.num {{
       </div>
     </header>
 
+    <main id="conteudo">
     <!-- Nível 1: Pirâmide de Minto - 4 KPIs Executivos -->
     <section class="kpis-grid" aria-label="Indicadores Executivos">
       <div class="kpi-card">
@@ -1142,6 +1146,7 @@ table.pregoes-table td.num {{
     <div style="display:flex;justify-content:center;margin:1rem 0">
       <button type="button" class="btn btn-secondary" id="btnMaisPregoes" style="display:none" onclick="carregarMaisPregoes()"></button>
     </div>
+    </main>
 
     <!-- Rodapé Oficial -->
     <footer style="margin-top:2.5rem; padding-top:1.5rem; border-top:1px solid var(--figma-border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; font-size:0.8rem; color:var(--figma-text-secondary);">
