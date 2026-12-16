@@ -1104,8 +1104,25 @@ input, select, .search-box, .flt-select {{
   overflow-x: auto;
 }}
 .pregoes-table {{
+  width: 100%;
+  min-width: 0;
   border-collapse: separate;
   border-spacing: 0;
+  font-size: clamp(0.6875rem, 0.52rem + 0.26vw, 0.8125rem);
+}}
+.pregoes-table th {{
+  padding: clamp(5px, 0.45vw, 9px) clamp(4px, 0.45vw, 9px);
+  font-size: clamp(0.625rem, 0.48rem + 0.18vw, 0.72rem);
+  line-height: 1.2;
+  white-space: normal;
+}}
+.pregoes-table td {{
+  padding: clamp(5px, 0.45vw, 9px) clamp(4px, 0.45vw, 9px);
+  overflow-wrap: anywhere;
+}}
+.pregoes-table th.num,
+.pregoes-table td.num {{
+  white-space: nowrap;
 }}
 .pregoes-table th:first-child,
 .pregoes-table td:first-child {{

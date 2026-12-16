@@ -741,15 +741,17 @@ html[data-modo="baaplog"] .executive-header {
 }
 table {
   width: 100%;
+  min-width: 0;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: var(--bcms-t-xs);
+  font-size: clamp(0.6875rem, 0.52rem + 0.26vw, 0.8125rem);
   text-align: start;
 }
 th, td {
-  padding: var(--bcms-e-2) var(--bcms-e-3);
+  padding: clamp(4px, 0.4vw, 8px) clamp(4px, 0.45vw, 9px);
   border-bottom: 1px solid var(--bcms-linha);
   vertical-align: top;
+  overflow-wrap: anywhere;
 }
 thead th {
   position: sticky;
@@ -757,14 +759,18 @@ thead th {
   z-index: 2;
   background: var(--bcms-superficie-2);
   color: var(--bcms-texto-2);
-  font-size: 0.72rem;
+  font-size: clamp(0.625rem, 0.48rem + 0.18vw, 0.72rem);
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
-  white-space: nowrap;
+  letter-spacing: 0.025em;
+  line-height: 1.2;
+  white-space: normal;
   cursor: pointer;
   user-select: none;
   border-bottom: 1px solid var(--bcms-linha);
+}
+@media (max-width: 680px) {
+  .tblwrap table { min-width: 640px; }
 }
 thead th:hover { color: var(--bcms-texto); }
 .tblwrap table :is(th, td):first-child {
