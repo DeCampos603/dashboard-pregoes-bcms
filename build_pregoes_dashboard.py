@@ -331,7 +331,7 @@ def gerar_pregoes_html(pregoes_data, kpis, tokens_css, destino_path=None, modo="
   --figma-border-focus: var(--bcms-foco);
   --figma-text-primary: var(--bcms-texto);
   --figma-text-secondary: var(--bcms-texto-2);
-  --figma-text-tertiary: var(--bcms-inativo);
+  --figma-text-tertiary: var(--bcms-texto-2);
   --figma-text-num: var(--bcms-texto);
   --figma-blue: var(--bcms-pri);
   --figma-blue-bg: var(--bcms-pri-suave);
@@ -1230,16 +1230,16 @@ input, select, .search-box, .flt-select {{
         <table class="pregoes-table" id="tabelaPregoes">
           <thead>
             <tr>
-              <th>Pregão</th>
-              <th>Órgão / UASG</th>
-              <th>Objeto Resumido</th>
-              <th>Fase (Lei 14.133)</th>
-              <th>Abertura</th>
-              <th class="num">Valor Estimado</th>
-              <th class="num">Homologado</th>
-              <th class="num">Deságio</th>
-              <th style="text-align:center;">PNCP</th>
-              <th></th>
+              <th scope="col">Pregão</th>
+              <th scope="col">Órgão / UASG</th>
+              <th scope="col">Objeto Resumido</th>
+              <th scope="col">Fase (Lei 14.133)</th>
+              <th scope="col">Abertura</th>
+              <th scope="col" class="num">Valor Estimado</th>
+              <th scope="col" class="num">Homologado</th>
+              <th scope="col" class="num">Deságio</th>
+              <th scope="col" style="text-align:center;">PNCP</th>
+              <th scope="col"><span class="bcms-vh">Detalhes</span></th>
             </tr>
           </thead>
           <tbody id="tabelaCorpo">
@@ -1378,7 +1378,7 @@ input, select, .search-box, .flt-select {{
           '<td class="num">' + brl(p.valor_homologado) + '</td>' +
           '<td class="num">' + desagioHtml + '</td>' +
           '<td style="text-align:center;">' +
-            '<a href="' + escHtml(p.link_pncp) + '" target="_blank" rel="noopener noreferrer" class="btn btn-ghost" style="padding:4px 8px; font-size:0.75rem;" onclick="event.stopPropagation()">' +
+            '<a href="' + escHtml(p.link_pncp) + '" target="_blank" rel="noopener noreferrer" class="btn btn-ghost" style="padding:8px 12px; min-height:36px; min-width:44px; font-size:0.8125rem;" onclick="event.stopPropagation()">' +
               'PNCP ↗' +
             '</a>' +
           '</td>' +
