@@ -19,12 +19,20 @@
 /* BCMS · Base visual nativa ui/v1 (Petróleo e Mostarda) · Fase C */
 :root {
   --detalhe: var(--unit-accent, var(--bcms-pri));
+  --grafico-linha: light-dark(
+    var(--unit-accent, #0f3d3e),
+    color-mix(in srgb, var(--unit-accent, #4fcccf) 72%, #ffffff)
+  );
+  --grafico-ponto-atual: var(--bcms-destaque);
   --roxo: light-dark(#5b3ea6, #b79eff);
   --roxo-bg: light-dark(#f1ecfc, #231a3d);
   --roxo-borda: light-dark(#c7b8f0, #6f52c7);
 }
-html[data-modo="bcms"] {
+html[data-modo="bcms"],
+html[data-consolidado="true"] {
+  --unit-accent: var(--bcms-pri);
   --detalhe: var(--bcms-pri);
+  --grafico-linha: var(--bcms-pri);
 }
 
 html {
@@ -569,10 +577,16 @@ html[data-modo="baaplog"] .executive-header {
 }
 .bfill {
   height: 100%;
-  background: var(--bcms-pri);
+  background: color-mix(in srgb, var(--grafico-linha) 52%, var(--bcms-superficie-2));
   border-radius: var(--bcms-raio-pilula);
 }
-.bfill-top { background: var(--bcms-pri); }
+.bfill-top { background: var(--grafico-linha); }
+.chart-point {
+  transition: r 150ms var(--bcms-saida);
+}
+.chart-point:hover {
+  r: 6;
+}
 .bval {
   font-size: var(--bcms-t-xs);
   text-align: right;
@@ -1252,7 +1266,7 @@ footer {
             <li><span class="key key-vig" aria-hidden="true"></span>Vigentes: <b id="heroVig">%%CAP_VIG%%</b></li>
             <li><span class="key key-v30" aria-hidden="true"></span>Vencem em ≤30 dias: <b id="heroV30">%%CAP_V30%%</b> (<span id="heroPct">%%PCT_V30%%</span>)</li>
           </ul>
-          <div class="pills" id="ativo"><span class="lbl" style="font-size:0.75rem;color:var(--text-muted)">Filtros ativos:</span><span id="ativoPills"></span></div>
+          <div class="pills" id="ativo"><span class="lbl" style="font-size:0.75rem;color:var(--bcms-texto-2)">Filtros ativos:</span><span id="ativoPills"></span></div>
         </div>
       </div>
 
@@ -1346,7 +1360,7 @@ footer {
     <section class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.85rem">
         <div>
-          <h2>Itens Disponíveis <span class="cap" id="cont" style="margin:0;font-family:var(--font-mono)"></span></h2>
+          <h2>Itens Disponíveis <span class="cap" id="cont" style="margin:0;font-family:var(--bcms-mono)"></span></h2>
           <p class="cap" style="margin:0">Clique numa linha para ver todos os detalhes e o <b>Raio-X do Fornecedor</b> · Clique no cabeçalho para ordenar</p>
         </div>
         <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap">
@@ -1391,7 +1405,7 @@ footer {
        ABA 2: PLANEJAMENTO DE NOVAS CONTRATAÇÕES & VENCIMENTOS
        ====================================================================== -->
   <div id="tab-planejamento" class="tab-content-panel" role="tabpanel" hidden>
-    <div class="bento-card bento-card-main" style="border-left-color:var(--warning-fill);margin-bottom:1.5rem">
+    <div class="bento-card bento-card-main" style="border-left-color:var(--bcms-alerta);margin-bottom:1.5rem">
       <p class="hero-label">Planejamento & Renovação de Contratações</p>
       <p class="hero-big" id="planTitulo">—</p>
       <p class="hero-cap">Atas agrupadas por pregão e ordenadas pelo vencimento mais próximo. Permite à equipe de contratações se antecipar e abrir novos certames antes que os registros de preços vigentes expirem.</p>
@@ -2486,7 +2500,7 @@ footer {
     modalBody.appendChild(backBtn);
     var ifrm = mk('iframe');
     ifrm.src = 'https://raiox-fornecedor-api.onrender.com/?cnpj=' + cnpjStr;
-    ifrm.style.cssText = 'width: 100%; height: 75vh; border: 1px solid var(--border-subtle); border-radius: 12px; background: #ffffff;';
+    ifrm.style.cssText = 'width: 100%; height: 75vh; border: 1px solid var(--bcms-linha); border-radius: 12px; background: #ffffff;';
     modalBody.appendChild(ifrm);
   }
 
@@ -2776,7 +2790,7 @@ footer {
         if(dx.catmat || dx.forn){
           var subTxt = (dx.catmat ? dx.catmat : '') + (dx.catmat && dx.forn ? ' · ' : '') + (dx.forn ? dx.forn.split(' - ').slice(1).join(' - ') : '');
           var subD = mk('div', null, subTxt);
-          subD.style.cssText = 'font-size:0.68rem;color:var(--text-muted);margin-top:2px;';
+          subD.style.cssText = 'font-size:0.68rem;color:var(--bcms-texto-2);margin-top:2px;';
           tdDesc.appendChild(subD);
         }
         row.appendChild(tdDesc);

@@ -1007,10 +1007,11 @@ table.pregoes-table td.num {{
    ========================================================================== */
 @media (min-width: 1025px) {{
   .topbar, .topbar-actions, .toolbar-actions {{
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
   }}
   .topbar-actions {{
-    flex-shrink: 0;
+    flex-wrap: wrap;
+    min-width: 0;
   }}
 }}
 .tabs, .nav, .toptabs, .omds-nav {{
@@ -1130,6 +1131,7 @@ input, select, .search-box, .flt-select {{
   inset-inline-start: 0;
   background: var(--bcms-superficie);
   box-shadow: 1px 0 0 var(--bcms-linha);
+  white-space: nowrap;
   z-index: 1;
 }}
 .pregoes-table th:first-child {{

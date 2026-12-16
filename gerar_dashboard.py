@@ -1080,17 +1080,17 @@ def sparkline(hist: list[dict]) -> str:
         val_atual = fmt_short(hist[0]["cap_total"]) if hist else "—"
         return (
             '<div class="spark-empty-state">'
-            '<svg viewBox="0 0 560 120" role="img" aria-label="Evolução da capacidade" style="width:100%;height:120px;overflow:visible">'
+            '<svg viewBox="0 0 560 120" role="img" aria-label="Evolução da capacidade" style="width:100%;height:auto;max-height:140px;display:block;overflow:visible">'
             '<defs><linearGradient id="gradSparkEmpty" x1="0" y1="0" x2="0" y2="1">'
-            '<stop offset="0%" stop-color="var(--unit-accent)" stop-opacity="0.28"/>'
-            '<stop offset="100%" stop-color="var(--unit-accent)" stop-opacity="0.0"/>'
+            '<stop offset="0%" stop-color="var(--grafico-linha, var(--bcms-pri))" stop-opacity="0.32"/>'
+            '<stop offset="100%" stop-color="var(--grafico-linha, var(--bcms-pri))" stop-opacity="0.02"/>'
             '</linearGradient></defs>'
-            '<line x1="16" y1="25" x2="544" y2="25" stroke="rgba(148,163,184,0.14)" stroke-dasharray="4 4"/>'
-            '<line x1="16" y1="60" x2="544" y2="60" stroke="rgba(148,163,184,0.14)" stroke-dasharray="4 4"/>'
-            '<line x1="16" y1="95" x2="544" y2="95" stroke="rgba(148,163,184,0.2)" stroke-width="1"/>'
+            '<line x1="16" y1="25" x2="544" y2="25" stroke="var(--bcms-linha)" stroke-opacity="0.7" stroke-dasharray="4 4"/>'
+            '<line x1="16" y1="60" x2="544" y2="60" stroke="var(--bcms-linha)" stroke-opacity="0.7" stroke-dasharray="4 4"/>'
+            '<line x1="16" y1="95" x2="544" y2="95" stroke="var(--bcms-linha)" stroke-width="1"/>'
             '<path d="M 16 60 L 544 60 L 544 95 L 16 95 Z" fill="url(#gradSparkEmpty)"/>'
-            '<line x1="16" y1="60" x2="544" y2="60" stroke="var(--unit-accent)" stroke-width="2.5" stroke-dasharray="6 4"/>'
-            '<circle cx="280" cy="60" r="6" fill="var(--unit-accent)" class="chart-point"/>'
+            '<line x1="16" y1="60" x2="544" y2="60" stroke="var(--grafico-linha, var(--bcms-pri))" stroke-width="2.5" stroke-dasharray="6 4"/>'
+            '<circle cx="280" cy="60" r="6" fill="var(--grafico-ponto-atual, var(--bcms-destaque))" stroke="var(--bcms-superficie)" stroke-width="2" class="chart-point"/>'
             '</svg>'
             f'<div class="spark-leg"><span> Ponto inicial: <strong>{esc(pos_atual)} ({esc(val_atual)})</strong></span>'
             '<span>A curva histórica acumula a partir da 2ª coleta</span></div></div>'
@@ -1107,24 +1107,27 @@ def sparkline(hist: list[dict]) -> str:
         pts.append(f"{x:.1f},{y:.1f}")
         coords.append((x, y, hist[i]["posicao"], v))
     area_d = f"M {coords[0][0]:.1f} {H-16} L " + " L ".join(pts) + f" L {coords[-1][0]:.1f} {H-16} Z"
+    ultimo_idx = len(coords) - 1
     circles = "".join(
-        f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="4.5" fill="var(--unit-accent)" class="chart-point">'
+        f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{"5.5" if idx == ultimo_idx else "4.2"}" '
+        f'fill="{"var(--grafico-ponto-atual, var(--bcms-destaque))" if idx == ultimo_idx else "var(--grafico-linha, var(--bcms-pri))"}" '
+        f'stroke="var(--bcms-superficie)" stroke-width="2" class="chart-point">'
         f'<title>{esc(pos)}: {fmt_brl(val)}</title></circle>'
-        for cx, cy, pos, val in coords
+        for idx, (cx, cy, pos, val) in enumerate(coords)
     )
     return (
         f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Evolução da capacidade" '
-        f'preserveAspectRatio="none" style="width:100%;height:{H}px;overflow:visible">'
+        f'style="width:100%;height:auto;max-height:140px;display:block;overflow:visible">'
         f'<defs><linearGradient id="gradSparkArea" x1="0" y1="0" x2="0" y2="1">'
-        f'<stop offset="0%" stop-color="var(--unit-accent)" stop-opacity="0.34"/>'
-        f'<stop offset="100%" stop-color="var(--unit-accent)" stop-opacity="0.0"/>'
+        f'<stop offset="0%" stop-color="var(--grafico-linha, var(--bcms-pri))" stop-opacity="0.34"/>'
+        f'<stop offset="100%" stop-color="var(--grafico-linha, var(--bcms-pri))" stop-opacity="0.02"/>'
         f'</linearGradient></defs>'
-        f'<line x1="16" y1="22" x2="{W-16}" y2="22" stroke="rgba(148,163,184,0.14)" stroke-dasharray="4 4"/>'
-        f'<line x1="16" y1="{H//2}" x2="{W-16}" y2="{H//2}" stroke="rgba(148,163,184,0.14)" stroke-dasharray="4 4"/>'
-        f'<line x1="16" y1="{H-16}" x2="{W-16}" y2="{H-16}" stroke="rgba(148,163,184,0.22)" stroke-width="1"/>'
+        f'<line x1="16" y1="22" x2="{W-16}" y2="22" stroke="var(--bcms-linha)" stroke-opacity="0.7" stroke-dasharray="4 4"/>'
+        f'<line x1="16" y1="{H//2}" x2="{W-16}" y2="{H//2}" stroke="var(--bcms-linha)" stroke-opacity="0.7" stroke-dasharray="4 4"/>'
+        f'<line x1="16" y1="{H-16}" x2="{W-16}" y2="{H-16}" stroke="var(--bcms-linha)" stroke-width="1"/>'
         f'<path d="{area_d}" fill="url(#gradSparkArea)"/>'
-        f'<polyline points="{" ".join(pts)}" fill="none" stroke="var(--unit-accent)" '
-        f'stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>'
+        f'<polyline points="{" ".join(pts)}" fill="none" stroke="var(--grafico-linha, var(--bcms-pri))" '
+        f'stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round"/>'
         f'{circles}</svg>'
         f'<div class="spark-leg"><span>Início: <strong>{esc(hist[0]["posicao"])} · {fmt_short(vals[0])}</strong></span>'
         f'<span>Atual: <strong>{esc(hist[-1]["posicao"])} · {fmt_short(vals[-1])}</strong></span></div>'
@@ -1724,8 +1727,9 @@ def render(m: dict, hist: list[dict], com_dados, modo: str = "baaplog", ativa: d
         omnomes_dict = {"160329": {"s": "BCMS", "n": "Batalhão Central de Manutenção e Suprimento"}}
         pncp_label = "🏛️ Pregões no PNCP"
     else:
+        cons_attr = ' data-consolidado="true"' if eh_consolidado else ""
         html_attrs = (
-            f'data-modo="baaplog" '
+            f'data-modo="baaplog"{cons_attr} '
             f'style="--unit-accent:{ativa["accent"]};--unit-accent-rgb:{ativa.get("rgb", "15, 61, 62")}"'
         )
         if eh_consolidado:
