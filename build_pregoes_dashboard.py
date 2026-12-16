@@ -20,6 +20,7 @@ sys.stdout.reconfigure(encoding='utf-8')
 
 ROOT_DIR = pathlib.Path(__file__).parent
 SITE_DIR = ROOT_DIR / "site"
+SITE_BCMS_DIR = SITE_DIR / "bcms"
 DATA_DIR = ROOT_DIR.parent / "Requisicoes-Empenho-BCMS" / "dados"
 
 LOCAL_DATA = ROOT_DIR / "data"
@@ -28,6 +29,9 @@ PREGOES_PATH = (DATA_DIR / "pregoes.json") if (DATA_DIR / "pregoes.json").exists
 TOKENS_PATH = SITE_DIR / "design-tokens.css"
 INDEX_PATH = SITE_DIR / "index.html"
 PREGOES_HTML_PATH = SITE_DIR / "pregoes.html"
+PREGOES_BCMS_HTML_PATH = SITE_BCMS_DIR / "pregoes.html"
+PORTAL_BCMS_URL = "https://portal-bcms.vercel.app/"
+UASG_BCMS = "160329"
 
 def safe_float(v):
     if v is None: return 0.0
@@ -51,6 +55,15 @@ def safe_int(v):
         return int(safe_float(v))
     except Exception:
         return 0
+
+def normalizar_nome_om(texto):
+    t = str(texto or "").strip()
+    if not t:
+        return ""
+    t = re.sub(r"Base\s+de\s+Apoio\s+Log[íi]stico\s+do\s+Ex[ée]rcito", "Base de Apoio Logístico", t, flags=re.IGNORECASE)
+    t = re.sub(r"BA\s+AP\s+LOG\s+EX", "Ba Ap Log", t, flags=re.IGNORECASE)
+    return t
+
 
 def fmt_brl(val):
     if val is None or val == 0.0:
@@ -175,10 +188,10 @@ def carregar_dados_consolidados():
             "id": f"{ugg}:{num}_{ano}",
             "numero": full_num,
             "uasg": ugg,
-            "om_sigla": om["sigla"],
-            "om_nome": om["nome"],
+            "om_sigla": normalizar_nome_om(om["sigla"]),
+            "om_nome": normalizar_nome_om(om["nome"]),
             "modalidade": "Pregão Eletrônico (Lei 14.133/2021)",
-            "objeto": p.get("objeto") or "INDISPONIVEL - Objeto em cadastramento no PNCP",
+            "objeto": normalizar_nome_om(p.get("objeto") or "INDISPONIVEL - Objeto em cadastramento no PNCP"),
             "processo": p.get("processo") or "INDISPONIVEL",
             "fase": fase,
             "valor_estimado": ve,
@@ -206,10 +219,69 @@ def carregar_dados_consolidados():
 
     return consolidated, kpis
 
-def gerar_pregoes_html(pregoes_data, kpis, tokens_css):
-    print("2. Gerando dashboard standalone pregoes.html...")
-    pregoes_json_str = json.dumps(pregoes_data, ensure_ascii=False)
+def calcular_kpis(lista):
+    tot_est = sum(p.get("valor_estimado", 0.0) or 0.0 for p in lista)
+    tot_hom = sum(p.get("valor_homologado", 0.0) or 0.0 for p in lista)
+    desagios = [p["desagio_pct"] for p in lista if p.get("desagio_pct") is not None]
+    media_desagio = round(sum(desagios) / len(desagios), 2) if desagios else 0.0
+    hoje_count = sum(1 for p in lista if p.get("abertura_urgente"))
+    return {
+        "total_pregoes": len(lista),
+        "montante_estimado": tot_est,
+        "montante_homologado": tot_hom,
+        "media_desagio": media_desagio,
+        "abertura_hoje": hoje_count,
+    }
+
+
+def gerar_pregoes_html(pregoes_data, kpis, tokens_css, destino_path=None, modo="baaplog"):
+    eh_bcms = (modo == "bcms")
+    destino = pathlib.Path(destino_path) if destino_path else (PREGOES_BCMS_HTML_PATH if eh_bcms else PREGOES_HTML_PATH)
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    print(f"2. Gerando dashboard standalone {destino.relative_to(ROOT_DIR)} (modo={modo}, {len(pregoes_data)} pregões)...")
+    pregoes_json_str = json.dumps(pregoes_data, ensure_ascii=False).replace("</", "<\\/")
     kpis_json_str = json.dumps(kpis, ensure_ascii=False)
+
+    ui_base = "../ui/" if eh_bcms else "ui/"
+    assets_base = "../assets/" if eh_bcms else "assets/"
+    tokens_href = "../design-tokens.css" if eh_bcms else "design-tokens.css"
+    html_attrs = 'data-modo="bcms"' if eh_bcms else 'data-modo="baaplog"'
+    page_title = (
+        "Pregões no PNCP · BCMS (UASG 160329)"
+        if eh_bcms else
+        "Pregões no PNCP · Base de Apoio Logístico"
+    )
+    meta_desc = (
+        "Painel de Pregões e Licitações no PNCP (Lei 14.133/2021) — Batalhão Central de Manutenção e Suprimento (BCMS · UASG 160329)."
+        if eh_bcms else
+        "Painel Integrado de Pregões e Licitações no PNCP (Lei 14.133/2021) — Base de Apoio Logístico e 1ª RM."
+    )
+    header_sub = (
+        "Portal Nacional de Contratações Públicas (PNCP) · Batalhão Central de Manutenção e Suprimento (UASG 160329)"
+        if eh_bcms else
+        "Portal Nacional de Contratações Públicas (PNCP) · Base de Apoio Logístico e 1ª RM"
+    )
+    portal_back_html = (
+        f'<a href="{PORTAL_BCMS_URL}" class="btn btn-secondary" data-leva-tema>← Portal BCMS</a>'
+        if eh_bcms else ""
+    )
+    cap_link_label = "Capacidade de Empenho" if eh_bcms else "← Capacidade de Empenho"
+    filtro_uasg_html = "" if eh_bcms else """        <select id="filtroUasg" class="flt-select" aria-label="Filtrar por unidade (UASG)" onchange="filtrarTabela()">
+          <option value="">Todas as Unidades (UASGs)</option>
+          <option value="160329">160329 — BCMS</option>
+          <option value="160238">160238 — Ba Ap Log</option>
+          <option value="160307">160307 — 1º D Sup</option>
+          <option value="160304">160304 — BMSA</option>
+          <option value="160246">160246 — D C Mun</option>
+          <option value="160321">160321 — ECT</option>
+          <option value="153149">153149 — 1ª RM</option>
+        </select>"""
+    csv_filename = "pregoes_pncp_bcms_160329.csv" if eh_bcms else "pregoes_pncp_ba_ap_log.csv"
+    footer_org = (
+        "Batalhão Central de Manutenção e Suprimento (BCMS · UASG 160329)"
+        if eh_bcms else
+        "Base de Apoio Logístico"
+    )
 
     posicao_str = datetime.now().strftime("%d/%m/%Y")
     hist_path = LOCAL_DATA / "history.json"
@@ -224,17 +296,17 @@ def gerar_pregoes_html(pregoes_data, kpis, tokens_css):
             pass
 
     html_content = f"""<!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" {html_attrs}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <script>try{{var t=new URLSearchParams(location.search).get("tema")||localStorage.getItem("bcms.tema");if(t==="light"||t==="dark")document.querySelector('meta[name="color-scheme"]').content=t}}catch(e){{}}</script>
-  <script src="ui/ponte/bcms-ponte-legado.js"></script>
-  <meta name="description" content="Painel Integrado de Pregões e Licitações - PNCP e Lei 14.133/2021 - Base de Apoio Logístico">
-  <title>Pregões & Licitações · Lei 14.133/2021 · PNCP</title>
-  <link rel="icon" type="image/png" href="assets/logos/BCMS.png">
-  <link rel="stylesheet" href="design-tokens.css">
+  <script src="{ui_base}ponte/bcms-ponte-legado.js"></script>
+  <meta name="description" content="{meta_desc}">
+  <title>{page_title}</title>
+  <link rel="icon" type="image/png" href="{assets_base}logos/BCMS.png">
+  <link rel="stylesheet" href="{tokens_href}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -951,24 +1023,25 @@ table.pregoes-table td.num {{
   }}
 }}
   </style>
-  <script src="ui/v1/bcms-tema.js" defer></script>
+  <script src="{ui_base}v1/bcms-tema.js" defer></script>
 </head>
 <body>
   <div class="app-container wrap">
     <!-- Topbar Executiva -->
     <header class="topbar">
       <div class="brand">
-        <img class="brasao" src="assets/logos/BCMS.png" alt="Brasão Militar" loading="eager" width="52" height="52">
+        <img class="brasao" src="{assets_base}logos/BCMS.png" alt="Brasão Militar" loading="eager" width="52" height="52">
         <div>
           <h1>
             Pregões & Licitações
             <span class="badge-gov">LEI 14.133</span>
           </h1>
-          <p class="subtitle">Portal Nacional de Contratações Públicas (PNCP) · Base de Apoio Logístico</p>
+          <p class="subtitle">{header_sub}</p>
         </div>
       </div>
       <div class="topbar-actions">
-        <a href="index.html" class="btn btn-secondary">← Capacidade de Empenho</a>
+        {portal_back_html}
+        <a href="index.html" class="btn btn-secondary">{cap_link_label}</a>
         <div class="status-live-pill">
           <span class="status-live-dot"></span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
@@ -1019,7 +1092,7 @@ table.pregoes-table td.num {{
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <input type="text" id="filtroTexto" class="flt-input" placeholder="Buscar por pregão, objeto ou processo..." oninput="filtrarTabela()">
         </div>
-        <select id="filtroFase" class="flt-select" onchange="filtrarTabela()">
+        <select id="filtroFase" class="flt-select" aria-label="Filtrar por fase da Lei 14.133" onchange="filtrarTabela()">
           <option value="">Todas as Fases (Lei 14.133)</option>
           <option value="Em Acolhimento de Propostas">Em Acolhimento de Propostas</option>
           <option value="Aberto / Em Disputa">Aberto / Em Disputa</option>
@@ -1029,16 +1102,7 @@ table.pregoes-table td.num {{
           <option value="Fracassado">Fracassado</option>
           <option value="Revogado / Anulado">Revogado / Anulado</option>
         </select>
-        <select id="filtroUasg" class="flt-select" onchange="filtrarTabela()">
-          <option value="">Todas as Unidades (UASGs)</option>
-          <option value="160329">160329 — BCMS</option>
-          <option value="160238">160238 — Ba Ap Log</option>
-          <option value="160307">160307 — 1º D Sup</option>
-          <option value="160304">160304 — BMSA</option>
-          <option value="160246">160246 — D C Mun</option>
-          <option value="160321">160321 — ECT</option>
-          <option value="153149">153149 — 1ª RM</option>
-        </select>
+{filtro_uasg_html}
       </div>
       <div class="toolbar-actions">
         <button class="btn btn-ghost" onclick="limparFiltros()">Limpar Filtros</button>
@@ -1075,15 +1139,15 @@ table.pregoes-table td.num {{
     <div class="mobile-cards-grid" id="cardsCorpo">
       <!-- Renderizado via JS -->
     </div>
+    <div style="display:flex;justify-content:center;margin:1rem 0">
+      <button type="button" class="btn btn-secondary" id="btnMaisPregoes" style="display:none" onclick="carregarMaisPregoes()"></button>
+    </div>
 
     <!-- Rodapé Oficial -->
     <footer style="margin-top:2.5rem; padding-top:1.5rem; border-top:1px solid var(--figma-border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; font-size:0.8rem; color:var(--figma-text-secondary);">
       <div>
-        <strong>Base de Apoio Logístico</strong> · Diretoria de Gestão Orçamentária e Financeira<br>
-        💻 <b>Desenvolvido por:</b> 3º Sgt De Campos · Auditoria PNCP & Lei 14.133/2021
-      </div>
-      <div>
-        <span class="badge-gov">WCAG 2.2 AAA · 60fps GPU · 100% Nativo</span>
+        <strong>{footer_org}</strong> · SALC · PNCP & Lei 14.133/2021<br>
+        Desenvolvido por 3º Sgt De Campos, Aux SALC
       </div>
     </footer>
   </div>
@@ -1144,8 +1208,18 @@ table.pregoes-table td.num {{
     }}
 
     // Tema gerenciado por ui/v1/bcms-tema.js + ui/ponte/bcms-ponte-legado.js
+    document.addEventListener('click', function(e) {{
+      var a = e.target instanceof Element ? e.target.closest('a[data-leva-tema]') : null;
+      if (a && window.BCMS_TEMA && window.BCMS_TEMA.comTema) a.href = window.BCMS_TEMA.comTema(a.getAttribute('href'));
+    }});
 
-    function renderTabela(lista) {{
+    var LOTE_PREGOES = 60;
+    var LISTA_ATUAL = PREGOES_DATA;
+    var MOSTRANDO_PREGOES = LOTE_PREGOES;
+
+    function renderTabela(lista, reset) {{
+      LISTA_ATUAL = lista;
+      if (reset !== false) MOSTRANDO_PREGOES = LOTE_PREGOES;
       var tbody = document.getElementById('tabelaCorpo');
       var cbody = document.getElementById('cardsCorpo');
       tbody.innerHTML = '';
@@ -1153,7 +1227,11 @@ table.pregoes-table td.num {{
 
       document.getElementById('contadorResultados').textContent = 'Exibindo ' + lista.length + ' de ' + PREGOES_DATA.length + ' pregões';
 
-      lista.forEach(function(p) {{
+      var fatia = lista.slice(0, MOSTRANDO_PREGOES);
+      var fragT = document.createDocumentFragment();
+      var fragC = document.createDocumentFragment();
+
+      fatia.forEach(function(p) {{
         // 1. Linha da Tabela Desktop
         var tr = document.createElement('tr');
         tr.className = 'cel-row';
@@ -1191,7 +1269,7 @@ table.pregoes-table td.num {{
           '</td>' +
           '<td style="text-align:right; color:var(--figma-text-secondary);">›</td>';
 
-        tbody.appendChild(tr);
+        fragT.appendChild(tr);
 
         // 2. Card Inteligente Mobile
         var card = document.createElement('div');
@@ -1199,6 +1277,12 @@ table.pregoes-table td.num {{
         card.setAttribute('role', 'button');
         card.setAttribute('tabindex', '0');
         card.onclick = function() {{ abrirModalPregao(p.id); }};
+        card.onkeydown = function(e) {{
+          if (e.key === 'Enter' || e.key === ' ') {{
+            e.preventDefault();
+            abrirModalPregao(p.id);
+          }}
+        }};
 
         card.innerHTML = 
           '<div class="card-top">' +
@@ -1218,14 +1302,30 @@ table.pregoes-table td.num {{
             '<span style="font-weight:700; color:var(--figma-blue);">Detalhes ›</span>' +
           '</div>';
 
-        cbody.appendChild(card);
+        fragC.appendChild(card);
       }});
+
+      tbody.appendChild(fragT);
+      cbody.appendChild(fragC);
+
+      var btnMais = document.getElementById('btnMaisPregoes');
+      if (btnMais) {{
+        var resta = lista.length - MOSTRANDO_PREGOES;
+        btnMais.style.display = resta > 0 ? '' : 'none';
+        if (resta > 0) btnMais.textContent = 'Mostrar mais ' + Math.min(resta, LOTE_PREGOES) + ' (de ' + resta.toLocaleString('pt-BR') + ' restantes)';
+      }}
+    }}
+
+    function carregarMaisPregoes() {{
+      MOSTRANDO_PREGOES += LOTE_PREGOES;
+      renderTabela(LISTA_ATUAL, false);
     }}
 
     function filtrarTabela() {{
       var txt = document.getElementById('filtroTexto').value.toLowerCase().trim();
       var fase = document.getElementById('filtroFase').value;
-      var uasg = document.getElementById('filtroUasg').value;
+      var elUasg = document.getElementById('filtroUasg');
+      var uasg = elUasg ? elUasg.value : '';
 
       var filtrados = PREGOES_DATA.filter(function(p) {{
         if (fase && p.fase !== fase) return false;
@@ -1237,14 +1337,15 @@ table.pregoes-table td.num {{
         return true;
       }});
 
-      renderTabela(filtrados);
+      renderTabela(filtrados, true);
     }}
 
     function limparFiltros() {{
       document.getElementById('filtroTexto').value = '';
       document.getElementById('filtroFase').value = '';
-      document.getElementById('filtroUasg').value = '';
-      renderTabela(PREGOES_DATA);
+      var elUasg = document.getElementById('filtroUasg');
+      if (elUasg) elUasg.value = '';
+      renderTabela(PREGOES_DATA, true);
     }}
 
     function abrirModalPregao(id) {{
@@ -1347,20 +1448,20 @@ table.pregoes-table td.num {{
       var link = document.createElement("a");
       var url = URL.createObjectURL(blob);
       link.setAttribute("href", url);
-      link.setAttribute("download", "pregoes_pncp_lei_14133.csv");
+      link.setAttribute("download", "{csv_filename}");
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
     }}
 
     // Inicialização
-    renderTabela(PREGOES_DATA);
+    renderTabela(PREGOES_DATA, true);
   </script>
 </body>
 </html>
 """
-    PREGOES_HTML_PATH.write_text(html_content, encoding="utf-8")
-    print(f"✓ Gerado {PREGOES_HTML_PATH} ({PREGOES_HTML_PATH.stat().st_size:,} bytes)")
+    destino.write_text(html_content, encoding="utf-8")
+    print(f"✓ Gerado {destino} ({destino.stat().st_size:,} bytes)")
 
 def atualizar_index_html(pregoes_data, kpis, tokens_css):
     print("3. Verificando site/index.html...")
@@ -1478,7 +1579,14 @@ def main():
     tokens_css = TOKENS_PATH.read_text(encoding="utf-8") if TOKENS_PATH.exists() else ""
     pregoes_data, kpis = carregar_dados_consolidados()
 
-    gerar_pregoes_html(pregoes_data, kpis, tokens_css)
+    # 1. Saída Ba Ap Log / 1ª RM (site/pregoes.html)
+    gerar_pregoes_html(pregoes_data, kpis, tokens_css, PREGOES_HTML_PATH, modo="baaplog")
+
+    # 2. Saída BCMS exclusiva (site/bcms/pregoes.html — estritamente UASG 160329)
+    pregoes_bcms = [p for p in pregoes_data if str(p.get("uasg", "")).strip() == UASG_BCMS]
+    kpis_bcms = calcular_kpis(pregoes_bcms)
+    gerar_pregoes_html(pregoes_bcms, kpis_bcms, tokens_css, PREGOES_BCMS_HTML_PATH, modo="bcms")
+
     atualizar_index_html(pregoes_data, kpis, tokens_css)
 
     print("\n✓ Todos os módulos foram compilados e integrados com sucesso!")

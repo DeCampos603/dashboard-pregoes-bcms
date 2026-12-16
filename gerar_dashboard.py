@@ -105,16 +105,46 @@ def _slug(u: dict) -> str:
     return s or u["uasg"]
 
 
-def pagina_da_unidade(u: dict) -> str:
-    """Arquivo HTML da unidade: a primária é index.html; as demais, <slug>.html."""
-    return "index.html" if u["uasg"] == UASG_PRIMARIO else f"{_slug(u)}.html"
+def pagina_da_unidade(u: dict, modo: str = "baaplog") -> str:
+    """Arquivo HTML da unidade.
+    No modo Ba Ap Log consolidado (site/), index.html é o consolidado das 6 OMDS
+    e cada unidade tem sua página própria (<slug>.html, incluindo bcms.html).
+    No modo BCMS exclusivo (site/bcms/), a única página é index.html.
+    """
+    if modo == "bcms":
+        return "index.html"
+    return f"{_slug(u)}.html"
 
 
-def omds_nav_html(com_dados, atual_uasg: str) -> str:
-    """Vitrine Heráldica SICOF 3.0 de OMDS: cada unidade COM dados vira um card
-    interativo para sua página; as sem dados ficam como card apagado ('aguardando coleta')."""
+def omds_nav_html(com_dados, atual_uasg: str, assets_base: str = "assets/") -> str:
+    """Vitrine Heráldica de OMDS: card Consolidado (Ba Ap Log · 6 OM) + 1 card
+    interativo por unidade com dados; unidades sem dados ficam apagadas."""
     cards = []
     is_dict = isinstance(com_dados, dict)
+
+    # Card 0: Visão consolidada das 6 OMDS (index.html)
+    eh_consolidado = (atual_uasg == "ALL")
+    tot_cap = sum(mu.get("cap_total", 0.0) for mu in com_dados.values()) if is_dict else 0.0
+    tot_itens = sum(mu.get("n_itens", 0) for mu in com_dados.values()) if is_dict else 0
+    n_oms = len(com_dados) if is_dict else len(UNIDADES)
+    cons_badge = f"{fmt_short(tot_cap)} • {n_oms} OM"
+    cons_cls = "badge-emerald" if eh_consolidado else "badge-cyan"
+    cards.append(
+        f'<a class="logo-card omds{" is-active" if eh_consolidado else ""}" data-unit-id="CONSOLIDADO" '
+        f'style="--om-accent:#0f3d3e;--om-rgb:15, 61, 62" '
+        f'href="index.html" '
+        f'aria-current="{"true" if eh_consolidado else "false"}" '
+        f'title="Consolidado da Base de Apoio Logístico ({n_oms} OMDS · {fmt_int(tot_itens)} itens com saldo)">'
+        f'<div class="logo-img-wrap">'
+        f'<img src="{assets_base}logos/BaApLog.png" alt="Brasão da Ba Ap Log" '
+        f'class="omds-crest-img" width="48" height="52" loading="lazy" onerror="this.style.display=\'none\'">'
+        f'</div>'
+        f'<div class="logo-card-sigla"><span>Consolidado</span></div>'
+        f'<div class="logo-card-nome" title="Base de Apoio Logístico — Consolidado das 6 OMDS">Base de Apoio Logístico (6 OM)</div>'
+        f'<div class="logo-card-badge {cons_cls}">{esc(cons_badge)}</div>'
+        f'</a>'
+    )
+
     for u in UNIDADES:
         tem = u["uasg"] in com_dados
         eh_atual = u["uasg"] == atual_uasg
@@ -133,7 +163,7 @@ def omds_nav_html(com_dados, atual_uasg: str) -> str:
 
         inner = (
             f'<div class="logo-img-wrap">'
-            f'<img src="assets/logos/{esc(u["logo"])}" alt="Brasão de {esc(u["sigla"])}" '
+            f'<img src="{assets_base}logos/{esc(u["logo"])}" alt="Brasão de {esc(u["sigla"])}" '
             f'class="omds-crest-img" width="48" height="52" loading="lazy" onerror="this.style.display=\'none\'">'
             f'</div>'
             f'<div class="logo-card-sigla"><span>{esc(u["sigla"])}</span></div>'
@@ -519,12 +549,19 @@ def _extrair_contexto_global(linhas: list[dict]) -> tuple[dict[str, str], dict[s
     return ger_nomes, rede_pregoes
 
 
-def etl(linhas: list[dict], contexto_global=None) -> dict:
+def etl(linhas: list[dict], contexto_global=None, uasgs=None, incluir_rede_omds: bool = True) -> dict:
     hoje = datetime.now()
     if contexto_global is None:
         ger_nomes, rede_pregoes = _extrair_contexto_global(linhas)
     else:
         ger_nomes, rede_pregoes = contexto_global
+    if uasgs is None:
+        uasgs_set = {UASG_ALVO}
+    elif isinstance(uasgs, str):
+        uasgs_set = {uasgs}
+    else:
+        uasgs_set = set(uasgs)
+    multi_om = len(uasgs_set) > 1
     # ⚠️ Compensação de bug do extrator: "Qtd Homologada" vinha do site como
     # "100.0000" (ponto decimal, 4 casas) e o robô fazia .replace(".","") →
     # inflava o valor em ×10000. Detecta a corrupção no NÍVEL DO ARQUIVO (quase
@@ -533,10 +570,12 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
     _qh = [num(r.get("Qtd Homologada")) for r in linhas]
     _qh = [q for q in _qh if q and q > 0]
     qhom_x10000 = bool(_qh) and sum(1 for q in _qh if q % 10000 == 0) / len(_qh) > 0.95
-    itens = []          # linhas da UASG alvo com saldo calculável
+    itens = []          # linhas da(s) UASG(s) alvo com saldo calculável
     datas_coleta = []
     for r in linhas:
-        if not str(r.get("UASG") or "").strip().startswith(UASG_ALVO):
+        u_raw = str(r.get("UASG") or "").strip()
+        u_cod = _cod_uasg(u_raw)
+        if not u_cod or u_cod not in uasgs_set:
             continue
         d = data_br(r.get("Data_Coleta"))
         if d:
@@ -569,8 +608,11 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
         pregao = str(r.get("Pregão") or "").replace("_", "/")
         ger = str(r.get("UASG_Gerenciadora") or "")
         tipo_uasg = str(r.get("Tipo UASG") or "").strip()
-        papel = _classificar_papel(tipo_uasg, ger, UASG_ALVO)
+        papel = _classificar_papel(tipo_uasg, ger, u_cod)
+        om_sigla = NOME_POR_UASG.get(u_cod, u_cod) if multi_om else ""
         itens.append({
+            "om_uasg": u_cod,
+            "om_sigla": om_sigla,
             "pregao": pregao,
             "ger": ger,
             "key": f"{ger} · {pregao}",   # identifica o pregão de forma única (ger+nº)
@@ -695,12 +737,15 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
 
     sag_map = {}
     for i in itens:
-        k = i["key"]
+        k = f"{i['om_uasg']}|{i['key']}" if multi_om else i["key"]
         p = sag_map.get(k)
         if p is None:
             ano = i["pregao"].split("/")[-1] if "/" in i["pregao"] else ""
             p = sag_map[k] = {
-                "key": k,
+                "key": i["key"],
+                "sag_key": k,
+                "om_uasg": i["om_uasg"],
+                "om_sigla": i["om_sigla"],
                 "ger": i["ger"],
                 "pregao": i["pregao"],
                 "papel": i["papel"],
@@ -747,7 +792,7 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
                 "dup_em": "",
             }
             dono = dono_link.get(str(i.get("link") or "").strip())
-            if dono and dono != k:
+            if dono and dono != i["key"]:
                 p["itens"][nr]["dup_em"] = dono
             forn_nome = str(i["forn"] or "").strip()
             if forn_nome and forn_nome != AUSENTE:
@@ -876,8 +921,12 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
                     else ger_nomes.get(ger_s) or _normalizar_nome_om(str((pncp_raw or {}).get("om_nome") or "")))
 
         rede_raw = rede_pregoes.get(p["key"], {"part": set(), "carona": set()})
-        omds_part = [OM_POR_UASG[u]["sigla"] for u in sorted(rede_raw["part"]) if u in OM_POR_UASG and u != UASG_ALVO]
-        omds_carona = [OM_POR_UASG[u]["sigla"] for u in sorted(rede_raw["carona"]) if u in OM_POR_UASG and u != UASG_ALVO]
+        if incluir_rede_omds:
+            omds_part = [OM_POR_UASG[u]["sigla"] for u in sorted(rede_raw["part"]) if u in OM_POR_UASG and u not in uasgs_set]
+            omds_carona = [OM_POR_UASG[u]["sigla"] for u in sorted(rede_raw["carona"]) if u in OM_POR_UASG and u not in uasgs_set]
+        else:
+            omds_part = []
+            omds_carona = []
 
         forns_lista = [
             {
@@ -936,8 +985,8 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
             "repetido_em": p["repetido_em"],
             "fornecedores": forns_lista,
             "rede": {
-                "n_part": len(rede_raw["part"]),
-                "n_carona": len(rede_raw["carona"]),
+                "n_part": len(rede_raw["part"]) if incluir_rede_omds else 0,
+                "n_carona": len(rede_raw["carona"]) if incluir_rede_omds else 0,
                 "omds_part": omds_part,
                 "omds_carona": omds_carona,
             },
@@ -975,6 +1024,8 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
                                          if i["sub"] else i["nd"])),
         "op_pregao": opcoes("key"),   # valor = "ger · nº" (pregão preciso, com a UASG)
         "op_tipo": opcoes("tipo"),
+        "op_om": opcoes("om_sigla") if multi_om else [],
+        "multi_om": multi_om,
         # Fornecedor (empresa): valor = string completa "CNPJ - NOME" (dá pra
         # buscar por CNPJ ou nome). Descarta ausentes.
         "op_forn": [o for o in opcoes("forn")
@@ -1002,9 +1053,9 @@ def etl(linhas: list[dict], contexto_global=None) -> dict:
 
 
 # ---------------------------------------------------------------- histórico
-def atualizar_historico(m: dict) -> list[dict]:
+def atualizar_historico(m: dict, arquivo: str = "history.json") -> list[dict]:
     os.makedirs(DATA, exist_ok=True)
-    caminho = os.path.join(DATA, "history.json")
+    caminho = os.path.join(DATA, arquivo)
     hist = []
     if os.path.exists(caminho):
         try:
@@ -1114,6 +1165,55 @@ def _select(id_, rotulo, opcoes, todos_label) -> str:
                    f'{fmt_short(a["cap"])} ({a["n"]})</option>')
     return (f'<label class="fl"><span>{esc(rotulo)}</span>'
             f'<select id="{id_}">{"".join(ops)}</select></label>')
+
+
+def _itens_json(itens: list[dict]) -> str:
+    """Serializa todos os itens em JSON compacto para hidratação preguiçosa (LOTE=120) no cliente.
+    Mantém o DOM leve (6x menor) preservando busca, filtros, ordenação, modal e Excel completos."""
+    visiveis = sorted(itens, key=lambda i: -(i["cap"] or 0))
+    arr = []
+    for i in visiveis:
+        fim = i["fim"].strftime("%d/%m/%Y") if i["fim"] else "—"
+        ts = int(i["fim"].timestamp()) if i["fim"] else 0
+        ini = i["ini"].strftime("%d/%m/%Y") if i.get("ini") else ""
+        rec = {
+            "pg": i["pregao"],
+            "ger": i["ger"],
+            "key": i["key"],
+            "nr": str(i["nr"] if i["nr"] is not None else ""),
+            "desc": i["desc"][:400],
+            "cat": i["cat"],
+            "nd": i["nd"],
+            "sub": i["sub"][:120],
+            "tipo": i["tipo"],
+            "forn": i["forn"],
+            "fim": fim,
+            "fimts": ts,
+            "ini": ini,
+            "st": i["st"],
+            "stlabel": i["stlabel"],
+            "saldo": i["saldo"] or 0,
+            "vu": i["vu"] or 0,
+            "cap": i["cap"] or 0,
+            "vuata": i.get("vuata") or 0,
+            "pdesc": "" if i.get("pdesc") is None else i["pdesc"],
+            "crit": i.get("crit", ""),
+            "qhom": i["qhom"] or 0,
+            "qaut": i["qaut"] or 0,
+            "vtot": i["vtot"] or 0,
+            "nrata": i["nrata"],
+            "catmat": i["catmat"][:200],
+            "cod": i["cod"],
+            "conf": i["conf"],
+            "tipouasg": i.get("tipo_uasg", ""),
+            "papel": i.get("papel", ""),
+            "origem": i.get("origem", ""),
+            "link": i["link"],
+        }
+        if i.get("om_sigla"):
+            rec["om"] = i["om_sigla"]
+        arr.append(rec)
+    return json.dumps(arr, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
 
 def _tabela(itens: list[dict]) -> str:
@@ -1314,13 +1414,14 @@ def _tabela_sag_gerenciados(gerenciados: list) -> str:
         st = p["st"]
         st_tag = (f'<span class="tag tag-{st}"><span aria-hidden="true">{_ST_ICONE.get(st, "●")}</span>'
                   f'{_ST_LABEL.get(st, st)}</span>')
-        search_txt = f"{p['pregao']} {p['ger']} {p['ano']} {curto} {forns_txt}".lower()
+        search_txt = f"{p['pregao']} {p.get('om_sigla','')} {p['ger']} {p['ano']} {curto} {forns_txt}".lower()
+        om_sub = f'<span class="pl-om">{esc(p["om_sigla"])}</span>' if p.get("om_sigla") else ""
         linhas.append(
             f'<tr data-key="{esc(p["key"])}" data-pregao="{esc(p["pregao"])}" data-papel="ger"'
             f' data-ano="{esc(p["ano"])}" data-valor="{p["valor"]:.2f}" data-ger="{esc(str(p["ger"]))}"'
             f' data-search="{esc(search_txt, 300)}" tabindex="0"'
             f' aria-label="Abrir detalhes do pregão gerenciado {esc(p["pregao"])}">'
-            f'<td><b>{esc(p["pregao"])}</b></td>'
+            f'<td><b>{esc(p["pregao"])}</b>{om_sub}</td>'
             f'<td class="pl-obj" title="{esc(detalhe, 240)}">{esc(curto, 60)}</td>'
             f'<td class="num" data-v="{len(p["itens"])}">{fmt_int(len(p["itens"]))}</td>'
             f'<td class="num" data-v="{p["valor"]:.2f}"><strong>{fmt_brl(p["valor"])}</strong></td>'
@@ -1367,14 +1468,15 @@ def _tabela_sag_externos(lista: list, papel: str, papel_label: str,
         st = p["st"]
         st_tag = (f'<span class="tag tag-{st}"><span aria-hidden="true">{_ST_ICONE.get(st, "●")}</span>'
                   f'{_ST_LABEL.get(st, st)}</span>')
-        search_txt = f"{p['pregao']} {p['ger']} {sigla} {nome_om} {p['ano']} {curto} {forns_txt}".lower()
+        search_txt = f"{p['pregao']} {p.get('om_sigla','')} {p['ger']} {sigla} {nome_om} {p['ano']} {curto} {forns_txt}".lower()
+        om_sub = f'<span class="pl-om">{esc(p["om_sigla"])}</span>' if p.get("om_sigla") else ""
         ger_copia = f"{p['ger']} {sigla}".strip()
         linhas.append(
             f'<tr data-key="{esc(p["key"])}" data-pregao="{esc(p["pregao"])}" data-papel="{esc(papel)}"'
             f' data-ano="{esc(p["ano"])}" data-valor="{p["valor"]:.2f}" data-ger="{esc(ger_cod)}"'
             f' data-om="{esc(sigla)}" data-search="{esc(search_txt, 300)}" tabindex="0"'
             f' aria-label="Abrir detalhes do pregão {esc(papel_label.lower())} {esc(p["pregao"])}">'
-            f'<td><b>{esc(p["pregao"])}</b></td>'
+            f'<td><b>{esc(p["pregao"])}</b>{om_sub}</td>'
             f'<td class="pl-ger" title="{esc(nome_om)}">{ger_html}</td>'
             f'<td class="pl-obj" title="{esc(detalhe, 240)}">{esc(curto, 54)}{_aviso_repetido(p)}</td>'
             f'<td class="num" data-v="{len(p["itens"])}">{fmt_int(len(p["itens"]))}</td>'
@@ -1423,7 +1525,8 @@ def _tabela_sag_caronas(caronas: list, ger_nomes: dict[str, str] | None = None) 
         st = p["st"]
         st_tag = (f'<span class="tag tag-{st}"><span aria-hidden="true">{_ST_ICONE.get(st, "●")}</span>'
                   f'{_ST_LABEL.get(st, st)}</span>')
-        search_txt = f"{p['pregao']} {p['ger']} {sigla} {nome_om} {p['ano']} {curto} {forns_txt}".lower()
+        search_txt = f"{p['pregao']} {p.get('om_sigla','')} {p['ger']} {sigla} {nome_om} {p['ano']} {curto} {forns_txt}".lower()
+        om_sub = f'<span class="pl-om">{esc(p["om_sigla"])}</span>' if p.get("om_sigla") else ""
         ger_copia = f"{p['ger']} {sigla}".strip()
         hom, lim = p["valor_homologado"], p["limite_adesao_om"]
         hp = p.get("hom_pregao")
@@ -1435,7 +1538,7 @@ def _tabela_sag_caronas(caronas: list, ger_nomes: dict[str, str] | None = None) 
         esg = bool(p.get("esgotado"))
         tr_cls = ' class="sag-esgotado"' if esg else ""
         if esg:
-            st_tag += ('<span class="tag tag-esgotado" title="O BCMS já solicitou o limite de 50% em todos os '
+            st_tag += ('<span class="tag tag-esgotado" title="A OM já solicitou o limite de 50% em todos os '
                        'itens aderidos deste pregão (Dec. 11.462/2023, art. 32, I)">Saldo total utilizado</span>')
             search_txt += " saldo total utilizado"
         itens_txt = f"{fmt_int(len(p['itens']))} de {fmt_int(n_tot)}" if n_tot else fmt_int(len(p["itens"]))
@@ -1454,14 +1557,14 @@ def _tabela_sag_caronas(caronas: list, ger_nomes: dict[str, str] | None = None) 
             f' data-lim="{lim:.2f}" data-sol="{sol:.2f}" data-sal="{sal:.2f}" data-ger="{esc(ger_cod)}"'
             f' data-om="{esc(sigla)}" data-search="{esc(search_txt, 300)}" tabindex="0"'
             f' aria-label="Abrir detalhes do pregão adesão / carona {esc(p["pregao"])}">'
-            f'<td><b>{esc(p["pregao"])}</b></td>'
+            f'<td><b>{esc(p["pregao"])}</b>{om_sub}</td>'
             f'<td class="pl-ger" title="{esc(nome_om)}">{ger_html}</td>'
             f'<td class="pl-obj" title="{esc(detalhe, 240)}">{esc(curto, 54)}{aviso}</td>'
-            f'<td class="num" data-v="{len(p["itens"])}" title="Itens aderidos pelo BCMS de itens do pregão">{itens_txt}</td>'
+            f'<td class="num" data-v="{len(p["itens"])}" title="Itens aderidos pela OM de itens do pregão">{itens_txt}</td>'
             f'<td class="num" data-v="{(hp or 0):.2f}" title="{esc(hp_tit)}">{hp_txt}</td>'
             f'<td class="num" data-v="{hom:.2f}" title="Qtd homologada × valor unitário dos itens aderidos">{fmt_brl(hom)}</td>'
             f'<td class="num" data-v="{lim:.2f}" title="50% da qtd homologada de cada item (limite por órgão, Dec. 11.462/2023, art. 32, I)">{fmt_brl(lim)}</td>'
-            f'<td class="num" data-v="{sol:.2f}" title="Qtd autorizada para o BCMS × valor unitário"><strong>{fmt_brl(sol)}</strong></td>'
+            f'<td class="num" data-v="{sol:.2f}" title="Qtd autorizada para a OM × valor unitário"><strong>{fmt_brl(sol)}</strong></td>'
             f'<td class="num" data-v="{sal:.2f}" title="Saldo × valor unitário, só de ata vigente ({pct_sal})">{fmt_brl(sal)}</td>'
             f'<td style="white-space:nowrap">{fim}</td>'
             f'<td>{st_tag}</td>'
@@ -1473,7 +1576,7 @@ def _tabela_sag_caronas(caronas: list, ger_nomes: dict[str, str] | None = None) 
     return "\n".join(linhas) if linhas else '<tr><td colspan="12" class="muted">Nenhuma adesão / carona encontrada.</td></tr>'
 
 
-def _ranking_omds(com_dados, atual_uasg: str) -> tuple[str, str, str]:
+def _ranking_omds(com_dados, atual_uasg: str, assets_base: str = "assets/") -> tuple[str, str, str]:
     """Gera cards e tabela do Ranqueamento Comparativo das 6 OMDS."""
     if not isinstance(com_dados, dict) or not com_dados:
         return (
@@ -1509,7 +1612,7 @@ def _ranking_omds(com_dados, atual_uasg: str) -> tuple[str, str, str]:
         u = item["u"]
         mu = item["mu"]
         eh_atual = (u["uasg"] == atual_uasg)
-        link = pagina_da_unidade(u)
+        link = pagina_da_unidade(u, "baaplog")
         pct = (item["cap"] / tot_rede * 100) if tot_rede > 0 else 0
         medalha = podium_icons[idx] if idx < len(podium_icons) else f"{idx+1}º"
         
@@ -1522,7 +1625,7 @@ def _ranking_omds(com_dados, atual_uasg: str) -> tuple[str, str, str]:
             f'<div class="rank-card-header">'
             f'  <div class="rank-header-left">'
             f'    <div class="rank-pos-badge rank-{idx+1}">{medalha}</div>'
-            f'    <div class="rank-om-crest"><img src="assets/logos/{u["logo"]}" alt="{esc(u["sigla"])}"></div>'
+            f'    <div class="rank-om-crest"><img src="{assets_base}logos/{u["logo"]}" alt="{esc(u["sigla"])}"></div>'
             f'    <div class="rank-om-info">'
             f'      <div class="rank-om-sigla">{esc(u["sigla"])}</div>'
             f'      <div class="rank-om-uasg">UASG {u["uasg"]}</div>'
@@ -1553,7 +1656,7 @@ def _ranking_omds(com_dados, atual_uasg: str) -> tuple[str, str, str]:
             f'<td class="rank-col-pos"><span class="rank-pos-badge rank-{idx+1}">{medalha}</span></td>'
             f'<td class="rank-col-om">'
             f'  <div style="display:flex;align-items:center;gap:10px">'
-            f'    <img src="assets/logos/{u["logo"]}" alt="{esc(u["sigla"])}" style="width:28px;height:28px;object-fit:contain">'
+            f'    <img src="{assets_base}logos/{u["logo"]}" alt="{esc(u["sigla"])}" style="width:28px;height:28px;object-fit:contain">'
             f'    <div><strong>{esc(u["sigla"])}</strong><br><small class="muted" style="font-size:11px">{esc(u["nome"], 36)}</small></div>'
             f'  </div>'
             f'</td>'
@@ -1578,22 +1681,157 @@ def carregar_template() -> str:
     return _TEMPLATE
 
 
-def render(m: dict, hist: list[dict], com_dados) -> str:
+UNIDADE_CONSOLIDADA = {
+    "sigla": "Ba Ap Log",
+    "nome": "Base de Apoio Logístico (Consolidado 6 OMDS)",
+    "uasg": "ALL",
+    "logo": "BaApLog.png",
+    "accent": "#0f3d3e",
+    "rgb": "15, 61, 62",
+    "id": "CONSOLIDADO",
+}
+
+PORTAL_BCMS_URL = "https://portal-bcms.vercel.app/"
+
+
+def render(m: dict, hist: list[dict], com_dados, modo: str = "baaplog", ativa: dict | None = None) -> str:
     tpl = carregar_template()
-    ativa = unidade_ativa()
-    rank_cards, rank_table, tot_rede = _ranking_omds(com_dados, ativa["uasg"])
+    ativa = ativa or unidade_ativa()
+    eh_bcms = (modo == "bcms")
+    eh_consolidado = (ativa["uasg"] == "ALL")
+    ui_base = "../ui/" if eh_bcms else "ui/"
+    assets_base = "../assets/" if eh_bcms else "assets/"
+
+    if eh_bcms:
+        html_attrs = 'data-modo="bcms"'
+        page_title = "Capacidade de Empenho · BCMS (UASG 160329)"
+        meta_desc = (
+            "Painel de Capacidade de Empenho, Planejamento de Atas e Prestação de Contas SAG — "
+            "Batalhão Central de Manutenção e Suprimento (BCMS · UASG 160329)."
+        )
+        header_h1 = "Capacidade de Empenho · BCMS"
+        header_sub = 'Batalhão Central de Manutenção e Suprimento · <span id="uUasg">UASG 160329</span>'
+        banner_sub = "UASG 160329 · Batalhão Central de Manutenção e Suprimento"
+        portal_back_html = (
+            f'<a href="{PORTAL_BCMS_URL}" class="btn btn-secondary" data-leva-tema '
+            f'title="Voltar ao Portal de Sistemas do BCMS">← Portal BCMS</a>'
+        )
+        omds_showcase_header = ""
+        omds_logos_grid = ""
+        tab_rank_btn = ""
+        tab_rank_panel = ""
+        rank_cards, rank_table, tot_rede = "", "", "R$ 0,00"
+        omnomes_dict = {"160329": {"s": "BCMS", "n": "Batalhão Central de Manutenção e Suprimento"}}
+        pncp_label = "🏛️ Pregões no PNCP"
+    else:
+        html_attrs = (
+            f'data-modo="baaplog" '
+            f'style="--unit-accent:{ativa["accent"]};--unit-accent-rgb:{ativa.get("rgb", "15, 61, 62")}"'
+        )
+        if eh_consolidado:
+            page_title = "Capacidade de Empenho · Base de Apoio Logístico (Consolidado)"
+            meta_desc = (
+                "Painel Consolidado de Capacidade de Empenho, Planejamento de Atas e Prestação de Contas SAG — "
+                "Base de Apoio Logístico (6 OMDS)."
+            )
+            header_h1 = "Capacidade de Empenho · Ba Ap Log"
+            header_sub = '<span id="uNome">Base de Apoio Logístico</span> · <span id="uUasg">Consolidado das 6 OMDS</span>'
+            banner_sub = "Consolidado das 6 OMDS · Base de Apoio Logístico"
+        else:
+            page_title = f"Capacidade de Empenho · {ativa['sigla']} · Ba Ap Log"
+            meta_desc = (
+                f"Painel de Capacidade de Empenho, Planejamento de Atas e Prestação de Contas SAG — "
+                f"{ativa['nome']} (UASG {ativa['uasg']}) · Base de Apoio Logístico."
+            )
+            header_h1 = f"Capacidade de Empenho · Ba Ap Log"
+            header_sub = f'<span id="uNome">{esc(ativa["nome"])}</span> · <span id="uUasg">UASG {esc(ativa["uasg"])}</span>'
+            banner_sub = f"UASG {esc(ativa['uasg'])} · Base de Apoio Logístico"
+        portal_back_html = ""
+        omds_showcase_header = (
+            '<div class="showcase-header"><div>'
+            '<h2>Organizações Militares Diretamente Subordinadas (OMDS) · Base de Apoio Logístico</h2>'
+            '<p>Visão consolidada das 6 UASGs ou selecione uma OMDS para detalhar sua capacidade de empenho</p>'
+            '</div></div>'
+        )
+        omds_logos_grid = f'<div class="logos-grid">{omds_nav_html(com_dados, ativa["uasg"], assets_base)}</div>'
+        rank_cards, rank_table, tot_rede = _ranking_omds(com_dados, ativa["uasg"], assets_base)
+        tab_rank_btn = (
+            '<button class="sicof-tab-btn" id="tabRank" role="tab" aria-selected="false" aria-controls="tab-ranking">'
+            '🏆 Ranqueamento das OMDS (6 OM)</button>'
+        )
+        tab_rank_panel = (
+            '<!-- ABA 4: RANQUEAMENTO & COMPARATIVO DAS 6 OMDS -->\n'
+            '  <div id="tab-ranking" class="tab-content-panel" role="tabpanel" hidden>\n'
+            '    <div class="bento-card bento-card-main" style="margin-bottom:1.5rem">\n'
+            '      <p class="hero-label">Rede de Suprimento da Base de Apoio Logístico</p>\n'
+            f'      <p class="hero-big">{tot_rede}</p>\n'
+            '      <p class="hero-cap">Volume monetário global de capacidade de empenho disponível na rede logística das 6 Organizações Militares Diretamente Subordinadas (OMDS). Compare o volume de atas ativas e prestação de contas SAG.</p>\n'
+            '    </div>\n'
+            '    <div class="ranking-leaderboard-grid" id="ranking-items-container">\n'
+            f'{rank_cards}\n'
+            '    </div>\n'
+            '    <section class="card">\n'
+            '      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:1rem">\n'
+            '        <div>\n'
+            '          <h2>Quadro Comparativo Consolidado das OMDS</h2>\n'
+            '          <p class="cap" style="margin:0">Clique no nome de qualquer unidade para abrir seu respectivo painel completo</p>\n'
+            '        </div>\n'
+            '      </div>\n'
+            '      <div class="tblwrap">\n'
+            '        <table id="tbRanking">\n'
+            '          <thead>\n'
+            '            <tr>\n'
+            '              <th style="width:48px">Pos.</th>\n'
+            '              <th>Organização Militar</th>\n'
+            '              <th>UASG</th>\n'
+            '              <th class="num">Capacidade Total</th>\n'
+            '              <th class="num">Volume SAG</th>\n'
+            '              <th class="num">Pregões</th>\n'
+            '              <th class="num">Itens Saldo</th>\n'
+            '              <th class="num">Vencendo ≤30d</th>\n'
+            '              <th style="width:74px;text-align:center">Ação</th>\n'
+            '            </tr>\n'
+            '          </thead>\n'
+            f'          <tbody id="ranking-table-body">\n{rank_table}\n          </tbody>\n'
+            '        </table>\n'
+            '      </div>\n'
+            '    </section>\n'
+            '  </div><!-- /tab-ranking -->'
+        )
+        omnomes_dict = {u["uasg"]: {"s": u["sigla"], "n": u["nome"]} for u in UNIDADES}
+        pncp_label = "🏛️ Portal PNCP"
+
+    sel_om = (
+        _select("fOm", "Unidade (OMDS)", m["op_om"], "Todas as OMDS")
+        if m.get("multi_om") and m.get("op_om") else ""
+    )
+
     subs = {
+        "%%HTML_ATTRS%%": html_attrs,
+        "%%PAGE_TITLE%%": page_title,
+        "%%META_DESC%%": meta_desc,
+        "%%HEADER_H1%%": header_h1,
+        "%%HEADER_SUB%%": header_sub,
+        "%%BANNER_SUB%%": banner_sub,
+        "%%PORTAL_BACK%%": portal_back_html,
+        "%%PNCP_LABEL%%": pncp_label,
+        "%%UI_BASE%%": ui_base,
+        "%%ASSETS_BASE%%": assets_base,
+        "%%OMDS_SHOWCASE_HEADER%%": omds_showcase_header,
+        "%%OMDS_LOGOS_GRID%%": omds_logos_grid,
+        "%%TAB_RANK_BTN%%": tab_rank_btn,
+        "%%TAB_RANK_PANEL%%": tab_rank_panel,
         "%%POSICAO%%": m["posicao"],
-        "%%UI_BASE%%": "ui/",
         "%%GERADO%%": m["hoje"].strftime("%d/%m/%Y %H:%M"),
         "%%UASG%%": ativa["uasg"],
         "%%UNIDADE%%": ativa["nome"],
         "%%UNIDADE_CURTA%%": ativa["sigla"],
-        "%%EMBLEMA%%": f'assets/logos/{ativa["logo"]}',
+        "%%UNIDADE_ARQ%%": _slug(ativa) if not eh_consolidado else "BaApLog_Consolidado",
+        "%%EMBLEMA%%": f'{assets_base}logos/{ativa["logo"]}',
         "%%ACCENT%%": ativa["accent"],
-        "%%UNIT_RGB%%": ativa.get("rgb", "239, 68, 68"),
+        "%%UNIT_RGB%%": ativa.get("rgb", "15, 61, 62"),
         "%%UNIT_ID%%": ativa.get("id", "BCMS"),
-        "%%OMDS_NAV%%": omds_nav_html(com_dados, ativa["uasg"]),
+        "%%OMDS_NAV%%": omds_nav_html(com_dados, ativa["uasg"], assets_base) if not eh_bcms else "",
         "%%TABELA_PLANEJ%%": _tabela_planejamento(m["planejamento"], m.get("ger_nomes")),
         "%%N_PLANEJ%%": fmt_int(len(m["planejamento"])),
         "%%TABELA_SAG_GER%%": _tabela_sag_gerenciados(m["sag_gerenciados"]),
@@ -1624,10 +1862,10 @@ def render(m: dict, hist: list[dict], com_dados) -> str:
         "%%PCT_VIG_M%%": f"{(m['cap_vig'] / m['cap_total'] * 100 if m['cap_total'] else 0):.2f}",
         "%%PCT_V30_M%%": f"{(m['cap_v30'] / m['cap_total'] * 100 if m['cap_total'] else 0):.2f}",
         "%%SPARK%%": sparkline(hist),
-        "%%TABELA%%": _tabela(m["itens"]),
-        "%%OMNOMES%%": json.dumps(
-            {u["uasg"]: {"s": u["sigla"], "n": u["nome"]} for u in UNIDADES},
-            ensure_ascii=False),
+        "%%ITENS_JSON%%": _itens_json(m["itens"]),
+        "%%TABELA%%": _tabela(m["itens"]) if "%%ITENS_JSON%%" not in tpl else "",
+        "%%OMNOMES%%": json.dumps(omnomes_dict, ensure_ascii=False),
+        "%%SEL_OM%%": sel_om,
         "%%SEL_CAT%%": _select("fCat", "Tipo de material / serviço", m["op_cat"],
                                "Todas as categorias"),
         "%%SEL_ND%%": _select("fNd", "Natureza de despesa (sugerida)", m["op_nd"],
@@ -3607,9 +3845,8 @@ def _ultima_posicao_historico():
         return None
 
 
-# ---------------------------------------------------------------- main
-def main() -> int:
-    global UASG_ALVO, NOME_UNIDADE, NOME_CURTO, UASG_PRIMARIO, _HOMOLOGADO_ARP
+def carregar_dados() -> tuple[list[dict], bool]:
+    """Carrega a planilha consolidada (local via SOURCE_XLSX ou Drive) uma única vez."""
     local = os.environ.get("SOURCE_XLSX", "").strip()
     if local:
         print(f"[INFO] Usando arquivo local: {local}")
@@ -3618,18 +3855,100 @@ def main() -> int:
     else:
         fid = os.environ.get("DRIVE_FILE_ID", "").strip() or DRIVE_FILE_ID_PADRAO
         if "COLOQUE_AQUI" in fid:
-            print("[ERRO] Defina DRIVE_FILE_ID (secret/variável) ou edite "
-                  "DRIVE_FILE_ID_PADRAO no script.")
-            return 2
+            raise RuntimeError(
+                "Defina DRIVE_FILE_ID (secret/variável) ou edite DRIVE_FILE_ID_PADRAO no script."
+            )
         fobj = baixar_do_drive(fid)
 
-    linhas = carregar_linhas(fobj)        # lê a planilha UMA vez
+    linhas = carregar_linhas(fobj)
     # Compras gravadas pelo robô sob a gerenciadora errada (ex.: 160274 · 90001/2025,
     # cópia de 160321): fora antes de tudo, para não contar capacidade, cota e
     # homologado em dobro nem consultar a API por um pregão que não é aquele.
     linhas = remover_clones(linhas)
+    return linhas, bool(local)
 
-    if not local and os.path.exists(os.path.join(SITE, "index.html")):
+
+def gerar(unidades: list[dict], destino: str, modo: str,
+          linhas: list[dict], ctx_global,
+          resultados_cache: dict[str, dict] | None = None,
+          hist_bcms: list[dict] | None = None) -> list[str]:
+    """Gera as páginas HTML na pasta `destino` a partir dos dados já coletados.
+
+    - modo="baaplog": gera `index.html` consolidado das 6 OMDS + `<slug>.html` por unidade
+      (incluindo `bcms.html`, `ba-ap-log.html`, `1o-d-sup.html`, `bmsa.html`, `d-c-mun.html`, `ect.html`).
+    - modo="bcms": gera exclusivamente `index.html` do BCMS (UASG 160329), sem seletor de OMDS
+      e sem dados ou links de outras unidades.
+    """
+    global UASG_ALVO, NOME_UNIDADE, NOME_CURTO
+    os.makedirs(destino, exist_ok=True)
+    gerados: list[str] = []
+
+    if modo == "bcms":
+        u_bcms = next((u for u in unidades if u["uasg"] == "160329"), unidades[0])
+        UASG_ALVO, NOME_UNIDADE, NOME_CURTO = u_bcms["uasg"], u_bcms["nome"], u_bcms["sigla"]
+        mu_bcms = etl(linhas, ctx_global, uasgs={u_bcms["uasg"]}, incluir_rede_omds=False)
+        if not mu_bcms["itens"]:
+            print(f"[AVISO] {u_bcms['sigla']} (UASG {u_bcms['uasg']}) sem dados — saída bcms/ não gerada.")
+            return gerados
+        hist = hist_bcms if hist_bcms is not None else atualizar_historico(mu_bcms, "history.json")
+        arq = os.path.join(destino, "index.html")
+        with open(arq, "w", encoding="utf-8") as f:
+            f.write(render(mu_bcms, hist, {}, modo="bcms", ativa=u_bcms))
+        gerados.append(arq)
+        print(f"[OK] bcms/index.html (BCMS exclusivo): {fmt_brl(mu_bcms['cap_total'])} "
+              f"({mu_bcms['n_itens']} itens, {mu_bcms['n_pregoes']} pregões; SAG: {fmt_brl(mu_bcms['tot_sag_geral'])})")
+        return gerados
+
+    # Modo Ba Ap Log (site/): consolidado das 6 UASGs em index.html + páginas individuais por OMDS
+    resultados = resultados_cache or {}
+    com_dados = set(resultados)
+
+    # 1) Página consolidada (site/index.html)
+    uasgs_com_dados = {u["uasg"] for u in unidades if u["uasg"] in com_dados}
+    UASG_ALVO, NOME_UNIDADE, NOME_CURTO = "ALL", UNIDADE_CONSOLIDADA["nome"], UNIDADE_CONSOLIDADA["sigla"]
+    mu_cons = etl(linhas, ctx_global, uasgs=uasgs_com_dados, incluir_rede_omds=True)
+    hist_cons = atualizar_historico(mu_cons, "history_baaplog.json")
+    arq_cons = os.path.join(destino, "index.html")
+    with open(arq_cons, "w", encoding="utf-8") as f:
+        f.write(render(mu_cons, hist_cons, resultados, modo="baaplog", ativa=UNIDADE_CONSOLIDADA))
+    gerados.append(arq_cons)
+    print(f"[OK] index.html (Consolidado Ba Ap Log · {len(uasgs_com_dados)} OM): {fmt_brl(mu_cons['cap_total'])} "
+          f"({mu_cons['n_itens']} itens, {mu_cons['n_pregoes']} pregões)")
+
+    # 2) Páginas individuais por OMDS (<slug>.html, incluindo bcms.html)
+    for u in unidades:
+        if u["uasg"] not in com_dados:
+            print(f"[AVISO] {u['sigla']} (UASG {u['uasg']}) sem dados — página não gerada.")
+            continue
+        UASG_ALVO, NOME_UNIDADE, NOME_CURTO = u["uasg"], u["nome"], u["sigla"]
+        mu = resultados[u["uasg"]]
+        hist = (hist_bcms if hist_bcms is not None else atualizar_historico(mu, "history.json")) if u["uasg"] == "160329" else []
+        arq_nome = pagina_da_unidade(u, "baaplog")
+        arq = os.path.join(destino, arq_nome)
+        with open(arq, "w", encoding="utf-8") as f:
+            f.write(render(mu, hist, resultados, modo="baaplog", ativa=u))
+        gerados.append(arq)
+        print(f"[OK] {arq_nome}: {fmt_brl(mu['cap_total'])} "
+              f"({mu['n_itens']} itens, {mu['n_pregoes']} pregões; adesões: "
+              f"{sum(1 for p in mu['sag_caronas'] if p.get('esgotado'))} de {len(mu['sag_caronas'])} "
+              f"com saldo total utilizado, "
+              f"{sum(1 for p in mu['sag_caronas'] if p.get('hom_diverge'))} com atas ≠ PNCP)")
+
+    return gerados
+
+
+# ---------------------------------------------------------------- main
+def main() -> int:
+    global UASG_ALVO, NOME_UNIDADE, NOME_CURTO, UASG_PRIMARIO, _HOMOLOGADO_ARP
+    try:
+        linhas, eh_local = carregar_dados()
+    except RuntimeError as exc:
+        print(f"[ERRO] {exc}")
+        return 2
+
+    if (not eh_local
+            and os.path.exists(os.path.join(SITE, "index.html"))
+            and os.path.exists(os.path.join(SITE, "bcms", "index.html"))):
         data_xlsx = _max_data_coleta(linhas)
         data_hist = _ultima_posicao_historico()
         if data_xlsx and data_hist and data_xlsx < data_hist:
@@ -3648,43 +3967,28 @@ def main() -> int:
     _HOMOLOGADO_ARP = homologado_arp.atualizar(
         _pregoes_carona(linhas), os.path.join(DATA, "arp_homologado.json"))
 
-    # 1) ETL de cada OMDS (mesmas linhas, filtro por UASG). Guarda as que têm dados.
+    # 1) Coleta / ETL de cada OMDS (mesmas linhas, filtro por UASG). Guarda as que têm dados.
     ctx_global = _extrair_contexto_global(linhas)
     resultados: dict = {}
     for u in UNIDADES:
         UASG_ALVO, NOME_UNIDADE, NOME_CURTO = u["uasg"], u["nome"], u["sigla"]
-        mu = etl(linhas, ctx_global)
+        mu = etl(linhas, ctx_global, uasgs={u["uasg"]}, incluir_rede_omds=True)
         if mu["itens"]:
             resultados[u["uasg"]] = mu
     if not resultados:
         print("[ERRO] Nenhuma OMDS com dados no consolidado — abortando.")
         return 3
-    com_dados = set(resultados)
-    # index.html tem de existir: se a unidade primária não tem dados, promove a
-    # primeira (na ordem do manifesto) que tenha.
-    if UASG_PRIMARIO not in com_dados:
-        UASG_PRIMARIO = next(u["uasg"] for u in UNIDADES if u["uasg"] in com_dados)
 
-    # 2) Uma página por OMDS com dados (primária = index.html; demais = <slug>.html).
-    os.makedirs(SITE, exist_ok=True)
-    for u in UNIDADES:
-        if u["uasg"] not in com_dados:
-            print(f"[AVISO] {u['sigla']} (UASG {u['uasg']}) sem dados — página não gerada.")
-            continue
-        UASG_ALVO, NOME_UNIDADE, NOME_CURTO = u["uasg"], u["nome"], u["sigla"]
-        mu = resultados[u["uasg"]]
-        # o histórico (history.json é único) acompanha só a unidade primária
-        hist = atualizar_historico(mu) if u["uasg"] == UASG_PRIMARIO else []
-        arq = pagina_da_unidade(u)
-        with open(os.path.join(SITE, arq), "w", encoding="utf-8") as f:
-            f.write(render(mu, hist, resultados))
-        print(f"[OK] {arq}: {fmt_brl(mu['cap_total'])} "
-              f"({mu['n_itens']} itens, {mu['n_pregoes']} pregões; adesões: "
-              f"{sum(1 for p in mu['sag_caronas'] if p.get('esgotado'))} de {len(mu['sag_caronas'])} "
-              f"com saldo total utilizado, "
-              f"{sum(1 for p in mu['sag_caronas'] if p.get('hom_diverge'))} com atas ≠ PNCP)")
-    
-    # 3) Pós-processamento e compilação do portal de pregões (se disponível)
+    hist_bcms = atualizar_historico(resultados["160329"], "history.json") if "160329" in resultados else []
+
+    # 2) Geração das duas saídas a partir da mesma coleta:
+    #    - site/       → Base de Apoio Logístico (Consolidado 6 OMDS + páginas individuais)
+    #    - site/bcms/  → BCMS exclusivo (UASG 160329)
+    gerar(UNIDADES, SITE, "baaplog", linhas, ctx_global, resultados_cache=resultados, hist_bcms=hist_bcms)
+    unidades_bcms = [u for u in UNIDADES if u["uasg"] == "160329"]
+    gerar(unidades_bcms, os.path.join(SITE, "bcms"), "bcms", linhas, ctx_global, hist_bcms=hist_bcms)
+
+    # 3) Pós-processamento e compilação dos portais de pregões PNCP (site/ e site/bcms/)
     try:
         import build_pregoes_dashboard
         build_pregoes_dashboard.main()

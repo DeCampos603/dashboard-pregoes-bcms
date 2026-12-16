@@ -39,12 +39,19 @@ jobs:
           DRIVE_FILE_ID: ${{ secrets.DRIVE_FILE_ID }}
         run: python gerar_dashboard.py
 
+      - name: Verificar saídas Ba Ap Log (site/) e BCMS (site/bcms/)
+        run: |
+          for f in site/index.html site/bcms.html site/pregoes.html site/bcms/index.html site/bcms/pregoes.html; do
+            test -s "$f" || { echo "ERRO: saída ausente ou vazia: $f"; exit 1; }
+          done
+
       - name: Salvar histórico (commit se mudou)
         continue-on-error: true
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/history.json
+          git add data/history_baaplog.json 2>/dev/null || true
           # homologado dos pregões de adesão (API do Compras.gov.br): guarda o
           # último valor obtido para os dias em que a API não responder.
           git add data/arp_homologado.json 2>/dev/null || true
