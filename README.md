@@ -41,9 +41,15 @@ Item que o consolidado repete sob duas gerenciadoras (mesmo `Link_Item`) é
 somado uma vez só (no pregão cujo homologado comporta o item; se nenhum, no
 primeiro), e as duas linhas ganham o selo "⚠ repetido".
 
-**Saldo total utilizado:** a linha fica vermelha quando, em todos os itens
-aderidos do pregão, a Qtd. Autorizada já chegou a 50% da Qtd Homologada — o
-limite por órgão. Não considera as adesões de outros órgãos (teto do dobro).
+**Saldo p/ empenho zerado (linha vermelha):** a linha fica destacada em vermelho
+quando toda a cota aderida pela OM já foi empenhada (`Qtd. Saldo = 0` em todos os
+itens aderidos, com cota solicitada maior que zero).
+
+**Limite 50% aderido (selo âmbar, sem pintar a linha de vermelho):** indica que
+em todos os itens aderidos do pregão a `Qtd. Autorizada` já atingiu 50% da
+`Qtd Homologada` — o limite por órgão para nova adesão (Dec. 11.462/2023,
+art. 32, I), independentemente de ainda haver saldo livre para empenho. Não
+considera as adesões de outros órgãos (teto do dobro).
 
 ## Publicar (uma vez)
 

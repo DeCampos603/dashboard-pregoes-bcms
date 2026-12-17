@@ -68,5 +68,83 @@ class TestLimiteAdesao(unittest.TestCase):
         self.assertEqual(g.limite_adesao_unidades(0), 0)
 
 
+class TestStatusAdesaoSag(unittest.TestCase):
+    """Separação entre saldo p/ empenho zerado (vermelho) e limite 50% aderido (âmbar)."""
+
+    @staticmethod
+    def _linha_carona(ger, pregao, nr, qhom, qaut, saldo, vu=1.0):
+        return {
+            "UASG": "160329 - BCMS",
+            "UASG_Gerenciadora": ger,
+            "Pregão": pregao,
+            "Tipo UASG": "Carona",
+            "Nr Item": nr,
+            "Descrição detalhada": f"Item {nr}",
+            "Fornecedor": "00.000.000/0001-00 - FORN TESTE",
+            "Qtd Homologada": qhom,
+            "Qtd. Autorizada": qaut,
+            "Qtd. Saldo": saldo,
+            "Val. Unitário": vu,
+            "Início Vig Ata": "01/01/2026",
+            "Fim Vig Ata": "31/12/2027",
+            "Status_Ata": "Vigente",
+            "Data_Coleta": "17/12/2026",
+            "Link_Item": LINK.format(c=int(ger), i=nr),
+        }
+
+    def test_separa_saldo_zerado_de_limite_50(self):
+        linhas = [
+            # 1) Atingiu 50%, mas saldo 100% livre (caso 160265 · 90002/2025 e 160362 · 90005/2025)
+            self._linha_carona("160265", "90002_2025", 1, 700000, 350000, 350000, 0.82),
+            # 2) Abaixo de 50%, mas 100% empenhado (caso 160069 · 90007/2025)
+            self._linha_carona("160069", "90007_2025", 4, 97, 5, 0, 100.0),
+            # 3) Atingiu 50% (piso 11/23) E 100% empenhado (caso 160040 · 31/2026)
+            self._linha_carona("160040", "31_2026", 42, 23, 11, 0, 500.0),
+            # 4) Abaixo de 50% E ainda com saldo livre
+            self._linha_carona("160321", "90001_2025", 1, 100, 20, 10, 50.0),
+        ]
+        m = g.etl(linhas, uasgs={"160329"}, incluir_rede_omds=False)
+        por_chave = {p["key"]: p for p in m["sag_caronas"]}
+
+        p1 = por_chave["160265 · 90002/2025"]
+        self.assertFalse(p1["saldo_zerado"])
+        self.assertFalse(p1["esgotado"])
+        self.assertTrue(p1["limite_50_atingido"])
+
+        p2 = por_chave["160069 · 90007/2025"]
+        self.assertTrue(p2["saldo_zerado"])
+        self.assertTrue(p2["esgotado"])
+        self.assertFalse(p2["limite_50_atingido"])
+
+        p3 = por_chave["160040 · 31/2026"]
+        self.assertTrue(p3["saldo_zerado"])
+        self.assertTrue(p3["limite_50_atingido"])
+
+        p4 = por_chave["160321 · 90001/2025"]
+        self.assertFalse(p4["saldo_zerado"])
+        self.assertFalse(p4["limite_50_atingido"])
+
+        html_out = g._tabela_sag_caronas(m["sag_caronas"])
+        tr1 = [ln for ln in html_out.splitlines() if "160265 · 90002/2025" in ln][0]
+        self.assertNotIn('class="sag-esgotado"', tr1)
+        self.assertNotIn("Saldo p/ empenho zerado", tr1)
+        self.assertIn("Limite 50% aderido", tr1)
+
+        tr2 = [ln for ln in html_out.splitlines() if "160069 · 90007/2025" in ln][0]
+        self.assertIn('class="sag-esgotado"', tr2)
+        self.assertIn("Saldo p/ empenho zerado", tr2)
+        self.assertNotIn("Limite 50% aderido", tr2)
+
+        tr3 = [ln for ln in html_out.splitlines() if "160040 · 31/2026" in ln][0]
+        self.assertIn('class="sag-esgotado"', tr3)
+        self.assertIn("Saldo p/ empenho zerado", tr3)
+        self.assertIn("Limite 50% aderido", tr3)
+
+        tr4 = [ln for ln in html_out.splitlines() if "160321 · 90001/2025" in ln][0]
+        self.assertNotIn('class="sag-esgotado"', tr4)
+        self.assertNotIn("Saldo p/ empenho zerado", tr4)
+        self.assertNotIn("Limite 50% aderido", tr4)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -762,10 +762,11 @@ table {
   text-align: start;
 }
 th, td {
-  padding: clamp(4px, 0.4vw, 8px) clamp(4px, 0.45vw, 9px);
+  padding: clamp(5px, 0.42vw, 8px) clamp(5px, 0.48vw, 9px);
   border-bottom: 1px solid var(--bcms-linha);
   vertical-align: top;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 thead th {
   position: sticky;
@@ -773,12 +774,14 @@ thead th {
   z-index: 2;
   background: var(--bcms-superficie-2);
   color: var(--bcms-texto-2);
-  font-size: clamp(0.625rem, 0.48rem + 0.18vw, 0.72rem);
+  font-size: clamp(0.625rem, 0.48rem + 0.16vw, 0.72rem);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.025em;
-  line-height: 1.2;
+  line-height: 1.25;
   white-space: normal;
+  text-wrap: balance;
+  vertical-align: bottom;
   cursor: pointer;
   user-select: none;
   border-bottom: 1px solid var(--bcms-linha);
@@ -792,6 +795,7 @@ thead th:hover { color: var(--bcms-texto); }
   inset-inline-start: 0;
   background: var(--bcms-superficie);
   box-shadow: 1px 0 0 var(--bcms-linha);
+  white-space: nowrap;
   z-index: 1;
 }
 .tblwrap table thead th:first-child {
@@ -799,17 +803,54 @@ thead th:hover { color: var(--bcms-texto); }
   z-index: 3;
 }
 tbody tr:hover > td { background: var(--bcms-superficie-2); }
-td.num, th.num {
+td.num {
   text-align: end;
   font-family: var(--bcms-mono);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-td.desc { min-width: 200px; max-width: 320px; color: var(--bcms-texto); }
-td.forn { min-width: 140px; max-width: 210px; color: var(--bcms-texto-2); }
-td.cat { min-width: 110px; color: var(--bcms-texto-2); }
-td.nd { white-space: nowrap; font-family: var(--bcms-mono); color: var(--bcms-texto-2); }
-.pl-obj { min-width: 180px; max-width: 320px; color: var(--bcms-texto); }
+thead th.num {
+  text-align: end;
+  font-family: var(--bcms-fonte);
+  white-space: normal;
+}
+/* Colunas atômicas protegidas contra quebra letra-a-letra */
+.pl-ger,
+#tb :is(th, td):nth-child(2),
+#tb :is(th, td):nth-child(3),
+#tb :is(th, td):nth-child(8),
+#tb :is(th, td):nth-child(13),
+#tbPlan :is(th, td):nth-child(2),
+#tbPlan :is(th, td):nth-child(3) {
+  white-space: nowrap;
+}
+td.desc { min-width: 128px; max-width: 245px; color: var(--bcms-texto); }
+td.forn { min-width: 94px; max-width: 145px; color: var(--bcms-texto-2); }
+td.cat { min-width: 74px; max-width: 104px; color: var(--bcms-texto-2); }
+td.nd { white-space: nowrap; font-family: var(--bcms-mono); font-size: 0.9em; color: var(--bcms-texto-2); }
+.pl-obj { min-width: 126px; max-width: 240px; color: var(--bcms-texto); }
+.status-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+/* Compactação equilibrada para tabelas densas (12–13 colunas cabendo na largura da tela) */
+#tb th, #tb td {
+  padding: clamp(4px, 0.32vw, 6px) clamp(3px, 0.32vw, 6px);
+  font-size: clamp(0.655rem, 0.47rem + 0.2vw, 0.765rem);
+}
+#tb .tag { font-size: 0.69rem; padding: 2px 6px; }
+#tb .vu-nota { font-size: 0.65rem; }
+#tbSagCarona th, #tbSagCarona td {
+  padding: clamp(4px, 0.32vw, 6px) clamp(3px, 0.3vw, 6px);
+  font-size: clamp(0.66rem, 0.48rem + 0.2vw, 0.765rem);
+}
+#tbSagCarona td.pl-obj { min-width: 118px; max-width: 210px; }
+#tbSagCarona .tag { font-size: 0.69rem; padding: 2px 6px; }
+#tbSagCarona .tag-esgotado,
+#tbSagCarona .tag-limite50 { margin-left: 0; margin-top: 0; }
+#tbSagCarona .btn-copiar-linha { padding: 3px 6px; min-height: 30px; }
 
 #tb tbody tr[data-key],
 #tbPlan tbody tr[data-key],
@@ -841,6 +882,21 @@ td.nd { white-space: nowrap; font-family: var(--bcms-mono); color: var(--bcms-te
   color: var(--bcms-perigo);
   font-weight: 700;
   margin-left: 4px;
+  margin-top: 2px;
+}
+.tag-limite50 {
+  background: var(--bcms-alerta-bg);
+  color: var(--bcms-alerta);
+  font-weight: 600;
+  margin-left: 4px;
+  margin-top: 2px;
+}
+.tag.tag-inline-sub {
+  display: block;
+  width: fit-content;
+  margin: 3px 0 0 auto;
+  font-size: 0.64rem;
+  padding: 1px 6px;
 }
 .vu-nota { display: block; font-size: 0.72rem; color: var(--bcms-texto-2); font-weight: 600; white-space: nowrap; }
 .vu-nota.vu-alerta { color: var(--bcms-alerta); }
@@ -887,7 +943,7 @@ td.nd { white-space: nowrap; font-family: var(--bcms-mono); color: var(--bcms-te
 .pl-dias.d-venc { color: var(--bcms-perigo); }
 .pl-dias.d-30 { color: var(--bcms-alerta); }
 .pl-dias.d-ok { color: var(--bcms-texto-2); }
-.pl-om { display: block; font-size: 0.75rem; font-weight: 700; color: var(--bcms-pri); margin-top: 2px; }
+.pl-om { display: block; font-size: 0.69rem; font-weight: 700; color: var(--bcms-pri); margin-top: 2px; white-space: nowrap; max-width: 92px; overflow: hidden; text-overflow: ellipsis; }
 .pl-papel { display: block; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; margin-top: 2px; }
 .pl-papel.p-ger { color: var(--bcms-pri); }
 .pl-papel.p-part { color: var(--bcms-texto-2); }
@@ -1597,18 +1653,18 @@ footer {
           <table id="tbSagCarona">
             <thead>
               <tr>
-                <th style="width:98px">Pregão</th>
-                <th style="width:115px">Gerenciador</th>
+                <th>Pregão</th>
+                <th title="UASG Gerenciadora">Gerenc.</th>
                 <th>Objeto do Pregão</th>
-                <th class="num" style="width:64px" title="Itens aderidos pelo BCMS de itens do pregão">Itens Aderidos</th>
-                <th class="num" style="width:118px" title="Valor homologado do pregão inteiro (todos os itens, soma das atas no Compras.gov.br)">Homologado do Pregão (R$)</th>
-                <th class="num" style="width:112px" title="Qtd homologada (registrada na ata) × valor unitário, só dos itens aderidos">Homologado Itens Aderidos (R$)</th>
-                <th class="num" style="width:112px" title="50% da qtd homologada de cada item: limite de adesão por órgão (Dec. 11.462/2023, art. 32, I)">Disponível p/ Adesão (R$)</th>
-                <th class="num" style="width:118px" title="Qtd autorizada para o BCMS × valor unitário (valor lançado no SAG)">Solicitado (R$)</th>
-                <th class="num" style="width:118px" title="Saldo ainda empenhável do solicitado × valor unitário (só ata vigente)">Saldo do Solicitado (R$)</th>
-                <th style="width:88px">Vigência</th>
-                <th style="width:90px">Status</th>
-                <th style="width:48px;text-align:center">Copiar</th>
+                <th class="num" title="Itens aderidos pelo BCMS de itens do pregão">Itens</th>
+                <th class="num" title="Valor homologado do pregão inteiro (todos os itens, soma das atas no Compras.gov.br)">Homolog. Pregão (R$)</th>
+                <th class="num" title="Qtd homologada (registrada na ata) × valor unitário, só dos itens aderidos">Homolog. Aderidos (R$)</th>
+                <th class="num" title="50% da qtd homologada de cada item: limite de adesão por órgão (Dec. 11.462/2023, art. 32, I)">Limite 50% (R$)</th>
+                <th class="num" title="Qtd autorizada para o BCMS × valor unitário (valor lançado no SAG)">Solicitado (R$)</th>
+                <th class="num" title="Saldo ainda empenhável do solicitado × valor unitário (só ata vigente)">Saldo Solic. (R$)</th>
+                <th>Vigência</th>
+                <th>Status</th>
+                <th style="width:44px;text-align:center">Copiar</th>
               </tr>
             </thead>
             <tbody>
@@ -2675,8 +2731,8 @@ footer {
         addKpi('Homologado do Pregão', meta.hom_pregao ? money(meta.hom_pregao) : '—', meta.hom_pregao_fonte || 'sem valor na API das atas nem no PNCP');
         addKpi('Homologado Itens Aderidos', money(meta.valor_homologado), meta.n_itens + ' item(ns) aderido(s)' + (meta.n_itens_pregao ? (' de ' + meta.n_itens_pregao + ' do pregão') : ''));
         addKpi('Disponível p/ Adesão (50%)', money(meta.limite_adesao_om), 'Teto de todas as adesões nesses itens (2×): ' + money(meta.teto_adesao_global));
-        addKpi('Solicitado (Valor SAG)', money(meta.cota_om), meta.esgotado ? 'Saldo total utilizado: limite de 50% já pedido em todos os itens' : ('Margem ainda livre no limite: ' + money(margem)));
-        addKpi('Saldo do Solicitado', money(meta.cap_ativa), meta.cota_om > 0 ? (Math.min(100, Math.round((meta.cap_ativa / meta.cota_om) * 100)) + '% do solicitado ainda com saldo') : 'sem saldo vigente');
+        addKpi('Solicitado (Valor SAG)', money(meta.cota_om), meta.limite_50_atingido ? 'Limite 50% aderido em todos os itens (sem margem p/ nova adesão)' : ('Margem ainda livre no limite de 50%: ' + money(margem)));
+        addKpi('Saldo do Solicitado', money(meta.cap_ativa), meta.saldo_zerado ? 'Saldo p/ empenho zerado (100% da cota já empenhada)' : (meta.cota_om > 0 ? (Math.min(100, Math.round((meta.cap_ativa / meta.cota_om) * 100)) + '% do solicitado livre para empenho') : 'sem saldo vigente'));
       } else {
       var lblSag = papel==='ger' ? 'Valor SAG (Homologado)' : 'Valor SAG (Cota OM)';
       addKpi(lblSag, money(meta.valor_sag), papel==='ger' ? ('Cota própria OM: ' + money(meta.cota_om)) : ('Global homologado itens: ' + money(meta.valor_homologado)));

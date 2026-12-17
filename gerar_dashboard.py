@@ -860,12 +860,21 @@ def etl(linhas: list[dict], contexto_global=None, uasgs=None, incluir_rede_omds:
         n_itens_vencidos = sum(1 for it in p["itens"].values() if it["st"] == "venc")
 
         limite_adesao_om = round(sum(it["lim_om"] for it in contados), 2)
-        # "Saldo total utilizado": a OM já pediu o limite de 50% em todos os
-        # itens que aderiu, então não cabe nova adesão a esse pregão. O limite
-        # é o máximo inteiro (ver limite_adesao_unidades): 11 de 23 já esgota.
-        p["esgotado"] = bool(contados) and all(
+        # "Saldo p/ empenho zerado": toda a cota aderida/autorizada pela OM já
+        # foi empenhada (Qtd. Saldo <= 0 em todos os itens aderidos, com cota > 0).
+        p["saldo_zerado"] = (
+            bool(contados)
+            and cota_om > 0
+            and all((it["saldo"] or 0) <= 1e-6 for it in contados)
+        )
+        # "Limite 50% aderido": a OM já solicitou o limite legal de 50% em todos
+        # os itens aderidos (Dec. 11.462/2023, art. 32, I — não cabe nova adesão
+        # nesses itens, mas ainda pode existir saldo livre para empenho). O limite
+        # é o máximo inteiro (ver limite_adesao_unidades): 11 de 23 já atinge.
+        p["limite_50_atingido"] = bool(contados) and all(
             (it["qhom"] or 0) > 0 and (it["qaut"] or 0) >= limite_adesao_unidades(it["qhom"]) - 1e-6
             for it in contados)
+        p["esgotado"] = p["saldo_zerado"]
 
         p["valor_homologado"] = valor_homologado
         p["cota_om"] = cota_om
@@ -977,7 +986,9 @@ def etl(linhas: list[dict], contexto_global=None, uasgs=None, incluir_rede_omds:
             "limite_adesao_om": limite_adesao_om,
             "teto_adesao_global": round(TETO_ADESOES_GLOBAL * valor_homologado, 2),
             "n_itens_dup": p["n_dup"],
-            "esgotado": p["esgotado"],
+            "esgotado": p["saldo_zerado"],
+            "saldo_zerado": p["saldo_zerado"],
+            "limite_50_atingido": p["limite_50_atingido"],
             "hom_pregao": hom_pregao,
             "hom_pregao_fonte": hom_pregao_fonte,
             "hom_diverge": p["hom_diverge"],
@@ -1429,7 +1440,7 @@ def _tabela_sag_gerenciados(gerenciados: list) -> str:
             f'<td class="num" data-v="{len(p["itens"])}">{fmt_int(len(p["itens"]))}</td>'
             f'<td class="num" data-v="{p["valor"]:.2f}"><strong>{fmt_brl(p["valor"])}</strong></td>'
             f'<td style="white-space:nowrap">{fim}</td>'
-            f'<td>{st_tag}</td>'
+            f'<td><div class="status-stack">{st_tag}</div></td>'
             f'<td style="text-align:center">'
             f'<button type="button" class="btn-copiar-linha" data-copia="{esc(p["pregao"])}\tGerenciador\t{esc(str(p["ger"]))}\t{esc(curto)}\t{len(p["itens"])}\t{p["valor"]:.2f}\t{fim}\t{_ST_LABEL.get(st, st)}"'
             f' title="Copiar dados desta linha para o SAG">📋</button>'
@@ -1485,7 +1496,7 @@ def _tabela_sag_externos(lista: list, papel: str, papel_label: str,
             f'<td class="num" data-v="{len(p["itens"])}">{fmt_int(len(p["itens"]))}</td>'
             f'<td class="num" data-v="{p["valor"]:.2f}"><strong>{fmt_brl(p["valor"])}</strong></td>'
             f'<td style="white-space:nowrap">{fim}</td>'
-            f'<td>{st_tag}</td>'
+            f'<td><div class="status-stack">{st_tag}</div></td>'
             f'<td style="text-align:center">'
             f'<button type="button" class="btn-copiar-linha" data-copia="{esc(p["pregao"])}\t{esc(papel_label)}\t{esc(ger_copia)}\t{esc(curto)}\t{len(p["itens"])}\t{p["valor"]:.2f}\t{fim}\t{_ST_LABEL.get(st, st)}"'
             f' title="Copiar dados desta linha para o SAG">📋</button>'
@@ -1535,24 +1546,36 @@ def _tabela_sag_caronas(caronas: list, ger_nomes: dict[str, str] | None = None) 
         hp = p.get("hom_pregao")
         hp_txt = fmt_brl(hp) if hp else "—"
         if p.get("hom_diverge"):
-            hp_txt += ' <span class="tag tag-v30" title="Atas e PNCP divergem; passe o mouse no valor">≠ atas</span>'
+            hp_txt += '<span class="tag tag-v30 tag-inline-sub" title="Atas e PNCP divergem; passe o mouse no valor">≠ atas</span>'
         hp_tit = p.get("hom_pregao_fonte") or "Sem valor: a API das atas e o PNCP não trouxeram este pregão"
         n_tot = p.get("n_itens_pregao") or 0
-        esg = bool(p.get("esgotado"))
-        tr_cls = ' class="sag-esgotado"' if esg else ""
-        if esg:
-            st_tag += ('<span class="tag tag-esgotado" title="A OM já solicitou o limite de 50% em todos os '
-                       'itens aderidos deste pregão (Dec. 11.462/2023, art. 32, I)">Saldo total utilizado</span>')
-            search_txt += " saldo total utilizado"
+        sal_zer = bool(p.get("saldo_zerado"))
+        lim50 = bool(p.get("limite_50_atingido"))
+        tr_cls = ' class="sag-esgotado"' if sal_zer else ""
+        if sal_zer:
+            st_tag += ('<span class="tag tag-esgotado" title="Toda a cota aderida pela OM já foi empenhada '
+                       '(Saldo do Solicitado = R$ 0,00)">Saldo zerado</span>')
+            search_txt += " saldo p/ empenho zerado saldo zerado esgotado"
+        if lim50:
+            st_tag += ('<span class="tag tag-limite50" title="A OM já solicitou o limite legal de 50% em todos os '
+                       'itens aderidos deste pregão (Dec. 11.462/2023, art. 32, I) — não cabe nova adesão nesses itens">'
+                       'Limite 50%</span>')
+            search_txt += " limite 50% aderido limite 50"
         itens_txt = f"{fmt_int(len(p['itens']))} de {fmt_int(n_tot)}" if n_tot else fmt_int(len(p["itens"]))
         sol, sal = p["cota_om"], p["cap_ativa"]
         pct_sal = f"{(sal / sol * 100):.0f}% do solicitado" if sol > 0 else "sem solicitação"
         aviso = _aviso_repetido(p)
 
+        st_copia = _ST_LABEL.get(st, st)
+        if sal_zer:
+            st_copia += " · Saldo p/ empenho zerado"
+        if lim50:
+            st_copia += " · Limite 50% aderido"
+
         copia = "\t".join([
             esc(p["pregao"]), "Adesão / Carona", esc(ger_copia), esc(curto), str(len(p["itens"])),
             f"{(hp or 0):.2f}", f"{hom:.2f}", f"{lim:.2f}", f"{sol:.2f}", f"{sal:.2f}", fim,
-            _ST_LABEL.get(st, st) + (" · Saldo total utilizado" if esg else ""),
+            st_copia,
         ])
         linhas.append(
             f'<tr{tr_cls} data-key="{esc(p["key"])}" data-pregao="{esc(p["pregao"])}" data-papel="carona"'
@@ -1570,7 +1593,7 @@ def _tabela_sag_caronas(caronas: list, ger_nomes: dict[str, str] | None = None) 
             f'<td class="num" data-v="{sol:.2f}" title="Qtd autorizada para a OM × valor unitário"><strong>{fmt_brl(sol)}</strong></td>'
             f'<td class="num" data-v="{sal:.2f}" title="Saldo × valor unitário, só de ata vigente ({pct_sal})">{fmt_brl(sal)}</td>'
             f'<td style="white-space:nowrap">{fim}</td>'
-            f'<td>{st_tag}</td>'
+            f'<td><div class="status-stack">{st_tag}</div></td>'
             f'<td style="text-align:center">'
             f'<button type="button" class="btn-copiar-linha" data-copia="{copia}"'
             f' title="Copiar dados desta linha para o SAG">📋</button>'
@@ -3934,8 +3957,9 @@ def gerar(unidades: list[dict], destino: str, modo: str,
         gerados.append(arq)
         print(f"[OK] {arq_nome}: {fmt_brl(mu['cap_total'])} "
               f"({mu['n_itens']} itens, {mu['n_pregoes']} pregões; adesões: "
-              f"{sum(1 for p in mu['sag_caronas'] if p.get('esgotado'))} de {len(mu['sag_caronas'])} "
-              f"com saldo total utilizado, "
+              f"{sum(1 for p in mu['sag_caronas'] if p.get('saldo_zerado'))} de {len(mu['sag_caronas'])} "
+              f"com saldo p/ empenho zerado, "
+              f"{sum(1 for p in mu['sag_caronas'] if p.get('limite_50_atingido'))} no limite 50% aderido, "
               f"{sum(1 for p in mu['sag_caronas'] if p.get('hom_diverge'))} com atas ≠ PNCP)")
 
     return gerados
