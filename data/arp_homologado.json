@@ -3,55 +3,55 @@
   "atas": [
    "00001/2025"
   ],
-  "consultado_em": "2026-12-18",
+  "consultado_em": "2026-12-19",
   "controle_pncp": "33663683000116-1-000649/2025",
-  "fonte": "PNCP (valor homologado da compra)",
+  "fonte": "Compras.gov.br (soma das atas do pregão)",
   "janela": [
    "2025-01-01",
    "2027-12-31"
   ],
   "n_atas": 1,
   "n_itens": 4,
-  "situacao_pncp": "Divulgada no PNCP",
-  "valor": 162251.79,
+  "situacao_pncp": "",
+  "valor": 162235.58,
   "valor_atas": 162235.58,
-  "valor_pncp": 162251.79
+  "valor_pncp": null
  },
  "158276 · 90006/2025": {
   "atas": [
    "00001/2026"
   ],
-  "consultado_em": "2026-12-18",
+  "consultado_em": "2026-12-19",
   "controle_pncp": "10735145000194-1-000293/2025",
-  "fonte": "PNCP (valor homologado da compra)",
+  "fonte": "Compras.gov.br (soma das atas do pregão)",
   "janela": [
    "2025-01-01",
    "2027-12-31"
   ],
   "n_atas": 1,
   "n_itens": 48,
-  "situacao_pncp": "Divulgada no PNCP",
+  "situacao_pncp": "",
   "valor": 92000000.0,
   "valor_atas": 92000000.0,
-  "valor_pncp": 92000000.0
+  "valor_pncp": null
  },
  "158658 · 90016/2024": {
   "atas": [
    "00002/2025"
   ],
-  "consultado_em": "2026-12-18",
+  "consultado_em": "2026-12-19",
   "controle_pncp": "11806275000133-1-000066/2024",
-  "fonte": "PNCP (valor homologado da compra)",
+  "fonte": "Compras.gov.br (soma das atas do pregão)",
   "janela": [
    "2024-01-01",
    "2026-12-31"
   ],
   "n_atas": 1,
   "n_itens": 9,
-  "situacao_pncp": "Divulgada no PNCP",
+  "situacao_pncp": "",
   "valor": 393850.0,
   "valor_atas": 393850.0,
-  "valor_pncp": 393850.0
+  "valor_pncp": null
  },
  "160030 · 90013/2025": {
   "atas": [
@@ -72,37 +72,37 @@
    "90025/2026",
    "90026/2026"
   ],
-  "consultado_em": "2026-12-18",
+  "consultado_em": "2026-12-19",
   "controle_pncp": "00394452000103-1-025047/2025",
-  "fonte": "PNCP (valor homologado da compra)",
+  "fonte": "Compras.gov.br (soma das atas do pregão)",
   "janela": [
    "2025-01-01",
    "2027-12-31"
   ],
   "n_atas": 16,
   "n_itens": 89,
-  "situacao_pncp": "Divulgada no PNCP",
+  "situacao_pncp": "",
   "valor": 261564.76,
   "valor_atas": 261564.76,
-  "valor_pncp": 261564.76
+  "valor_pncp": null
  },
  "160040 · 31/2026": {
   "atas": [
    "00016/2026"
   ],
-  "consultado_em": "2026-12-18",
+  "consultado_em": "2026-12-19",
   "controle_pncp": "00394452000103-1-012985/2026",
-  "fonte": "PNCP (valor homologado da compra)",
+  "fonte": "Compras.gov.br (soma das atas do pregão)",
   "janela": [
    "2026-01-01",
    "2028-12-31"
   ],
   "n_atas": 1,
   "n_itens": 8,
-  "situacao_pncp": "Divulgada no PNCP",
+  "situacao_pncp": "",
   "valor": 756545.4,
   "valor_atas": 756545.4,
-  "valor_pncp": 756545.4
+  "valor_pncp": null
  },
  "160069 · 90007/2025": {
   "atas": [
@@ -116,56 +116,56 @@
    "00016/2025",
    "00019/2025"
   ],
-  "consultado_em": "2026-12-18",
+  "consultado_em": "2026-12-19",
   "controle_pncp": "21744847000150-1-001353/2025",
-  "fonte": "PNCP (valor homologado da compra)",
+  "fonte": "Compras.gov.br (soma das atas do pregão)",
   "janela": [
    "2025-01-01",
    "2027-12-31"
   ],
   "n_atas": 9,
   "n_itens": 12,
-  "situacao_pncp": "Divulgada no PNCP",
+  "situacao_pncp": "",
   "valor": 80554008.0,
   "valor_atas": 80554008.0,
-  "valor_pncp": 80554008.0
+  "valor_pncp": null
  },
  "160074 · 90012/2025": {
   "atas": [
    "00002/2026"
   ],
-  "consultado_em": "2026-12-18",
+  "consultado_em": "2026-12-19",
   "controle_pncp": "00394452000103-1-019080/2025",
-  "fonte": "PNCP (valor homologado da compra)",
+  "fonte": "Compras.gov.br (soma das atas do pregão)",
   "janela": [
    "2025-01-01",
    "2027-12-31"
   ],
   "n_atas": 1,
   "n_itens": 54,
-  "situacao_pncp": "Divulgada no PNCP",
+  "situacao_pncp": "",
   "valor": 1825588.85,
   "valor_atas": 1825588.85,
-  "valor_pncp": 1825588.85
+  "valor_pncp": null
  },
  "160105 · 90004/2026": {
   "atas": [
    "00009/2026",
    "00010/2026"
   ],
-  "consultado_em": "2026-12-18",
+  "consultado_em": "2026-12-19",
   "controle_pncp": "00394452000103-1-007193/2026",
-  "fonte": "PNCP (valor homologado da compra)",
+  "fonte": "Compras.gov.br (soma das atas do pregão)",
   "janela": [
    "2026-01-01",
    "2028-12-31"
   ],
   "n_atas": 2,
   "n_itens": 298,
-  "situacao_pncp": "Divulgada no PNCP",
+  "situacao_pncp": "",
   "valor": 294014.96,
   "valor_atas": 294014.96,
-  "valor_pncp": 294014.96
+  "valor_pncp": null
  },
  "160106 · 90019/2025": {
   "atas": [
@@ -176,19 +176,19 @@
    "00279/2025",
    "00282/2025"
   ],
-  "consultado_em": "2026-12-18",
+  "consultado_em": "2026-12-19",
   "controle_pncp": "00394452000103-1-015074/2025",
-  "fonte": "PNCP (valor homologado da compra)",
+  "fonte": "Compras.gov.br (soma das atas do pregão)",
   "janela": [
    "2025-01-01",
    "2027-12-31"
   ],
   "n_atas": 6,
   "n_itens": 56,
-  "situacao_pncp": "Divulgada no PNCP",
-  "valor": 5126631.46,
+  "situacao_pncp": "",
+  "valor": 5126538.44,
   "valor_atas": 5126538.44,
-  "valor_pncp": 5126631.46
+  "valor_pncp": null
  },
  "160150 · 90005/2024": {
   "atas": [
@@ -199,19 +199,19 @@
    "00005/2025",
    "00006/2025"
   ],
-  "consultado_em": "2026-12-18",
+  "consultado_em": "2026-12-19",
   "controle_pncp": "00394452000103-1-020928/2024",
-  "fonte": "PNCP (valor homologado da compra)",
+  "fonte": "Compras.gov.br (soma das atas do pregão)",
   "janela": [
    "2024-01-01",
    "2026-12-31"
   ],
   "n_atas": 6,
   "n_itens": 30,
-  "situacao_pncp": "Divulgada no PNCP",
+  "situacao_pncp": "",
   "valor": 1188510.0,
   "valor_atas": 1188510.0,
-  "valor_pncp": 1188510.0
+  "valor_pncp": null
  },
  "160225 · 90042/2025": {
   "atas": [
@@ -219,19 +219,19 @@
    "42002/2026",
    "42003/2026"
   ],
-  "consultado_em": "2026-12-18",
+  "consultado_em": "2026-12-19",
   "controle_pncp": "00394452000103-1-025150/2025",
-  "fonte": "PNCP (valor homologado da compra)",
+  "fonte": "Compras.gov.br (soma das atas do pregão)",
   "janela": [
    "2025-01-01",
    "2027-12-31"
   ],
   "n_atas": 3,
   "n_itens": 41,
-  "situacao_pncp": "Divulgada no PNCP",
+  "situacao_pncp": "",
   "valor": 212309.82,
   "valor_atas": 212309.82,
-  "valor_pncp": 212309.82
+  "valor_pncp": null
  },
  "160227 · 90002/2025": {
   "atas": [
@@ -275,19 +275,19 @@
    "00249/2025",
    "00254/2025"
   ],
-  "consultado_em": "2026-12-18",
+  "consultado_em": "2026-12-19",
   "controle_pncp": "00394452000103-1-018973/2025",
-  "fonte": "PNCP (valor homologado da compra)",
+  "fonte": "Compras.gov.br (soma das atas do pregão)",
   "janela": [
    "2025-01-01",
    "2027-12-31"
   ],
   "n_atas": 39,
   "n_itens": 826,
-  "situacao_pncp": "Divulgada no PNCP",
-  "valor": 2617897.72,
+  "situacao_pncp": "",
+  "valor": 2299440.42,
   "valor_atas": 2299440.42,
-  "valor_pncp": 2617897.72
+  "valor_pncp": null
  },
  "160228 · 90004/2026": {
   "atas": [
@@ -305,55 +305,55 @@
    "00046/2026",
    "00047/2026"
   ],
-  "consultado_em": "2026-12-18",
+  "consultado_em": "2026-12-19",
   "controle_pncp": "00394452000103-1-002604/2026",
-  "fonte": "PNCP (valor homologado da compra)",
+  "fonte": "Compras.gov.br (soma das atas do pregão)",
   "janela": [
    "2026-01-01",
    "2028-12-31"
   ],
   "n_atas": 13,
   "n_itens": 108,
-  "situacao_pncp": "Divulgada no PNCP",
+  "situacao_pncp": "",
   "valor": 75825.69,
   "valor_atas": 75825.69,
-  "valor_pncp": 75825.69
+  "valor_pncp": null
  },
  "160264 · 90001/2024": {
   "atas": [
    "00001/2025"
   ],
-  "consultado_em": "2026-12-18",
+  "consultado_em": "2026-12-19",
   "controle_pncp": "00394452000103-1-020985/2024",
-  "fonte": "PNCP (valor homologado da compra)",
+  "fonte": "Compras.gov.br (soma das atas do pregão)",
   "janela": [
    "2024-01-01",
    "2026-12-31"
   ],
   "n_atas": 1,
   "n_itens": 46,
-  "situacao_pncp": "Divulgada no PNCP",
+  "situacao_pncp": "",
   "valor": 74108890.8,
   "valor_atas": 74108890.8,
-  "valor_pncp": 74108890.8
+  "valor_pncp": null
  },
  "160265 · 90002/2025": {
   "atas": [
    "00002/2025"
   ],
-  "consultado_em": "2026-12-18",
+  "consultado_em": "2026-12-19",
   "controle_pncp": "00394452000103-1-022233/2025",
-  "fonte": "PNCP (valor homologado da compra)",
+  "fonte": "Compras.gov.br (soma das atas do pregão)",
   "janela": [
    "2025-01-01",
    "2027-12-31"
   ],
   "n_atas": 1,
   "n_itens": 1,
-  "situacao_pncp": "Divulgada no PNCP",
+  "situacao_pncp": "",
   "valor": 574000.0,
   "valor_atas": 574000.0,
-  "valor_pncp": 574000.0
+  "valor_pncp": null
  },
  "160292 · 90018/2025": {
   "atas": [
@@ -361,37 +361,37 @@
    "90018/2025",
    "90118/2025"
   ],
-  "consultado_em": "2026-12-18",
+  "consultado_em": "2026-12-19",
   "controle_pncp": "00394452000103-1-018458/2025",
-  "fonte": "PNCP (valor homologado da compra)",
+  "fonte": "Compras.gov.br (soma das atas do pregão)",
   "janela": [
    "2025-01-01",
    "2027-12-31"
   ],
   "n_atas": 3,
   "n_itens": 33,
-  "situacao_pncp": "Divulgada no PNCP",
-  "valor": 2621539.0,
+  "situacao_pncp": "",
+  "valor": 3116407.0,
   "valor_atas": 3116407.0,
-  "valor_pncp": 2621539.0
+  "valor_pncp": null
  },
  "160292 · 90019/2024": {
   "atas": [
    "90019/2025"
   ],
-  "consultado_em": "2026-12-18",
+  "consultado_em": "2026-12-19",
   "controle_pncp": "00394452000103-1-023331/2024",
-  "fonte": "PNCP (valor homologado da compra)",
+  "fonte": "Compras.gov.br (soma das atas do pregão)",
   "janela": [
    "2024-01-01",
    "2026-12-31"
   ],
   "n_atas": 1,
   "n_itens": 10,
-  "situacao_pncp": "Divulgada no PNCP",
+  "situacao_pncp": "",
   "valor": 4391481.6,
   "valor_atas": 4391481.6,
-  "valor_pncp": 4391481.6
+  "valor_pncp": null
  },
  "160303 · 90008/2025": {
   "atas": [
@@ -410,19 +410,19 @@
    "00066/2025",
    "00067/2025"
   ],
-  "consultado_em": "2026-12-18",
+  "consultado_em": "2026-12-19",
   "controle_pncp": "00394452000103-1-012462/2025",
-  "fonte": "PNCP (valor homologado da compra)",
+  "fonte": "Compras.gov.br (soma das atas do pregão)",
   "janela": [
    "2025-01-01",
    "2027-12-31"
   ],
   "n_atas": 14,
   "n_itens": 96,
-  "situacao_pncp": "Divulgada no PNCP",
-  "valor": 377521.0,
+  "situacao_pncp": "",
+  "valor": 393739.5,
   "valor_atas": 393739.5,
-  "valor_pncp": 377521.0
+  "valor_pncp": null
  },
  "160315 · 90007/2024": {
   "atas": [
@@ -471,19 +471,19 @@
    "00062/2025",
    "90007/2024"
   ],
-  "consultado_em": "2026-12-18",
+  "consultado_em": "2026-12-19",
   "controle_pncp": "00394452000103-1-018886/2024",
-  "fonte": "PNCP (valor homologado da compra)",
+  "fonte": "Compras.gov.br (soma das atas do pregão)",
   "janela": [
    "2024-01-01",
    "2026-12-31"
   ],
   "n_atas": 44,
   "n_itens": 137,
-  "situacao_pncp": "Divulgada no PNCP",
-  "valor": 4417148.9,
+  "situacao_pncp": "",
+  "valor": 4370467.03,
   "valor_atas": 4370467.03,
-  "valor_pncp": 4417148.9
+  "valor_pncp": null
  },
  "160317 · 90004/2025": {
   "atas": [
@@ -491,56 +491,56 @@
    "29004/2025",
    "39004/2025"
   ],
-  "consultado_em": "2026-12-18",
+  "consultado_em": "2026-12-19",
   "controle_pncp": "00394452000103-1-020224/2025",
-  "fonte": "PNCP (valor homologado da compra)",
+  "fonte": "Compras.gov.br (soma das atas do pregão)",
   "janela": [
    "2025-01-01",
    "2027-12-31"
   ],
   "n_atas": 3,
   "n_itens": 4,
-  "situacao_pncp": "Divulgada no PNCP",
+  "situacao_pncp": "",
   "valor": 574793.8,
   "valor_atas": 574793.8,
-  "valor_pncp": 574793.8
+  "valor_pncp": null
  },
  "160321 · 90001/2025": {
   "atas": [
    "93001/2025"
   ],
-  "consultado_em": "2026-12-18",
+  "consultado_em": "2026-12-19",
   "controle_pncp": "00394452000103-1-017753/2025",
-  "fonte": "PNCP (valor homologado da compra)",
+  "fonte": "Compras.gov.br (soma das atas do pregão)",
   "janela": [
    "2025-01-01",
    "2027-12-31"
   ],
   "n_atas": 1,
   "n_itens": 4,
-  "situacao_pncp": "Divulgada no PNCP",
-  "valor": 5163671.75,
+  "situacao_pncp": "",
+  "valor": 1330750.0,
   "valor_atas": 1330750.0,
-  "valor_pncp": 5163671.75
+  "valor_pncp": null
  },
  "160362 · 90005/2025": {
   "atas": [
    "25046/2025",
    "25047/2025"
   ],
-  "consultado_em": "2026-12-18",
+  "consultado_em": "2026-12-19",
   "controle_pncp": "00394452000103-1-019937/2025",
-  "fonte": "PNCP (valor homologado da compra)",
+  "fonte": "Compras.gov.br (soma das atas do pregão)",
   "janela": [
    "2025-01-01",
    "2027-12-31"
   ],
   "n_atas": 2,
   "n_itens": 4,
-  "situacao_pncp": "Divulgada no PNCP",
+  "situacao_pncp": "",
   "valor": 3476740.0,
   "valor_atas": 3476740.0,
-  "valor_pncp": 3476740.0
+  "valor_pncp": null
  },
  "160402 · 90010/2024": {
   "atas": [
@@ -590,19 +590,19 @@
    "00359/2025",
    "00360/2025"
   ],
-  "consultado_em": "2026-12-18",
+  "consultado_em": "2026-12-19",
   "controle_pncp": "00394452000103-1-023382/2024",
-  "fonte": "PNCP (valor homologado da compra)",
+  "fonte": "Compras.gov.br (soma das atas do pregão)",
   "janela": [
    "2024-01-01",
    "2026-12-31"
   ],
   "n_atas": 45,
   "n_itens": 85,
-  "situacao_pncp": "Divulgada no PNCP",
-  "valor": 1168479.8,
+  "situacao_pncp": "",
+  "valor": 1166052.05,
   "valor_atas": 1166052.05,
-  "valor_pncp": 1168479.8
+  "valor_pncp": null
  },
  "160410 · 90001/2026": {
   "atas": [
@@ -614,37 +614,37 @@
    "00007/2026",
    "00008/2026"
   ],
-  "consultado_em": "2026-12-18",
+  "consultado_em": "2026-12-19",
   "controle_pncp": "00394452000103-1-001313/2026",
-  "fonte": "PNCP (valor homologado da compra)",
+  "fonte": "Compras.gov.br (soma das atas do pregão)",
   "janela": [
    "2026-01-01",
    "2028-12-31"
   ],
   "n_atas": 7,
   "n_itens": 121,
-  "situacao_pncp": "Divulgada no PNCP",
+  "situacao_pncp": "",
   "valor": 318437.9,
   "valor_atas": 318437.9,
-  "valor_pncp": 318437.9
+  "valor_pncp": null
  },
  "160448 · 90012/2025": {
   "atas": [
    "90012/2025"
   ],
-  "consultado_em": "2026-12-18",
+  "consultado_em": "2026-12-19",
   "controle_pncp": "00394452000103-1-021765/2025",
-  "fonte": "PNCP (valor homologado da compra)",
+  "fonte": "Compras.gov.br (soma das atas do pregão)",
   "janela": [
    "2025-01-01",
    "2027-12-31"
   ],
   "n_atas": 1,
   "n_itens": 19,
-  "situacao_pncp": "Divulgada no PNCP",
+  "situacao_pncp": "",
   "valor": 72613.5,
   "valor_atas": 72613.5,
-  "valor_pncp": 72613.5
+  "valor_pncp": null
  },
  "732200 · 90002/2025": {
   "atas": [
@@ -666,19 +666,19 @@
    "00016/2025",
    "00044/2025"
   ],
-  "consultado_em": "2026-12-18",
+  "consultado_em": "2026-12-19",
   "controle_pncp": "00394502002864-1-003703/2025",
-  "fonte": "PNCP (valor homologado da compra)",
+  "fonte": "Compras.gov.br (soma das atas do pregão)",
   "janela": [
    "2025-01-01",
    "2027-12-31"
   ],
   "n_atas": 17,
   "n_itens": 82,
-  "situacao_pncp": "Divulgada no PNCP",
+  "situacao_pncp": "",
   "valor": 369915.23,
   "valor_atas": 369915.23,
-  "valor_pncp": 369915.23
+  "valor_pncp": null
  },
  "762400 · 90001/2026": {
   "atas": [
@@ -698,18 +698,18 @@
    "00080/2026",
    "00081/2026"
   ],
-  "consultado_em": "2026-12-18",
+  "consultado_em": "2026-12-19",
   "controle_pncp": "00394502000144-1-000821/2026",
-  "fonte": "PNCP (valor homologado da compra)",
+  "fonte": "Compras.gov.br (soma das atas do pregão)",
   "janela": [
    "2026-01-01",
    "2028-12-31"
   ],
   "n_atas": 15,
   "n_itens": 18,
-  "situacao_pncp": "Divulgada no PNCP",
+  "situacao_pncp": "",
   "valor": 3219892.5,
   "valor_atas": 3219892.5,
-  "valor_pncp": 3219892.5
+  "valor_pncp": null
  }
 }
