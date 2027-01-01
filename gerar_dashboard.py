@@ -777,11 +777,15 @@ def etl(linhas: list[dict], contexto_global=None, uasgs=None, incluir_rede_omds:
             saldo_val = i["saldo"] or 0
             cap_val = i["cap"] or 0.0
             qhom_i = i["qhom"] or 0
+            lim_q = limite_adesao_unidades(qhom_i)
             p["itens"][nr] = {
                 "vtot": vtot,
-                # Limite de adesão do órgão não participante (Dec. 11.462/2023,
-                # art. 32, I): 50% do quantitativo registrado de cada item.
-                "lim_om": round(LIMITE_ADESAO_ORGAO * qhom_i * vu, 2),
+                # Valor limite da adesão do órgão não participante (Dec.
+                # 11.462/2023, art. 32, I): 50% do quantitativo registrado de
+                # cada item, em unidades inteiras (piso), × valor unitário.
+                "lim_om": round(lim_q * vu, 2),
+                # Disponível para mais adesão: o que ainda cabe pedir no item.
+                "mais_om": round(max(0.0, lim_q - qaut) * vu, 2),
                 "cota": cota,
                 "vu": vu,
                 "qaut": qaut,
@@ -860,6 +864,7 @@ def etl(linhas: list[dict], contexto_global=None, uasgs=None, incluir_rede_omds:
         n_itens_vencidos = sum(1 for it in p["itens"].values() if it["st"] == "venc")
 
         limite_adesao_om = round(sum(it["lim_om"] for it in contados), 2)
+        mais_adesao_om = round(sum(it["mais_om"] for it in contados), 2)
         # "Saldo p/ empenho zerado": toda a cota aderida/autorizada pela OM já
         # foi empenhada (Qtd. Saldo <= 0 em todos os itens aderidos, com cota > 0).
         p["saldo_zerado"] = (
@@ -880,6 +885,7 @@ def etl(linhas: list[dict], contexto_global=None, uasgs=None, incluir_rede_omds:
         p["cota_om"] = cota_om
         p["cap_ativa"] = cap_ativa
         p["limite_adesao_om"] = limite_adesao_om
+        p["mais_adesao_om"] = mais_adesao_om
 
         if p["papel"] == "ger":
             p["valor"] = valor_homologado
@@ -984,6 +990,7 @@ def etl(linhas: list[dict], contexto_global=None, uasgs=None, incluir_rede_omds:
             # limite da OM = 50% do registrado (art. 32, I); teto global de todas
             # as adesões = dobro do registrado (art. 32, II).
             "limite_adesao_om": limite_adesao_om,
+            "mais_adesao_om": mais_adesao_om,
             "teto_adesao_global": round(TETO_ADESOES_GLOBAL * valor_homologado, 2),
             "n_itens_dup": p["n_dup"],
             "esgotado": p["saldo_zerado"],
@@ -1016,6 +1023,7 @@ def etl(linhas: list[dict], contexto_global=None, uasgs=None, incluir_rede_omds:
     tot_carona_hom_pregao = round(sum(p["hom_pregao"] or 0 for p in sag_caronas), 2)
     n_carona_sem_hom = sum(1 for p in sag_caronas if not p["hom_pregao"])
     tot_carona_lim = round(sum(p["limite_adesao_om"] for p in sag_caronas), 2)
+    tot_carona_mais = round(sum(p["mais_adesao_om"] for p in sag_caronas), 2)
     tot_carona_saldo = round(sum(p["cap_ativa"] for p in sag_caronas), 2)
     tot_sag_geral = round(tot_sag_ger + tot_sag_part + tot_sag_carona, 2)
 
@@ -1052,6 +1060,7 @@ def etl(linhas: list[dict], contexto_global=None, uasgs=None, incluir_rede_omds:
         "tot_carona_hom_pregao": tot_carona_hom_pregao,
         "n_carona_sem_hom": n_carona_sem_hom,
         "tot_carona_lim": tot_carona_lim,
+        "tot_carona_mais": tot_carona_mais,
         "tot_carona_saldo": tot_carona_saldo,
         "tot_sag_geral": tot_sag_geral,
         "n_sag_ger": len(sag_gerenciados),
@@ -1214,6 +1223,7 @@ def _itens_json(itens: list[dict]) -> str:
             "crit": i.get("crit", ""),
             "qhom": i["qhom"] or 0,
             "qaut": i["qaut"] or 0,
+            "limq": limite_adesao_unidades(i["qhom"] or 0),
             "vtot": i["vtot"] or 0,
             "nrata": i["nrata"],
             "catmat": i["catmat"][:200],
@@ -1256,7 +1266,7 @@ def _tabela(itens: list[dict]) -> str:
             f' data-vu="{i["vu"] or 0}" data-vtot="{i["vtot"] or 0}"'
             f' data-vuata="{i.get("vuata") or 0}" data-pdesc="{"" if i.get("pdesc") is None else i["pdesc"]}"'
             f' data-crit="{esc(i.get("crit", ""))}"'
-            f' data-qhom="{i["qhom"] or 0}" data-qaut="{i["qaut"] or 0}"'
+            f' data-qhom="{i["qhom"] or 0}" data-qaut="{i["qaut"] or 0}" data-limq="{limite_adesao_unidades(i["qhom"] or 0)}"'
             f' data-nrata="{esc(i["nrata"])}" data-stlabel="{esc(i["stlabel"])}"'
             f' data-link="{esc(i["link"])}" tabindex="0"'
             f' aria-label="Ver detalhes do item {esc(str(i["nr"]))}">'
@@ -1519,10 +1529,11 @@ def _tabela_sag_caronas(caronas: list, ger_nomes: dict[str, str] | None = None) 
                             API do Compras.gov.br; sem ela, o valor do PNCP em cache.
     Os demais são somados sobre os itens que a OM aderiu (Qtd × Vlr. unit.):
       Homologado itens aderidos = Qtd Homologada (registrada na ata) × VU
-      Disponível p/ adesão  = 50% da Qtd Homologada × VU (limite por órgão,
-                              Dec. 11.462/2023, art. 32, I)
-      Solicitado            = Qtd. Autorizada da OM × VU (valor SAG da adesão)
-      Saldo do solicitado   = Qtd. Saldo × VU, só de ata vigente
+      Valor limite da adesão = piso de 50% da Qtd Homologada × VU (limite por
+                               órgão, Dec. 11.462/2023, art. 32, I)
+      Valor solicitado       = Qtd. Autorizada da OM × VU (valor SAG da adesão)
+      Disponível p/ empenho  = Qtd. Saldo × VU, só de ata vigente
+      Disponível p/ mais adesão = (limite − Qtd. Autorizada) × VU, item a item
     """
     ger_nomes = ger_nomes or {}
     linhas = []
@@ -1563,6 +1574,7 @@ def _tabela_sag_caronas(caronas: list, ger_nomes: dict[str, str] | None = None) 
             search_txt += " limite 50% aderido limite 50"
         itens_txt = f"{fmt_int(len(p['itens']))} de {fmt_int(n_tot)}" if n_tot else fmt_int(len(p["itens"]))
         sol, sal = p["cota_om"], p["cap_ativa"]
+        mais = p.get("mais_adesao_om", 0.0)
         pct_sal = f"{(sal / sol * 100):.0f}% do solicitado" if sol > 0 else "sem solicitação"
         aviso = _aviso_repetido(p)
 
@@ -1574,13 +1586,13 @@ def _tabela_sag_caronas(caronas: list, ger_nomes: dict[str, str] | None = None) 
 
         copia = "\t".join([
             esc(p["pregao"]), "Adesão / Carona", esc(ger_copia), esc(curto), str(len(p["itens"])),
-            f"{(hp or 0):.2f}", f"{hom:.2f}", f"{lim:.2f}", f"{sol:.2f}", f"{sal:.2f}", fim,
+            f"{(hp or 0):.2f}", f"{hom:.2f}", f"{lim:.2f}", f"{sol:.2f}", f"{sal:.2f}", f"{mais:.2f}", fim,
             st_copia,
         ])
         linhas.append(
             f'<tr{tr_cls} data-key="{esc(p["key"])}" data-pregao="{esc(p["pregao"])}" data-papel="carona"'
             f' data-ano="{esc(p["ano"])}" data-valor="{p["valor"]:.2f}" data-homp="{(hp or 0):.2f}" data-hom="{hom:.2f}"'
-            f' data-lim="{lim:.2f}" data-sol="{sol:.2f}" data-sal="{sal:.2f}" data-ger="{esc(ger_cod)}"'
+            f' data-lim="{lim:.2f}" data-sol="{sol:.2f}" data-sal="{sal:.2f}" data-mais="{mais:.2f}" data-ger="{esc(ger_cod)}"'
             f' data-om="{esc(sigla)}" data-search="{esc(search_txt, 300)}" tabindex="0"'
             f' aria-label="Abrir detalhes do pregão adesão / carona {esc(p["pregao"])}">'
             f'<td><b>{esc(p["pregao"])}</b>{om_sub}</td>'
@@ -1589,9 +1601,10 @@ def _tabela_sag_caronas(caronas: list, ger_nomes: dict[str, str] | None = None) 
             f'<td class="num" data-v="{len(p["itens"])}" title="Itens aderidos pela OM de itens do pregão">{itens_txt}</td>'
             f'<td class="num" data-v="{(hp or 0):.2f}" title="{esc(hp_tit)}">{hp_txt}</td>'
             f'<td class="num" data-v="{hom:.2f}" title="Qtd homologada × valor unitário dos itens aderidos">{fmt_brl(hom)}</td>'
-            f'<td class="num" data-v="{lim:.2f}" title="50% da qtd homologada de cada item (limite por órgão, Dec. 11.462/2023, art. 32, I)">{fmt_brl(lim)}</td>'
-            f'<td class="num" data-v="{sol:.2f}" title="Qtd autorizada para a OM × valor unitário"><strong>{fmt_brl(sol)}</strong></td>'
-            f'<td class="num" data-v="{sal:.2f}" title="Saldo × valor unitário, só de ata vigente ({pct_sal})">{fmt_brl(sal)}</td>'
+            f'<td class="num" data-v="{lim:.2f}" title="Valor limite da adesão: 50% da qtd homologada de cada item aderido, em unidades inteiras, × valor unitário (Dec. 11.462/2023, art. 32, I)">{fmt_brl(lim)}</td>'
+            f'<td class="num" data-v="{sol:.2f}" title="Valor solicitado: qtd autorizada para a OM × valor unitário"><strong>{fmt_brl(sol)}</strong></td>'
+            f'<td class="num" data-v="{sal:.2f}" title="Disponível para empenho: saldo do que já foi solicitado × valor unitário, só de ata vigente ({pct_sal})">{fmt_brl(sal)}</td>'
+            f'<td class="num" data-v="{mais:.2f}" title="Disponível para mais adesão: valor limite menos o já solicitado, item a item">{fmt_brl(mais)}</td>'
             f'<td style="white-space:nowrap">{fim}</td>'
             f'<td><div class="status-stack">{st_tag}</div></td>'
             f'<td style="text-align:center">'
@@ -1599,7 +1612,7 @@ def _tabela_sag_caronas(caronas: list, ger_nomes: dict[str, str] | None = None) 
             f' title="Copiar dados desta linha para o SAG">📋</button>'
             f'</td>'
             f'</tr>')
-    return "\n".join(linhas) if linhas else '<tr><td colspan="12" class="muted">Nenhuma adesão / carona encontrada.</td></tr>'
+    return "\n".join(linhas) if linhas else '<tr><td colspan="13" class="muted">Nenhuma adesão / carona encontrada.</td></tr>'
 
 
 def _ranking_omds(com_dados, atual_uasg: str, assets_base: str = "assets/") -> tuple[str, str, str]:
@@ -1875,6 +1888,7 @@ def render(m: dict, hist: list[dict], com_dados, modo: str = "baaplog", ativa: d
         "%%TOT_CARONA_HOM_PREGAO%%": fmt_brl(m["tot_carona_hom_pregao"])
             + (f" ({m['n_carona_sem_hom']} sem valor)" if m["n_carona_sem_hom"] else ""),
         "%%TOT_CARONA_LIM%%": fmt_brl(m["tot_carona_lim"]),
+        "%%TOT_CARONA_MAIS%%": fmt_brl(m["tot_carona_mais"]),
         "%%TOT_CARONA_SALDO%%": fmt_brl(m["tot_carona_saldo"]),
         "%%TOT_SAG_GERAL%%": fmt_brl(m["tot_sag_geral"]),
         "%%CAP_TOTAL%%": fmt_brl(m["cap_total"]),

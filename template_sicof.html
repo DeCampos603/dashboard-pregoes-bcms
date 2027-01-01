@@ -891,6 +891,12 @@ td.nd { white-space: nowrap; font-family: var(--bcms-mono); font-size: 0.9em; co
   margin-left: 4px;
   margin-top: 2px;
 }
+.tag-sem-adesao {
+  background: var(--bcms-alerta-bg);
+  color: var(--bcms-alerta);
+  font-weight: 600;
+}
+.m-modal-tb tr.m-item-sem-adesao > td:first-child { box-shadow: inset 3px 0 0 var(--bcms-alerta); }
 .tag.tag-inline-sub {
   display: block;
   width: fit-content;
@@ -1648,7 +1654,7 @@ footer {
           </div>
           <span class="sag-bloco-total" id="sagSubtotalCarona">Solicitado: %%TOT_SAG_CARONA%% (%%N_SAG_CARONA%%)</span>
         </div>
-        <p class="cap" id="sagResumoCarona" style="margin:0 0 .5rem">Homologado dos pregões: <b>%%TOT_CARONA_HOM_PREGAO%%</b> · Itens aderidos: homologado <b>%%TOT_CARONA_HOM%%</b> · Disponível p/ adesão (50%): <b>%%TOT_CARONA_LIM%%</b> · Solicitado: <b>%%TOT_SAG_CARONA%%</b> · Saldo do solicitado: <b>%%TOT_CARONA_SALDO%%</b></p>
+        <p class="cap" id="sagResumoCarona" style="margin:0 0 .5rem">Homologado dos pregões: <b>%%TOT_CARONA_HOM_PREGAO%%</b> · Itens aderidos: homologado <b>%%TOT_CARONA_HOM%%</b> · Valor limite da adesão: <b>%%TOT_CARONA_LIM%%</b> · Valor solicitado: <b>%%TOT_SAG_CARONA%%</b> · Disponível p/ empenho: <b>%%TOT_CARONA_SALDO%%</b> · Disponível p/ mais adesão: <b>%%TOT_CARONA_MAIS%%</b></p>
         <div class="tblwrap">
           <table id="tbSagCarona">
             <thead>
@@ -1659,9 +1665,10 @@ footer {
                 <th class="num" title="Itens aderidos pelo BCMS de itens do pregão">Itens</th>
                 <th class="num" title="Valor homologado do pregão inteiro (todos os itens, soma das atas no Compras.gov.br)">Homolog. Pregão (R$)</th>
                 <th class="num" title="Qtd homologada (registrada na ata) × valor unitário, só dos itens aderidos">Homolog. Aderidos (R$)</th>
-                <th class="num" title="50% da qtd homologada de cada item: limite de adesão por órgão (Dec. 11.462/2023, art. 32, I)">Limite 50% (R$)</th>
-                <th class="num" title="Qtd autorizada para o BCMS × valor unitário (valor lançado no SAG)">Solicitado (R$)</th>
-                <th class="num" title="Saldo ainda empenhável do solicitado × valor unitário (só ata vigente)">Saldo Solic. (R$)</th>
+                <th class="num" title="Valor limite da adesão: 50% da qtd registrada de cada item (arredondado para baixo) × valor unitário. Limite por órgão (Lei 14.133, art. 86, §4º; Dec. 11.462/2023, art. 32, I)">Valor Limite da Adesão (R$)</th>
+                <th class="num" title="Valor solicitado: qtd autorizada para o BCMS × valor unitário (valor lançado no SAG)">Valor Solicitado (R$)</th>
+                <th class="num" title="Disponível para empenho: saldo ainda empenhável do solicitado × valor unitário (só ata vigente)">Disponível p/ Empenho (R$)</th>
+                <th class="num" title="Disponível para mais adesão: valor limite menos o já solicitado, item a item">Disponível p/ Mais Adesão (R$)</th>
                 <th>Vigência</th>
                 <th>Status</th>
                 <th style="width:44px;text-align:center">Copiar</th>
@@ -2327,7 +2334,7 @@ footer {
 
   window.aplicaSag = function(){
     var busca = (document.getElementById('sagBusca')?document.getElementById('sagBusca').value:'').trim().toLowerCase();
-    var totGer=0, nGer=0, totPart=0, nPart=0, totCarona=0, nCarona=0, cHomP=0, cSemHom=0, cHom=0, cLim=0, cSal=0;
+    var totGer=0, nGer=0, totPart=0, nPart=0, totCarona=0, nCarona=0, cHomP=0, cSemHom=0, cHom=0, cLim=0, cSal=0, cMais=0;
 
     sagLinhasGer.forEach(function(tr){
       if(!tr.dataset.pregao) return;
@@ -2360,6 +2367,7 @@ footer {
         nCarona++; totCarona += parseFloat(tr.dataset.valor)||0;
         cHomP += parseFloat(tr.dataset.homp)||0; if(!(parseFloat(tr.dataset.homp)>0)) cSemHom++; cHom += parseFloat(tr.dataset.hom)||0; cLim += parseFloat(tr.dataset.lim)||0;
         cSal += parseFloat(tr.dataset.sal)||0;
+        cMais += parseFloat(tr.dataset.mais)||0;
       }
     });
 
@@ -2373,7 +2381,7 @@ footer {
     var elResCar = document.getElementById('sagResumoCarona');
     if(elResCar){
       elResCar.textContent = '';
-      [['Homologado dos pregões: ', cHomP], [' · Itens aderidos: homologado ', cHom], [' · Disponível p/ adesão (50%): ', cLim], [' · Solicitado: ', totCarona], [' · Saldo do solicitado: ', cSal]]
+      [['Homologado dos pregões: ', cHomP], [' · Itens aderidos: homologado ', cHom], [' · Valor limite da adesão: ', cLim], [' · Valor solicitado: ', totCarona], [' · Disponível p/ empenho: ', cSal], [' · Disponível p/ mais adesão: ', cMais]]
         .forEach(function(par, ix){
           elResCar.appendChild(document.createTextNode(par[0]));
           var b = document.createElement('b'); b.textContent = brl(par[1]) + (ix===0 && cSemHom ? (' (' + cSemHom + ' sem valor)') : ''); elResCar.appendChild(b);
@@ -2469,7 +2477,7 @@ footer {
     if(sagP==='all' || sagP==='carona'){
       sagLinhasCarona.forEach(function(tr){
         if(tr.style.display!=='none' && tr.dataset.pregao){
-          linhas.push([tr.cells[0].textContent.trim(), 'Adesão / Carona', tr.cells[1].textContent.trim(), (tr.cells[2].getAttribute('title')||tr.cells[2].textContent).trim(), tr.cells[3].textContent.trim(), tr.dataset.valor||'0', tr.cells[9].textContent.trim(), tr.cells[10].textContent.trim()]);
+          linhas.push([tr.cells[0].textContent.trim(), 'Adesão / Carona', tr.cells[1].textContent.trim(), (tr.cells[2].getAttribute('title')||tr.cells[2].textContent).trim(), tr.cells[3].textContent.trim(), tr.dataset.valor||'0', tr.cells[10].textContent.trim(), tr.cells[11].textContent.trim()]);
         }
       });
     }
@@ -2730,9 +2738,10 @@ footer {
         var margem = Math.max(0, (meta.limite_adesao_om||0) - (meta.cota_om||0));
         addKpi('Homologado do Pregão', meta.hom_pregao ? money(meta.hom_pregao) : '—', meta.hom_pregao_fonte || 'sem valor na API das atas nem no PNCP');
         addKpi('Homologado Itens Aderidos', money(meta.valor_homologado), meta.n_itens + ' item(ns) aderido(s)' + (meta.n_itens_pregao ? (' de ' + meta.n_itens_pregao + ' do pregão') : ''));
-        addKpi('Disponível p/ Adesão (50%)', money(meta.limite_adesao_om), 'Teto de todas as adesões nesses itens (2×): ' + money(meta.teto_adesao_global));
-        addKpi('Solicitado (Valor SAG)', money(meta.cota_om), meta.limite_50_atingido ? 'Limite 50% aderido em todos os itens (sem margem p/ nova adesão)' : ('Margem ainda livre no limite de 50%: ' + money(margem)));
-        addKpi('Saldo do Solicitado', money(meta.cap_ativa), meta.saldo_zerado ? 'Saldo p/ empenho zerado (100% da cota já empenhada)' : (meta.cota_om > 0 ? (Math.min(100, Math.round((meta.cap_ativa / meta.cota_om) * 100)) + '% do solicitado livre para empenho') : 'sem saldo vigente'));
+        addKpi('Valor Limite da Adesão', money(meta.limite_adesao_om), '50% por órgão em cada item. Teto de todas as adesões nesses itens (2×): ' + money(meta.teto_adesao_global));
+        addKpi('Valor Solicitado', money(meta.cota_om), 'Qtd autorizada para o BCMS (valor lançado no SAG)');
+        addKpi('Disponível p/ Mais Adesão', money(meta.mais_adesao_om != null ? meta.mais_adesao_om : margem), meta.limite_50_atingido ? 'Limite de 50% já solicitado em todos os itens' : 'Valor limite menos o já solicitado, item a item');
+        addKpi('Disponível p/ Empenho', money(meta.cap_ativa), meta.saldo_zerado ? 'Saldo p/ empenho zerado (100% da cota já empenhada)' : (meta.cota_om > 0 ? (Math.min(100, Math.round((meta.cap_ativa / meta.cota_om) * 100)) + '% do solicitado livre para empenho') : 'sem saldo vigente'));
       } else {
       var lblSag = papel==='ger' ? 'Valor SAG (Homologado)' : 'Valor SAG (Cota OM)';
       addKpi(lblSag, money(meta.valor_sag), papel==='ger' ? ('Cota própria OM: ' + money(meta.cota_om)) : ('Global homologado itens: ' + money(meta.valor_homologado)));
@@ -2859,6 +2868,14 @@ footer {
         row.appendChild(mk('td', 'num', money(dx.cap)));
         var tdSt = mk('td', null);
         tdSt.appendChild(mk('span', 'tag tag-' + (dx.st || 'semdados'), dx.stlabel || dx.st || '—'));
+        var limQ = parseFloat(dx.limq) || 0;
+        if(papel==='carona' && limQ > 0 && qautV >= limQ){
+          var tagSem = mk('span', 'tag tag-sem-adesao', 'Sem capacidade de adesão');
+          tagSem.title = 'O BCMS já solicitou o limite de 50% deste item. Não cabe nova adesão; o que resta serve só para empenho do já solicitado.';
+          tagSem.style.marginLeft = '4px';
+          tdSt.appendChild(tagSem);
+          row.classList.add('m-item-sem-adesao');
+        }
         row.appendChild(tdSt);
 
         row.addEventListener('click', function(){
